@@ -4,6 +4,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { calculateScore } from '../../game/scoring';
 import { saveEncyclopedia } from '../../utils/storage';
 import { saveUserEncyclopedia, saveUserScore } from '../../lib/firestore';
+import { releaseSeats } from '../../lib/seats';
 import { FISH_DATABASE } from '../../data/fishDatabase';
 import { personaOf } from '../../data/cpuPersonas';
 import Button from '../shared/Button';
@@ -118,7 +119,7 @@ export default function ResultScreen() {
         )}
 
         <div className="mt-7 flex justify-center">
-          <Button onClick={resetGame} variant="gold" size="lg">
+          <Button onClick={() => { resetGame(); releaseSeats().catch(() => {}); }} variant="gold" size="lg">
             <Ruby>{RESULT_TEXT.backToTitle}</Ruby>
           </Button>
         </div>

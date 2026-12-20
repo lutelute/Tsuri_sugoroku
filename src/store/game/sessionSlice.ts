@@ -26,6 +26,8 @@ export interface SessionActions {
   addLatePlayer: (name: string) => boolean;
   /** 途中でその席をアカウントにつなぐ（それまでの釣果も図鑑に入る）。つなげたら true */
   linkPlayerAccount: (index: number, account: { uid: string; displayName: string }, accountEncyclopedia: Record<string, boolean>) => boolean;
+  /** ログインが切れていた席をつなぎなおした後に、アカウントの図鑑とこの対局の図鑑を合わせて保存する */
+  mergeAccountEncyclopedia: (uid: string, accountEncyclopedia: Record<string, boolean>) => void;
 }
 
 /**
@@ -236,5 +238,13 @@ export const createSessionSlice: GameSlice<SessionActions> = (set, get) => ({
     set(patch);
     persistGame(get);
     return true;
+  },
+
+  mergeAccountEncyclopedia: (uid, accountEncyclopedia) => {
+    const index = get().players.findIndex(p => p.uid === uid);
+    if (index < 0) return;
+    set(s => ({ encyclopedias: s.encyclopedias.map((e, i) => (i === index ? { ...accountEncyclopedia, ...e } : e)) }));
+    persistGame(get);
+    saveUserEncyclopedia(uid, get().encyclopedias[index] ?? {}).catch(() => {});
   },
 });

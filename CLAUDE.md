@@ -60,6 +60,7 @@ npx vite build       # プロダクションビルド
 | ファイル | 内容 |
 |---------|------|
 | `firebase.ts` | Firebase App初期化 |
+| `seats.ts` | 席ごとのログイン（`dbOf(uid)` でその人として読み書き・`releaseSeats` で外す） |
 | `firestore.ts` | Firestore CRUD（プロフィール、図鑑、装備、お金、ユーザー検索） |
 
 ### `src/components/` — UIコンポーネント
@@ -212,10 +213,11 @@ idle → roulette → path_selection(分岐あり) or node_action →
 - 統一SVGアイコン集（新規 `shared/Icon.tsx`）で絵文字を置換。共通UI＋全オーバーレイを統一
 
 ### 重要な運用上の前提
-- **Firestore セキュリティルールは `firestore.rules` をデプロイ済み前提**（usernames/profiles 公開読み取り、users/* は認証必須、rankings 検証）。未デプロイ/ロックだと検索・番付・引き継ぎ・図鑑同期が permission-denied で全滅する。`firebase.json` 同梱。
+- **Firestore セキュリティルールは `firestore.rules` をデプロイ済み前提**（usernames/profiles/rankings は公開読み取り・書き込みは本人の分だけ、users/* は本人だけ）。未デプロイ/ロックだと検索・番付・引き継ぎ・図鑑同期が permission-denied で全滅する。`firebase.json` 同梱。
 - **ゲストは認証セッション専用＋ローカル保存**（`storage.getUid()` が isGuest 時 null）。新規ゲストは usernames/profiles に載せない。
-- **未ログインでも紐付けプレイ可**: `SetupScreen.handleStart` が未ログイン時に `signInGuest()` で認証セッションを確保（users/* の読み書きに必須なため）。
-- **マルチプレイ引き継ぎ**: 1セッションから複数uidの users/* に書き込むため、ルールの users 書き込みは所有者限定にできない（`signedIn`）。
+- **未ログインでも紐付けプレイ可**: 席につないだ人のデータは、その席のログインで読み書きする（この端末のログインは要らない）。
+- **マルチプレイ引き継ぎ**: 席につないだアカウントごとに Firebase のアプリ（`seat-{uid}`）を分けてログインを残す（`src/lib/seats.ts`）。uid を受け取る Firestore の関数は `dbOf(uid)` を使い、`db` で人のデータを書かない（ルールで断られる）。
+- **同じデータベースを使うほかのアプリ**: 音符のゲーム（`onpu_beat_flash`）とおてつだいアプリ（`otetsudai-adventure`）。ルールを変えるときは `npm run test:rules` で 3 つとも確かめる。
 
 ### テスト
 - Vitest + `src/**/*.test.ts`（純粋ロジックのみ、tsconfig.app から除外）。`npm test` / `npm run typecheck`。

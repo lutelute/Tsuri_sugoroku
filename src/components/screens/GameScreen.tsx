@@ -47,6 +47,7 @@ import HowToPlayOverlay from '../guide/HowToPlayOverlay';
 import { HowToButton } from '../guide/GuideButtons';
 import QuitSheet from '../session/QuitSheet';
 import MembersSheet from '../session/MembersSheet';
+import { signedOutSeats } from '../../lib/seats';
 import { MEMBERS_TEXT, QUIT_TEXT } from '../session/sessionText';
 
 export default function GameScreen() {
@@ -88,6 +89,13 @@ export default function GameScreen() {
   const [showInventory, setShowInventory] = useState(false);
   const [showQuit, setShowQuit] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
+  // 「つづきから」で戻ったとき、ログインが切れている人がいたら「なかま」を開いて知らせる（そのままでも遊べるが、その人の図鑑に残らない）
+  useEffect(() => {
+    let alive = true;
+    const uids = useGameStore.getState().players.flatMap(p => (p.uid && !p.isCpu ? [p.uid] : []));
+    void signedOutSeats(uids).then(list => { if (alive && list.length > 0) setShowMembers(true); });
+    return () => { alive = false; };
+  }, []);
 
   const player = players[currentPlayerIndex];
   const node = NODE_MAP.get(player?.currentNode || '');

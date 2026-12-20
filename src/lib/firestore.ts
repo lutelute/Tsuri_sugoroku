@@ -1,13 +1,17 @@
+// 名簿（usernames・profiles）と番付（rankings）はだれでも読める。書くのと、users/{uid} の読み書きは本人だけ（firestore.rules）。
+// 本人として書くために、uid を受け取る関数は dbOf(uid) を使う。
 import { doc, setDoc, getDoc, collection, query, where, getDocs, orderBy, limit as firestoreLimit, addDoc } from 'firebase/firestore';
 import { db } from './firebase';
+import { dbOf } from './seats';
 import type { RankingEntry, UserInfo } from '../game/types';
 
 // ===== ユーザー名ルックアップ =====
 
 export async function registerUsername(uid: string, username: string): Promise<void> {
-  await setDoc(doc(db, 'usernames', username.toLowerCase()), { uid, displayName: username });
+  const own = await dbOf(uid);
+  await setDoc(doc(own, 'usernames', username.toLowerCase()), { uid, displayName: username });
   // 検索用プロフィールコレクションにも書き込み
-  await setDoc(doc(db, 'profiles', uid), {
+  await setDoc(doc(own, 'profiles', uid), {
     uid,
     displayName: username,
     displayNameLower: username.toLowerCase(),
@@ -36,8 +40,6 @@ export async function lookupUserByUsername(username: string): Promise<{ uid: str
     const querySnap = await getDocs(q);
     if (!querySnap.empty) {
       const data = querySnap.docs[0].data() as { uid: string; displayName: string };
-      // 次回以降のためにusernamesにも登録
-      registerUsername(data.uid, data.displayName).catch(() => {});
       return { uid: data.uid, displayName: data.displayName };
     }
     return null; // 本当に見つからない
@@ -51,39 +53,40 @@ export async function lookupUserByUsername(username: string): Promise<{ uid: str
 
 // ===== 図鑑 =====
 
+/** 図鑑に足す。読み込めなかった図鑑から始めた対局でも、前に釣った魚を消さないように、上書きせずに合わせる */
 export async function saveUserEncyclopedia(uid: string, encyclopedia: Record<string, boolean>): Promise<void> {
-  await setDoc(doc(db, 'users', uid, 'data', 'encyclopedia'), encyclopedia);
+  await setDoc(doc(await dbOf(uid), 'users', uid, 'data', 'encyclopedia'), encyclopedia, { merge: true });
 }
 
 export async function loadUserEncyclopedia(uid: string): Promise<Record<string, boolean>> {
-  const snap = await getDoc(doc(db, 'users', uid, 'data', 'encyclopedia'));
+  const snap = await getDoc(doc(await dbOf(uid), 'users', uid, 'data', 'encyclopedia'));
   return snap.exists() ? (snap.data() as Record<string, boolean>) : {};
 }
 
 // ===== ゲームセーブ =====
 
 export async function saveUserGameState(uid: string, state: unknown): Promise<void> {
-  await setDoc(doc(db, 'users', uid, 'data', 'saveData'), { state });
+  await setDoc(doc(await dbOf(uid), 'users', uid, 'data', 'saveData'), { state });
 }
 
 export async function loadUserGameState(uid: string): Promise<unknown | null> {
-  const snap = await getDoc(doc(db, 'users', uid, 'data', 'saveData'));
+  const snap = await getDoc(doc(await dbOf(uid), 'users', uid, 'data', 'saveData'));
   if (!snap.exists()) return null;
   return (snap.data() as { state: unknown }).state;
 }
 
 export async function clearUserGameState(uid: string): Promise<void> {
-  await setDoc(doc(db, 'users', uid, 'data', 'saveData'), { state: null });
+  await setDoc(doc(await dbOf(uid), 'users', uid, 'data', 'saveData'), { state: null });
 }
 
 // ===== 装備 =====
 
 export async function saveUserEquipment(uid: string, equipment: unknown): Promise<void> {
-  await setDoc(doc(db, 'users', uid, 'data', 'equipment'), { equipment });
+  await setDoc(doc(await dbOf(uid), 'users', uid, 'data', 'equipment'), { equipment });
 }
 
 export async function loadUserEquipment(uid: string): Promise<unknown | null> {
-  const snap = await getDoc(doc(db, 'users', uid, 'data', 'equipment'));
+  const snap = await getDoc(doc(await dbOf(uid), 'users', uid, 'data', 'equipment'));
   if (!snap.exists()) return null;
   return (snap.data() as { equipment: unknown }).equipment;
 }
@@ -91,11 +94,11 @@ export async function loadUserEquipment(uid: string): Promise<unknown | null> {
 // ===== 所持金 =====
 
 export async function saveUserMoney(uid: string, money: number): Promise<void> {
-  await setDoc(doc(db, 'users', uid, 'data', 'money'), { money });
+  await setDoc(doc(await dbOf(uid), 'users', uid, 'data', 'money'), { money });
 }
 
 export async function loadUserMoney(uid: string): Promise<number | null> {
-  const snap = await getDoc(doc(db, 'users', uid, 'data', 'money'));
+  const snap = await getDoc(doc(await dbOf(uid), 'users', uid, 'data', 'money'));
   if (!snap.exists()) return null;
   return (snap.data() as { money: number }).money;
 }
@@ -103,12 +106,13 @@ export async function loadUserMoney(uid: string): Promise<number | null> {
 // ===== プロフィール =====
 
 export async function saveUserProfile(uid: string, displayName: string): Promise<void> {
-  await setDoc(doc(db, 'users', uid, 'data', 'profile'), {
+  const own = await dbOf(uid);
+  await setDoc(doc(own, 'users', uid, 'data', 'profile'), {
     displayName,
     lastLoginAt: new Date().toISOString(),
   }, { merge: true });
   // 検索用プロフィールコレクションにも書き込み
-  await setDoc(doc(db, 'profiles', uid), {
+  await setDoc(doc(own, 'profiles', uid), {
     uid,
     displayName,
     displayNameLower: displayName.toLowerCase(),
@@ -119,7 +123,7 @@ export async function saveUserProfile(uid: string, displayName: string): Promise
 // ===== ランキング =====
 
 export async function saveUserScore(entry: Omit<RankingEntry, 'id'>): Promise<void> {
-  await addDoc(collection(db, 'rankings'), entry);
+  await addDoc(collection(await dbOf(entry.uid), 'rankings'), entry);
 }
 
 export async function loadScoreRankings(max: number = 50): Promise<RankingEntry[]> {
@@ -159,7 +163,7 @@ export async function loadAllUsers(): Promise<UserInfo[]> {
 // ===== 図鑑リセット =====
 
 export async function resetUserEncyclopedia(uid: string): Promise<void> {
-  await setDoc(doc(db, 'users', uid, 'data', 'encyclopedia'), {});
+  await setDoc(doc(await dbOf(uid), 'users', uid, 'data', 'encyclopedia'), {});
 }
 
 // ===== ユーザーごとの図鑑コンプ率取得 =====

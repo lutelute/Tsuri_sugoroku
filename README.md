@@ -75,20 +75,12 @@ users/{uid}/data/
 3. **Firestore Database** → データベース作成 (テストモード)
 4. `src/lib/firebase.ts` の `firebaseConfig` にプロジェクトの設定値を記入
 
-### Firestore セキュリティルール (本番用)
+### Firestore セキュリティルール
 
-テストモード (30日有効) から本番へ移行する際は、以下のルールを設定:
+`firestore.rules` を使います。読み書きできるのは本人のデータだけで、名簿（`usernames`・`profiles`）と番付（`rankings`）はだれでも読めます。
 
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{uid}/data/{doc} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-  }
-}
-```
+- 確かめる: `npm run test:rules`（手元のエミュレータ。Java 21 以上が必要）
+- 反映する: Firebase Console の Firestore Database → ルール に貼り付けて「公開」、または `npx firebase-tools deploy --only firestore:rules --project tsuri-sugoroku`
 
 ## ファイル構成
 

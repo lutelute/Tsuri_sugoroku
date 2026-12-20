@@ -9,6 +9,7 @@ import {
 import type { User } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { saveUserProfile, registerUsername } from '../lib/firestore';
+import { releaseSeats } from '../lib/seats';
 
 const SESSION_KEY = 'tsuri_session_at';
 const SESSION_DURATION_MS = 24 * 60 * 60 * 1000; // 24時間
@@ -129,6 +130,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   signOut: async () => {
     clearSession();
+    // いっしょに遊んでいた人のログインも、この端末から外す
+    releaseSeats().catch(() => {});
     await firebaseSignOut(auth);
     set({ user: null, isGuest: false });
   },

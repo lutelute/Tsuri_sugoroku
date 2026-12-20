@@ -2,49 +2,51 @@ rules_version = '2';
 
 // 釣りすごろく Firestore セキュリティルール
 //
-// 設計上の制約:
-//   このゲームは1つのクライアントセッションから複数ユーザーのドキュメントへ書き込む
-//   （マルチプレイの引き継ぎで、ホスト以外の紐付けプレイヤーの装備・所持金・図鑑・
-//    ランキングもまとめて保存する）。そのため users/{uid} を「所有者のみ書き込み可」に
-//   すると引き継ぎ機能が壊れる。ここでは機能を壊さない範囲で、
-//     - 未認証クライアントからの書き込みを禁止
-//     - ランキングのスコアを型・範囲で検証
-//     - 他者ランキングの改竄/削除を禁止
-//   までを担保する。所有者単位の完全なデータ隔離はデータモデルの再設計が前提。
+// 同じプロジェクトを、音符のゲーム（onpu_beat_flash: 本人の users/{uid}/data/onpuBeatFlash と名前の登録）と、
+// おてつだいアプリ（otetsudai-adventure: 名簿の読み取りと、本人のログインで図鑑・お金の読み取り）も使っている。
+// ここを変えるときは、3 つとも動くかを scripts/rules-test.mjs で確かめる。
+//
+// 決まり: 読み書きできるのは本人のデータだけ。名簿と番付は、だれでも読めて、書けるのは本人の分だけ。
+// ひとつの端末で何人かが遊ぶときは、席ごとにその人としてログインして書く（src/lib/seats.ts）。
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn() {
-      return request.auth != null;
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
     }
 
-    // ユーザーごとのゲームデータ（図鑑・セーブ・装備・所持金・プロフィール）
-    // 読み取り: マルチプレイの引き継ぎ表示のため認証済みなら許可
-    // 書き込み: 認証必須（引き継ぎ保存のため所有者限定にはできない）
+    function isName(value) {
+      return value is string && value.size() > 0 && value.size() <= 100;
+    }
+
+    // 本人のゲームデータ（図鑑・セーブ・装備・所持金・プロフィール、音符のゲームの記録）
     match /users/{uid}/{document=**} {
-      allow read: if signedIn();
-      allow write: if signedIn();
+      allow read, write: if isOwner(uid);
     }
 
-    // ユーザー名 → uid 逆引き（検索用、公開読み取り）
+    // ユーザー名 → uid の逆引き。ログインに使うメール（{名前}@tsuri.local）と同じ名前だけ書ける
     match /usernames/{name} {
       allow read: if true;
-      allow write: if signedIn();
+      allow create, update: if isOwner(request.resource.data.uid)
+        && request.auth.token.email == name + '@tsuri.local'
+        && isName(request.resource.data.displayName);
+      allow delete: if false;
     }
 
-    // 検索・一覧用プロフィール（公開読み取り）
+    // 検索・一覧用の名簿
     match /profiles/{uid} {
       allow read: if true;
-      allow write: if signedIn();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && isName(request.resource.data.displayName);
+      allow delete: if false;
     }
 
-    // ランキング: 公開読み取り。作成は認証必須＋スコアの型/範囲を検証。
-    // 既存エントリの改竄・削除は禁止。
+    // 番付: 本人の分だけ足せる。スコアの型と範囲を確かめる。あとから書きかえ・削除はできない
     match /rankings/{id} {
       allow read: if true;
-      allow create: if signedIn()
-        && request.resource.data.uid is string
-        && request.resource.data.displayName is string
+      allow create: if isOwner(request.resource.data.uid)
+        && isName(request.resource.data.displayName)
         && request.resource.data.score is number
         && request.resource.data.score >= 0
         && request.resource.data.score <= 1000000
