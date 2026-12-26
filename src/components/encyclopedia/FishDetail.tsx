@@ -1,3 +1,4 @@
+import FishGuide from './FishGuide';
 import type { CSSProperties } from 'react';
 import type { Fish } from '../../game/types';
 import Button from '../shared/Button';
@@ -21,10 +22,11 @@ interface FishDetailProps {
   onClose: () => void;
   /** 開発用の一覧では、重ねずに同じ詳細を並べる。 */
   embedded?: boolean;
+  seat?: number;
 }
 
 /** 魚の詳細。魚拓のような和紙の台紙に大きな絵と、筆の名前（縦書き）と朱の印。まだの魚は墨の影だけ。 */
-export default function FishDetail({ fish, caught, onClose, embedded = false }: FishDetailProps) {
+export default function FishDetail({ fish, caught, onClose, seat, embedded = false }: FishDetailProps) {
   const rarity = RARITY_LABELS[fish.rarity];
   const name = caught ? fish.name : '？？？';
   const nameSize = name.length <= 4 ? 28 : name.length <= 6 ? 23 : name.length <= 8 ? 19 : 15;
@@ -108,6 +110,7 @@ export default function FishDetail({ fish, caught, onClose, embedded = false }: 
           <p className="mt-3 text-sm text-washi/55 text-center"><Ruby>まだ釣っていません</Ruby></p>
         )}
 
+        {!embedded && <FishGuide fish={fish} seat={seat} />}
         {!embedded && <Button onClick={onClose} variant="secondary" size="sm" className="w-full mt-4 min-h-[44px]">
           <Ruby>閉じる</Ruby>
         </Button>}

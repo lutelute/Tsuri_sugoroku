@@ -3,6 +3,10 @@
 
 import type { BoardNode } from '../../game/types';
 import { getCapitalEvent } from '../../data/capitalEvents';
+import SpotCard from '../fishing/SpotCard';
+import CatchChances from '../fishing/CatchChances';
+import { catchForecast } from '../../game/catchForecast';
+import { fisheryOf, isFishingSpot } from '../../game/fishMarket';
 import Icon from '../shared/Icon';
 import Ruby from '../shared/Ruby';
 import { computeDistanceToGoal } from '../../utils/pathfinding';
@@ -60,7 +64,13 @@ interface NodeInfoOverlayProps {
 
 export default function NodeInfoOverlay({ node, onClose }: NodeInfoOverlayProps) {
   // まちづくり: 中継マスの線路（持ち主と運賃。無ければ敷く値段）
-  const isCity = useGameStore(s => !!s.city);
+  const city = useGameStore(s => s.city);
+  const isCity = !!city;
+  const player = useGameStore(s => s.players[s.currentPlayerIndex]);
+  const seen = useGameStore(s => s.encyclopedias[s.currentPlayerIndex]) ?? {};
+  const spot = isFishingSpot(node.id);
+  const select = city && spot ? fisheryOf(city, node.id).select : undefined;
+  const forecast = spot && player ? catchForecast(node, player.equipment, seen, select) : null;
   const railOwner = useGameStore(s => {
     const o = s.city?.rails?.[node.id];
     return o === undefined ? null : s.players[o] ?? null;
@@ -172,10 +182,15 @@ export default function NodeInfoOverlay({ node, onClose }: NodeInfoOverlayProps)
         )}
 
         {/* マス種別の補足 */}
-        {(node.type === 'fishing' || node.type === 'fishing_special') && (
-          <div className="mt-3 p-2.5 rounded-lg bg-ai-800/30 border border-kin-500/15 text-xs text-washi/65">
-            <Ruby>{node.type === 'fishing_special' ? '名物の魚が出やすい。1ターンに最大3回まで挑戦可能。' : '地域の魚が釣れる。1ターンに最大3回まで挑戦可能。'}</Ruby>
-          </div>
+        {spot && player && (
+          <SpotCard nodeId={node.id} equipment={player.equipment} seen={seen} selectOpts={select}
+            caughtFish={isCity ? undefined : player.caughtFish}
+            footer={forecast ? (
+              <div className="text-xs text-washi/75">
+                <Ruby>ふつうの仕掛けで最初にかかる魚の割合</Ruby>
+                <CatchChances forecast={forecast} />
+              </div>
+            ) : <p className="text-xs text-shu-300"><Ruby>竿を装備すると予報が見られます</Ruby></p>} />
         )}
         {node.type === 'rest' && (
           <div className="mt-3 p-2.5 rounded-lg bg-ai-800/30 border border-kin-500/15 text-xs text-washi/65">

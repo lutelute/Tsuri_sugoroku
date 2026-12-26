@@ -10,6 +10,7 @@ import type { BoardNode } from '../../game/types';
 import { ADVICE_TOP, topPaths } from '../../game/pathAdvice';
 import type { RankedPath } from '../../game/pathAdvice';
 import { nodeRadius } from './mapTheme';
+import FishingPaths from './FishingPaths';
 import Ruby from '../shared/Ruby';
 
 // ===== 地図の金の輪 =====
@@ -116,6 +117,7 @@ interface PanelProps {
  */
 export function PathAdvicePanel({ paths, steps, ranked, onSelect }: PanelProps) {
   const [open, setOpen] = useState(false);
+  const [compare, setCompare] = useState(false);
   const [showRest, setShowRest] = useState(false);
   const enabled = useSettingsStore(s => s.adviceEnabled);
   const toggleAdvice = useSettingsStore(s => s.toggleAdvice);
@@ -135,6 +137,8 @@ export function PathAdvicePanel({ paths, steps, ranked, onSelect }: PanelProps) 
     return list.sort((a, b) => (TYPE_ORDER[a.node.type] ?? 9) - (TYPE_ORDER[b.node.type] ?? 9) || b.steps - a.steps);
   }, [paths, steps, ranked]);
 
+  const spots = useMemo(() => items.filter(it => it.node.type === 'fishing' || it.node.type === 'fishing_special'), [items]);
+  const comparing = compare && spots.length > 0;
   const best = ranked ? items[0] : undefined;
   const tops = ranked ? items.slice(0, ADVICE_TOP) : [];
   const rest = ranked ? items.slice(ADVICE_TOP) : items;
@@ -147,6 +151,13 @@ export function PathAdvicePanel({ paths, steps, ranked, onSelect }: PanelProps) 
     <div className="ad-path absolute z-20 bottom-3 left-4 right-[4.5rem] top-[13.5rem] flex flex-col justify-end gap-1.5 pointer-events-none sm:top-16 sm:left-1/2 sm:right-auto sm:w-[min(72%,460px)] sm:-translate-x-1/2 landscape:lg:left-20 landscape:lg:w-[340px] landscape:lg:translate-x-0">
       {open && (
         <div className="min-h-0 overflow-y-auto overscroll-contain pointer-events-auto rounded-xl bg-ai-900/95 backdrop-blur-sm border border-kin-500/35 shadow-2xl p-2 space-y-1.5" role="group" aria-label="移動先を選択">
+          {spots.length > 0 && (
+            <button type="button" aria-expanded={comparing} onClick={() => setCompare(v => !v)}
+              className="w-full min-h-11 text-sm text-emerald-200 bg-emerald-700/20 border border-emerald-300/35 rounded-lg font-bold cursor-pointer">
+              <Ruby>{comparing ? '← すべての行き先へ' : `釣り場くらべ（${spots.length}）`}</Ruby>
+            </button>
+          )}
+          {comparing ? <FishingPaths spots={spots} onSelect={onSelect} /> : <>
           <p className="text-[11px] leading-none text-washi/65 font-mincho"><Ruby>{ranked ? 'おすすめ順' : '行き先'}</Ruby></p>
 
           {tops.map((it, k) => (
@@ -206,6 +217,7 @@ export function PathAdvicePanel({ paths, steps, ranked, onSelect }: PanelProps) 
               ))}
             </div>
           )}
+          </>}
         </div>
       )}
 

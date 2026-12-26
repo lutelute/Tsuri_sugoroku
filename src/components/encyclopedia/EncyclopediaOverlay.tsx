@@ -301,6 +301,7 @@ export default function EncyclopediaOverlay({ onClose, standaloneEncyclopedia, o
       {selectedFish && (
         <FishDetail
           fish={selectedFish}
+          seat={isStandalone ? undefined : viewingPlayerIndex}
           caught={!!encyclopedia[selectedFish.id]}
           onClose={() => setSelectedFish(null)}
         />

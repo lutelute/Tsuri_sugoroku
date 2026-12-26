@@ -14,6 +14,8 @@ import { NODE_MAP } from '../../data/boardNodes';
 import Button from '../shared/Button';
 import Icon from '../shared/Icon';
 import Ruby from '../shared/Ruby';
+import { catchForecast } from '../../game/catchForecast';
+import CatchChances from './CatchChances';
 import SpotCard from './SpotCard';
 import RigGlyph from './RigGlyph';
 import { FisheryChip } from '../city/TownFishBand';
@@ -62,6 +64,9 @@ export default function FishingChoiceOverlay() {
   // まちづくり: 魚市場（売値の見込みと漁場の状態）
   const market = isCity && city && node ? fishPriceParts(city, nodeId, turn) : null;
   const marketPrice = market && city ? expectedTownFishPrice(city, nodeId, turn, player.equipment) : 0;
+  const forecast = (method: Parameters<typeof catchForecast>[4]) =>
+    node ? catchForecast(node, player.equipment, seen ?? NO_SEEN, market?.fishery.select, method) : null;
+  const boat = forecast('boat');
   const marketBreakdown = market ? priceBreakdownText(market) : '';
 
   // 雑魚は手早く: 今の道具でどこまで省けるか
@@ -166,7 +171,8 @@ export default function FishingChoiceOverlay() {
                       <p className="font-mincho font-bold text-washi"><Ruby>船釣りを続ける</Ruby>
                         <span className="text-emerald-300 ml-2 text-sm"><Ruby>無料</Ruby></span>
                       </p>
-                      <p className="text-xs text-washi/60 tabular-nums"><Ruby>{`残り${boatFishingRemaining}回（レア以上の魚を狙う）`}</Ruby></p>
+                      <p className="text-xs text-washi/60 tabular-nums"><Ruby>{`残り${boatFishingRemaining}回`}</Ruby></p>
+                      <CatchChances forecast={boat} />
                     </div>
                   </button>
                 )}
@@ -184,6 +190,7 @@ export default function FishingChoiceOverlay() {
                     <span className="tabular-nums font-bold"><Ruby>{`あと${slotsLeft}回`}</Ruby></span>
                   </span>
                 </div>
+                <p className="text-[11px] text-washi/75"><Ruby>棒は最初にかかる魚の割合。釣り上げるには腕も必要です。</Ruby></p>
                 {RIG_ORDER.map(rig => {
                   const info = RIGS[rig];
                   const reason = rigBlockReason(rig, player.equipment, slotsLeft);
@@ -209,6 +216,7 @@ export default function FishingChoiceOverlay() {
                           <span className="ml-1.5 text-[11px] font-normal text-washi/55">（<Ruby>{info.place}</Ruby>）</span>
                         </p>
                         <p className={`text-xs leading-snug mt-0.5 ${ok ? 'text-washi/60' : 'text-shu-400'}`}><Ruby>{reason ?? info.desc}</Ruby></p>
+                        {ok && <CatchChances forecast={forecast(rig)} />}
                       </div>
                       <span className={`shrink-0 text-[11px] px-2 py-0.5 rounded-full border tabular-nums whitespace-nowrap ${info.slots > 1 ? 'border-kin-400/60 text-kin-200 bg-kin-500/15' : 'border-kin-500/25 text-washi/60'}`}>
                         <Ruby>{`${info.slots}回ぶん`}</Ruby>
@@ -237,7 +245,8 @@ export default function FishingChoiceOverlay() {
                       <p className="font-mincho font-bold text-washi"><Ruby>船釣り</Ruby>
                         <span className="text-kin-300 ml-2 text-sm tabular-nums">¥{boatCost.toLocaleString()}</span>
                       </p>
-                      <p className="text-xs text-washi/60"><Ruby>沖に出て3回レア以上の魚を狙う</Ruby></p>
+                      <p className="text-xs text-washi/60"><Ruby>{boat?.rare ? '沖に出て3回レア以上の魚を狙う' : '沖で3回。今はレア以上の魚が出ません'}</Ruby></p>
+                      <CatchChances forecast={boat} />
                     </div>
                   </button>
                 )}
