@@ -253,6 +253,47 @@ class Toolkit {
     return file;
   }
 
+  // ----- くにづくり（window.__kuni は開発ビルドで島を開いている間だけ出る） -----
+
+  /** タイトルから くにづくりを開いて、あたらしい くにを作る */
+  async kuniStart() {
+    if (!(await this.clickLabel('くにへ いく'))) this.skip('くにづくりの札が無い');
+    await this.page.waitForSelector('.kn-found', { timeout: 15000 });
+    await this.clickText('しまへ しゅっぱつ');
+    await this.page.waitForFunction(() => !!window.__kuni, null, { timeout: 15000 });
+    await this.wait(1200);
+    await this.clickText('よーし！');
+    await this.wait(900);
+  }
+
+  /** 章を n まで進めて、素材とひらめきを配る（お祝いの札は閉じておく） */
+  kuniChapter(n) {
+    return this.kuni((s, e, n) => {
+      const g = () => s.getState();
+      for (let i = 0; i < 12 && g().nation.chapter < n; i++) g().devChapter();
+      g().devGive(); g().clearChapterUp(); g().clearQuestUp(); g().clearRankUp();
+    }, n);
+  }
+
+  /** 歩く人を島のその所へ移す: [x, y, z, 向き, 見上げ] */
+  kuniGo(at) {
+    return this.kuni((s, e, [x, y, z, yaw, pitch]) => { Object.assign(e.me, { x, y, z, vy: 0, top: y }); e.look.yaw = yaw; e.look.pitch = pitch; e.fly.t = 1; }, at);
+  }
+
+  /** 島のストアと描画に対して関数を実行する。fn は (store, engine, arg) */
+  kuni(fn, arg) {
+    return this.page.evaluate(([src, a]) => new Function(`return (${src})`)()(window.__kuni.store, window.__kuni.engine, a), [fn.toString(), arg]);
+  }
+
+  /** せっけいずを画面の操作で建てる（場所は最初の候補のまま） */
+  async kuniPlan(name, { build = true } = {}) {
+    await this.clickText('せっけいず', { within: '.kn-tools' });
+    await this.wait(500);
+    if (!(await this.clickText(name, { tags: '.kn-plan' }))) this.skip(`せっけいず「${name}」が無い`);
+    await this.wait(1500);
+    if (build) { await this.clickText('たてる', { within: '.kn-ghostbar' }); await this.wait(1800); }
+  }
+
   // ----- 対局の舞台づくり -----
 
   /** 新しい対局を始める（設定画面を通さず、ストアの startGame を直に呼ぶ。Firebase には触らない） */
@@ -1385,6 +1426,133 @@ const SCENES = [
       await t.shot('町の画面');
     },
   },
+  // ===== くにづくり =====
+  {
+    name: 'kuni-start', desc: 'くにづくり: タイトルの札・あたらしい くに・はじめの おはなし・手引き',
+    async run(t) {
+      await t.reveal('.kn-tcard');
+      await t.shot('タイトル');
+      await t.clickLabel('くにへ いく');
+      await t.page.waitForSelector('.kn-found', { timeout: 15000 });
+      await t.shot('はじめ');
+      await t.clickText('しまへ しゅっぱつ');
+      await t.wait(3000);
+      await t.shot('おはなし');
+      await t.clickText('よーし！');
+      await t.wait(1600);
+      await t.shot('手引き');
+    },
+  },
+  {
+    name: 'kuni-build', desc: 'くにづくり: せっけいず・見本・足場で建てる・つくる・もちもの・くにのようす',
+    async run(t) {
+      await t.kuniStart();
+      await t.kuniChapter(3);
+      await t.wait(400);
+      await t.clickText('せっけいず', { within: '.kn-tools' });
+      await t.wait(700);
+      await t.shot('せっけいず');
+      await t.clickText('かやぶきの いえ', { tags: '.kn-plan' });
+      await t.wait(400);
+      await t.shot('はつめいした');
+      await t.clickText('かやぶきの いえ', { tags: '.kn-plan' });
+      await t.wait(1800);
+      await t.shot('見本');
+      await t.clickText('たてる', { within: '.kn-ghostbar' });
+      await t.wait(5000);
+      await t.shot('足場');
+      await t.kuni((s, e) => { for (const x of [...e.sites]) e.finish(x); });
+      await t.wait(900);
+      await t.shot('できあがり');
+      await t.kuni(s => { s.getState().clearQuestUp(); s.getState().clearChapterUp(); s.getState().clearRankUp(); });
+      await t.wait(300);
+      await t.clickText('つくる', { within: '.kn-tools' });
+      await t.shot('つくる');
+      await t.page.keyboard.press('Escape');
+      await t.wait(300);
+      await t.clickText('もちもの');
+      await t.shot('もちもの');
+      await t.page.keyboard.press('Escape');
+      await t.wait(300);
+      await t.clickSel('.kn-plate');
+      await t.shot('ようす');
+    },
+  },
+  {
+    name: 'kuni-story', desc: 'くにづくり: おはなし・はつめい・おてつだいポイント',
+    async run(t) {
+      await t.kuniStart();
+      await t.kuniChapter(4);
+      await t.wait(400);
+      await t.clickLabel('おはなし');
+      await t.wait(500);
+      await t.shot('おはなし');
+      await t.clickText('はつめい', { tags: '[role=tab]' });
+      await t.wait(400);
+      await t.shot('はつめい');
+      await t.clickText('おてつだい', { tags: '[role=tab]' });
+      await t.wait(400);
+      await t.shot('おてつだい');
+    },
+  },
+  {
+    name: 'kuni-cave', desc: 'くにづくり: 地下の4か所（地底湖・きのこの森・水晶の間・おにのしろ）',
+    async run(t) {
+      await t.kuniStart();
+      await t.kuniChapter(9);
+      const spots = await t.kuni((s, e) => (window.__kuni.zones ?? []).map(z => [z.id, z.x, z.floor, z.z, z.r]));
+      for (const [id, x, y, z, r] of spots) {
+        await t.kuniGo([x + r * 0.62, y + 1.1, z + 0.5, -Math.PI / 2, 0.05]);
+        await t.wait(1500);
+        await t.shot(id);
+      }
+    },
+  },
+  {
+    name: 'kuni-town', desc: 'くにづくり: 育った くに（昼・夜・タイトルの写真）',
+    async run(t) {
+      await t.kuniStart();
+      await t.kuniChapter(9);
+      await t.kuni((s, e) => { s.getState().devTown(); for (const x of [...e.sites]) e.finish(x); s.getState().clearQuestUp(); s.getState().clearChapterUp(); s.getState().clearRankUp(); });
+      await t.wait(1500);
+      await t.clickText('そらから', { within: '.kn-tools' });
+      await t.wait(2200);
+      await t.shot('ひる');
+      await t.clickLabel('よる');
+      await t.wait(3600);
+      await t.shot('よる');
+      await t.clickLabel('ひる');
+      await t.wait(2600);
+      await t.clickLabel('もどる');
+      await t.wait(1200);
+      await t.reveal('.kn-tcard');
+      await t.shot('タイトル');
+    },
+  },
+  {
+    name: 'kuni-game', desc: 'くにづくり: すごろくで素材を拾う（丸いボタンと札）',
+    async run(t) {
+      await t.startGame({ mode: 'fishing' });
+      await t.set({ turnPhase: 'node_action' });
+      await t.wait(200);
+      await t.set({ turnPhase: 'action_choice' });
+      await t.wait(700);
+      await t.shot('ひろった');
+    },
+  },
+  {
+    name: 'kuni-howto', desc: 'くにづくり: 遊び方の8ページ',
+    async run(t) {
+      await t.clickText('遊び方');
+      await t.wait(600);
+      await t.clickText('くにづくり', { tags: '[role=tab]' });
+      for (let i = 0; i < 8; i++) {
+        await t.wait(2600);
+        await t.shot(`p${i + 1}`);
+        if (i < 7) await t.clickText('つぎへ');
+      }
+    },
+  },
 ];
 
 // ===== 実行 =====
@@ -1490,7 +1658,8 @@ async function main() {
 
   // --browser webkit: iPad の Safari に近い見え方の確認用（ヘッドレスの WebKit は立体のサイコロを平たく描く）
   const engine = args.browser === 'webkit' ? webkit : chromium;
-  const browser = await engine.launch({ headless: !args.headed });
+  // くにづくりの島は WebGL2 で描く。ヘッドレスの Chromium は、描き方を指定しないと WebGL が使えない
+  const browser = await engine.launch({ headless: !args.headed, args: args.browser === 'webkit' ? [] : ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
   const records = { shots: [], skipped: [], pageErrors: [] };
   console.log(`撮影: ${sizeNames.map(n => `${n} ${scenesFor(n).length}場面`).join('・')} → ${args.out}`);
   try {

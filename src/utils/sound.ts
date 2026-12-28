@@ -433,6 +433,67 @@ export function playBuild(): void {
   bell(c, 1760, 0.48, 0.05, 0.9, 0.2);
 }
 
+/** くにづくり: ブロックを置く「コトン」。pitch は物の硬さ（0〜1） */
+export function playBlockPlace(pitch = 0.5): void {
+  const c = gate('blockPlace', 50);
+  if (!c) return;
+  wood(c, 300 + pitch * 520 + Math.random() * 40, 0, 0.2);
+  noise(c, { dur: 0.05, g: 0.05, type: 'lowpass', f: 900 + pitch * 1500 });
+}
+
+/** くにづくり: ブロックをこわす「ザクッ」 */
+export function playBlockBreak(pitch = 0.5): void {
+  const c = gate('blockBreak', 60);
+  if (!c) return;
+  noise(c, { dur: 0.11, g: 0.17, type: 'bandpass', f: 500 + pitch * 1800, f2: 300 + pitch * 700, q: 0.9 });
+  noise(c, { t: 0.05, dur: 0.09, g: 0.09, type: 'bandpass', f: 900 + pitch * 2200, q: 1.4 });
+  wood(c, 220 + pitch * 380, 0, 0.1);
+}
+
+/** くにづくり: ほっている最中の「コツ」 */
+export function playDigTick(pitch = 0.5): void {
+  const c = gate('digTick', 90);
+  if (!c) return;
+  noise(c, { dur: 0.045, g: 0.07, type: 'bandpass', f: 420 + pitch * 1900, q: 1.1 });
+  wood(c, 200 + pitch * 420 + Math.random() * 30, 0, 0.06);
+}
+/** くにづくり: 太鼓を1つ */
+export function playTaiko(): void {
+  const c = gate('taiko', 90);
+  if (!c) return;
+  drum(c, 0, 0.42, 96);
+  noise(c, { dur: 0.05, g: 0.06, type: 'lowpass', f: 700 });
+}
+/** くにづくり: 花火（ひゅう・どん・ぱらぱら） */
+export function playHanabi(): void {
+  const c = gate('hanabi', 250);
+  if (!c) return;
+  tone(c, { f: 620, f2: 1500, dur: 0.75, g: 0.035, a: 0.1 });
+  drum(c, 0.85, 0.4, 70);
+  for (let k = 0; k < 7; k++) noise(c, { t: 1.0 + k * 0.07 + Math.random() * 0.04, dur: 0.04, g: 0.03, type: 'highpass', f: 3200 });
+}
+/** くにづくり: たたいた「バシッ」 */
+export function playWhack(): void {
+  const c = gate('whack', 80);
+  if (!c) return;
+  noise(c, { dur: 0.09, g: 0.2, type: 'bandpass', f: 1500, f2: 420, q: 0.8 });
+  drum(c, 0, 0.16, 150);
+}
+/** くにづくり: けむりになって消える「ぽんっ」 */
+export function playPoof(): void {
+  const c = gate('poof', 200);
+  if (!c) return;
+  noise(c, { dur: 0.32, g: 0.12, type: 'lowpass', f: 1800, f2: 260, a: 0.01 });
+  tone(c, { f: 520, f2: 1180, dur: 0.16, g: 0.07, t: 0.02 });
+}
+/** くにづくり: いたい「ドンッ」 */
+export function playOuch(): void {
+  const c = gate('ouch', 300);
+  if (!c) return;
+  drum(c, 0, 0.3, 84);
+  tone(c, { f: 330, f2: 170, dur: 0.2, g: 0.07, type: 'triangle' });
+}
+
 // ===== 釣り =====
 
 /** 竿を振る「ヒュッ」 */

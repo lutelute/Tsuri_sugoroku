@@ -12,16 +12,16 @@ function unreadKanji(text: string): string[] {
 }
 
 describe('遊び方のページ', () => {
-  it('どちらのモードにもページがあり、id が重ならない', () => {
-    for (const mode of ['fishing', 'city'] as const) {
+  it('どのモードにもページがあり、id が重ならない', () => {
+    for (const mode of ['fishing', 'city', 'kuni'] as const) {
       expect(HOWTO_PAGES[mode].length).toBeGreaterThanOrEqual(5);
     }
-    const ids = [...HOWTO_PAGES.fishing, ...HOWTO_PAGES.city].map(p => p.id);
+    const ids = Object.values(HOWTO_PAGES).flat().map(p => p.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('文章は短い（1ページ2行まで・1行60字まで）', () => {
-    for (const p of [...HOWTO_PAGES.fishing, ...HOWTO_PAGES.city]) {
+    for (const p of Object.values(HOWTO_PAGES).flat()) {
       expect(p.lines.length).toBeLessThanOrEqual(2);
       for (const l of p.lines) expect(l.length).toBeLessThanOrEqual(60);
     }
@@ -30,7 +30,7 @@ describe('遊び方のページ', () => {
   it('漢字にはすべてふりがなが振られる', () => {
     const texts = [
       ...Object.values(HOWTO_MODE_LABEL),
-      ...[...HOWTO_PAGES.fishing, ...HOWTO_PAGES.city].flatMap(p => [p.title, ...p.lines]),
+      ...Object.values(HOWTO_PAGES).flat().flatMap(p => [p.title, ...p.lines]),
     ];
     const missing = texts.flatMap(t => unreadKanji(t).map(k => `${k}（${t}）`));
     expect(missing).toEqual([]);

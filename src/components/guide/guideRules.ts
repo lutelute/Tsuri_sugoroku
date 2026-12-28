@@ -339,6 +339,11 @@ export const GUIDES: GuideDef[] = [
     text: () => ({ title: 'CPUの速さ', body: 'CPUの番の速さはここで変えられる。CPUの番に画面をタップすると早送りできるよ。' }),
   },
   {
+    id: 'kuni', mode: 'both', target: 'kuni', delayMs: IDLE_DELAY,
+    when: c => c.phase === 'idle' && c.turn >= 2,
+    text: () => ({ title: 'くにづくり', body: 'とまったマスで、そざいをひろったよ。ここを押すと、ブロックのしまに自分のくにをつくれる。' }),
+  },
+  {
     id: 'howto-button', mode: 'both', target: 'howto', delayMs: IDLE_DELAY,
     when: c => c.phase === 'idle' && c.turn >= 3,
     text: () => ({ title: '遊び方はここ', body: 'わからなくなったら、このボタンで遊び方を見られるよ。' }),

@@ -6,7 +6,9 @@ export type IconName =
   | 'dice' | 'boat' | 'coin' | 'fish' | 'rod' | 'reel' | 'lure'
   | 'close' | 'info' | 'repair' | 'merge' | 'cart' | 'login'
   // 晴れ舞台係（結果発表・設定・番付で絵文字の代わりに使う）
-  | 'gem' | 'map' | 'star' | 'flag' | 'building' | 'crown' | 'link' | 'check' | 'chevron';
+  | 'gem' | 'map' | 'star' | 'flag' | 'building' | 'crown' | 'link' | 'check' | 'chevron'
+  // くにづくり
+  | 'block';
 
 interface IconProps {
   name: IconName;
@@ -194,6 +196,12 @@ const PATHS: Record<IconName, (sw: number) => React.ReactNode> = {
   ),
   check: () => (
     <path d="M5 12.5 10 17.5 19.5 7" fill="none" stroke={S} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  ),
+  block: () => (
+    <>
+      <path d="M12 3 20 7.5v9L12 21 4 16.5v-9Z" fill="none" stroke={S} strokeWidth="1.7" strokeLinejoin="round" />
+      <path d="M4 7.5 12 12l8-4.5M12 12v9" fill="none" stroke={S} strokeWidth="1.5" strokeLinejoin="round" />
+    </>
   ),
   chevron: () => (
     <path d="M7 9.5 12 14.5 17 9.5" fill="none" stroke={S} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />

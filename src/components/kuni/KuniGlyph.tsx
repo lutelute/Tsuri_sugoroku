@@ -1,0 +1,36 @@
+// くにづくりの操作の印（線画）。ほかの画面のアイコン（shared/Icon）と同じ太さで描く。
+export type KuniGlyphName = 'undo' | 'moon' | 'sun' | 'view' | 'pick' | 'craft' | 'plan' | 'walk' | 'bird' | 'turn' | 'hand' | 'idea' | 'story' | 'helper' | 'lock' | 'arrow';
+
+const D: Record<Exclude<KuniGlyphName, 'hand'>, React.ReactNode> = {
+  undo: <path d="M9 5 4.5 9.5 9 14M5 9.5h9a5 5 0 0 1 0 10h-3" />,
+  moon: <path d="M19 14.5A8 8 0 1 1 10 4.6a6.4 6.4 0 0 0 9 9.9Z" />,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8" /></>,
+  view: <><path d="M4 9V4.5h4.5M20 9V4.5h-4.5M4 15v4.5h4.5M20 15v4.5h-4.5" /><path d="M12 8.2 16 10.5v4L12 16.8 8 14.5v-4Z" /></>,
+  pick: <><path d="M4.5 8.5C9 3.8 16 4 20 9" /><path d="M13.2 6.6 5.5 20" /></>,
+  craft: <><path d="M4 9.5 12 6l8 3.5-8 3.5Z" /><path d="M4 9.5V16l8 3.5V13M20 9.5V16l-8 3.5" /><path d="M15.5 3.5v3M14 5h3" /></>,
+  plan: <><path d="M4 5.5h16v13H4Z" /><path d="M7.5 15v-4L12 8l4.5 3v4Z M10.7 15v-2.5h2.6V15" /></>,
+  walk: <><circle cx="13" cy="4.8" r="1.9" /><path d="M12.5 8.5 11 14l3 2.5V21M11 14l-3 6.5M12.3 9.5 8.5 11.5v3M12.8 9l3.2 3 2.5.3" /></>,
+  bird: <path d="M3 9.5c3-1 5.5 0 7 3 1.5-3 5-5.5 11-5.5-2.5 2-3.5 4-5 6.5-1.5 2.6-4 4-7 4-1.5 0-3-.5-4-1.5 1.5 0 2.8-.4 3.5-1.2C6.5 13.5 5 11.5 3 9.5Z" />,
+  lock: <><path d="M6 11h12v9H6Z" /><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" /></>,
+  arrow: <path d="M4 12h14m-6-6.5L18.5 12 12 18.5" strokeWidth="3.2" />,
+  idea: <><path d="M12 3a6.5 6.5 0 0 0-3.6 11.9c.7.5 1.1 1.2 1.1 2V18h5v-1.1c0-.8.4-1.5 1.1-2A6.5 6.5 0 0 0 12 3Z" fill="#f6d14a" stroke="#2a2118" /><path d="M9.8 20.5h4.4" stroke="#2a2118" /><path d="M10 10.5 12 12.5l2-2" stroke="#9a6f24" /></>,
+  story: <><path d="M5 4.5h11.5a2 2 0 0 1 2 2V19a1.5 1.5 0 0 1-3 0v-1.5H6.5A1.5 1.5 0 0 0 5 19Z" /><path d="M8.5 8.5h6M8.5 12h6" /></>,
+  helper: <><path d="M12 20s-7-4.2-7-9.4A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.6C19 15.8 12 20 12 20Z" /><path d="M12 5.5V3M9.5 6 8.5 4M14.5 6l1-2" /></>,
+  turn: <path d="M19.5 8A8 8 0 1 0 20 13.5M20 4v4.5h-4.5" />,
+};
+
+export default function KuniGlyph({ name, size = 24 }: { name: KuniGlyphName; size?: number }) {
+  if (name === 'hand') {
+    return (
+      <svg viewBox="0 0 44 44" width={size} height={size} aria-hidden="true">
+        <path d="M17 6c0-3.6 5-3.6 5 0v13l1.5.2c.5-2.7 4.7-2.5 4.9.4l1.1.2c.7-2.2 4.4-1.9 4.5.6l.9.3c1-1.7 4.1-1.2 4.1 1.2V30c0 6.5-4 10.5-10.5 10.5-5.5 0-8-1.8-10.5-6L11.5 25c-1.9-3.2 2-5.8 4.2-3.2L17 23.5Z" fill="#fffaf0" stroke="#2a2118" strokeWidth="2" strokeLinejoin="round" />
+        <path d="M23.5 19.5V25M29.5 20.3V25.5M34.9 21.5V26" stroke="#2a2118" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {D[name]}
+    </svg>
+  );
+}

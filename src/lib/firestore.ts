@@ -1,6 +1,6 @@
 // 名簿（usernames・profiles）と番付（rankings）はだれでも読める。書くのと、users/{uid} の読み書きは本人だけ（firestore.rules）。
 // 本人として書くために、uid を受け取る関数は dbOf(uid) を使う。
-import { doc, setDoc, getDoc, collection, query, where, getDocs, orderBy, limit as firestoreLimit, addDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, query, where, getDocs, orderBy, limit as firestoreLimit, addDoc, runTransaction } from 'firebase/firestore';
 import { db } from './firebase';
 import { dbOf } from './seats';
 import type { RankingEntry, UserInfo } from '../game/types';
@@ -101,6 +101,34 @@ export async function loadUserMoney(uid: string): Promise<number | null> {
   const snap = await getDoc(doc(await dbOf(uid), 'users', uid, 'data', 'money'));
   if (!snap.exists()) return null;
   return (snap.data() as { money: number }).money;
+}
+
+// ===== くにづくりの島 =====
+
+/** 島の保存。rev は書くたびに1つ増える番号で、別の端末が先に書いていないかを確かめるのに使う */
+export interface KuniDoc {
+  rev: number;
+  data: string;
+}
+
+export async function loadUserKuni(uid: string): Promise<KuniDoc | null> {
+  const snap = await getDoc(doc(await dbOf(uid), 'users', uid, 'data', 'kuni'));
+  if (!snap.exists()) return null;
+  const d = snap.data() as Partial<KuniDoc>;
+  return typeof d.rev === 'number' && typeof d.data === 'string' ? { rev: d.rev, data: d.data } : null;
+}
+
+/** baseRev から変わっていなければ書いて、新しい番号を返す。別の端末が先に書いていたら、書かずに null */
+export async function saveUserKuni(uid: string, data: string, baseRev: number): Promise<number | null> {
+  const own = await dbOf(uid);
+  const ref = doc(own, 'users', uid, 'data', 'kuni');
+  return runTransaction(own, async tx => {
+    const snap = await tx.get(ref);
+    const rev = snap.exists() ? ((snap.data() as Partial<KuniDoc>).rev ?? 0) : 0;
+    if (rev !== baseRev) return null;
+    tx.set(ref, { rev: rev + 1, data });
+    return rev + 1;
+  });
 }
 
 // ===== プロフィール =====

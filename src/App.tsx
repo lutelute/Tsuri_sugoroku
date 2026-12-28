@@ -1,12 +1,15 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { useGameStore } from './store/useGameStore';
 import { useAuthStore } from './store/useAuthStore';
+import { useKuniPocket } from './store/useKuniPocket';
 import TitleScreen from './components/screens/TitleScreen';
 // タイトル以外は遅延読み込み（地図の海岸線データや釣りミニゲームを初回表示に含めない）
 const SetupScreen = lazy(() => import('./components/screens/SetupScreen'));
 const GameScreen = lazy(() => import('./components/screens/GameScreen'));
 const ResultScreen = lazy(() => import('./components/screens/ResultScreen'));
 const LoginScreen = lazy(() => import('./components/screens/LoginScreen'));
+// くにづくり（島の描画が重いので、開いたときに読み込む）
+const KuniApp = lazy(() => import('./components/kuni/KuniApp'));
 const CpuDriver = lazy(() => import('./components/cpu/CpuDriver'));
 // 開発ビルドだけ: 街並みの絵の確かめ用の一覧（URL に ?gallery=town）
 const TownSceneGallery = import.meta.env.DEV && new URLSearchParams(window.location.search).get('gallery') === 'town' ? lazy(() => import('./components/dev/TownSceneGallery')) : null;
@@ -25,6 +28,7 @@ export default function App() {
   const init = useAuthStore(s => s.init);
   const user = useAuthStore(s => s.user);
   const initialized = useAuthStore(s => s.initialized);
+  const kuniOpen = useKuniPocket(s => s.open);
   const prevUidRef = useRef<string | null>(null);
 
   // Firebase Auth リスナー初期化
@@ -76,6 +80,8 @@ export default function App() {
         {screen === 'result' && <ResultScreen />}
         {screen === 'login' && <LoginScreen />}
       </Suspense>
+      {/* くにづくり: どの画面の上にも重ねて開く（すごろくはそのまま残る） */}
+      {kuniOpen && <Suspense fallback={<div className="kn-root"><div className="kn-wait">しまを さがしています…</div></div>}><KuniApp /></Suspense>}
     </div>
   );
 }

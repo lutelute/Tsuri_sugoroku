@@ -161,8 +161,8 @@ describe('pickGuide', () => {
 
   it('CPU がいる対局だけ、速さのボタンを案内する', () => {
     const c = ctx({ turn: 2, caughtCount: 0 });
-    expect(pick(c, ['roll'])).toBeNull();
-    expect(pick({ ...c, anyCpu: true }, ['roll'])).toBe('cpu-speed');
+    expect(pick(c, ['roll', 'kuni'])).toBeNull();
+    expect(pick({ ...c, anyCpu: true }, ['roll', 'kuni'])).toBe('cpu-speed');
   });
 
   it('手札が来たら手札の案内（振る前・町の中）', () => {

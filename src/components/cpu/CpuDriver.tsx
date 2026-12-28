@@ -7,6 +7,7 @@ import { useGameStore, MAX_FISHING_PER_TURN } from '../../store/useGameStore';
 import { useSettingsStore, useTempoScale } from '../../store/useSettingsStore';
 import { NODE_MAP } from '../../data/boardNodes';
 import { getEquippedItem } from '../../game/equipment';
+import { useKuniPocket } from '../../store/useKuniPocket';
 import Ruby from '../shared/Ruby';
 import MiniDie from '../fx/MiniDie';
 import { runCpuStep, planCpuPath } from './cpuStep';
@@ -33,6 +34,8 @@ export default function CpuDriver() {
     })),
   );
   const isCpu = !!player?.isCpu;
+  // くにづくりを開いている間は CPU を止める（見ていない間にすごろくが進まないように）
+  const kuniOpen = useKuniPocket(s => s.open);
   const scale = useTempoScale(isCpu);
   const skipping = useSettingsStore(st => st.cpuSkipping);
   const setSkipping = useSettingsStore(st => st.setCpuSkipping);
@@ -76,7 +79,7 @@ export default function CpuDriver() {
 
   useEffect(() => {
     // 貧乏神の悪さの画面は人が閉じるまで待つ（見ている間に CPU が進まないように）
-    if (!isCpu || binboShown) return;
+    if (!isCpu || binboShown || kuniOpen) return;
     let delay = CPU_STEP_DELAY[turnPhase];
     if (delay === undefined) return;
     // 行動選択で「もう一度釣る」以外にやることがなければ、間を置かずに手番を終える
@@ -89,7 +92,7 @@ export default function CpuDriver() {
     const t = window.setTimeout(runCpuStep, scaled(delay, scale));
     return () => clearTimeout(t);
     // 段階や状態が変わるたびに次の1手を予約する
-  }, [isCpu, binboShown, turnPhase, nodeActions, cityActions, capResult, cityOutcome, money, player?.currentNode, player?.equipment, handSize, bonus, city, isCity, scale]);
+  }, [isCpu, binboShown, kuniOpen, turnPhase, nodeActions, cityActions, capResult, cityOutcome, money, player?.currentNode, player?.equipment, handSize, bonus, city, isCity, scale]);
 
   // 決算・年度末・貧乏神の悪さの画面は人が閉じる（覆いを掛けない）
   if (!isCpu || turnPhase === 'city_report' || turnPhase === 'city_yearend' || binboShown) return null;

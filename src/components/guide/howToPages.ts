@@ -12,6 +12,7 @@ import { QUEST_ECONOMY, QUEST_GROUPS } from '../../game/cityQuests';
 import { ADVICE } from '../../game/cityAdvice';
 import { ADVICE_TOP } from '../../game/pathAdvice';
 import { CPU_PERSONAS } from '../../data/cpuPersonas';
+import { HELPER_PER, HOME_LIGHT } from '../../game/kuni/nation';
 
 /** どの地方にも少なくともこの数の名産がある（県庁が2つの地方は、名物で知られる町で補っている） */
 const MIN_SPECIALTIES_PER_REGION = Math.min(...SPECIALTY_REGIONS.map(r => regionSpecialtyIds(r).length));
@@ -23,7 +24,8 @@ const PRICE_SCALE = CITY_ECONOMY.yearScale[PRICE_YEAR - 1];
 export type DiagramId =
   | 'dice-move' | 'fork' | 'fishing-flow' | 'rigs' | 'spot' | 'gear' | 'squares' | 'goal-score'
   | 'destination' | 'build-grow' | 'demand' | 'monopoly' | 'cards' | 'specialty' | 'binbo' | 'seasons' | 'yearend'
-  | 'recovery' | 'mayor' | 'quest' | 'traits' | 'fish-market' | 'rail' | 'advice' | 'path-advice' | 'cpu' | 'pause-join';
+  | 'recovery' | 'mayor' | 'quest' | 'traits' | 'fish-market' | 'rail' | 'advice' | 'path-advice' | 'cpu' | 'pause-join'
+  | 'kuni-gather' | 'kuni-dig' | 'kuni-craft' | 'kuni-plan' | 'kuni-home' | 'kuni-cave' | 'kuni-yokai' | 'kuni-story';
 
 export interface HowToPage {
   id: string;
@@ -35,6 +37,7 @@ export interface HowToPage {
 export const HOWTO_MODE_LABEL: Record<HowToMode, string> = {
   fishing: '釣り旅',
   city: 'まちづくり',
+  kuni: 'くにづくり',
 };
 
 export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
@@ -186,6 +189,40 @@ export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
     {
       id: 'c-pause', title: 'やめる・なかま', diagram: 'pause-join',
       lines: ['左上の「やめる」で、セーブしてやめるか、ここで順位を決めて終われる。', '「なかま」で途中から仲間を増やせる。はじめの町から、はじめのお金で始まるよ。'],
+    },
+  ],
+  kuni: [
+    {
+      id: 'k-gather', title: 'すごろくで そざいを ひろう', diagram: 'kuni-gather',
+      lines: ['すごろくで とまった マスから、そざいが ひろえる。つった さかなも とどくよ。', '左上の「くに」を おすと、いつでも じぶんの しまへ いける。'],
+    },
+    {
+      id: 'k-dig', title: 'ほる・おく', diagram: 'kuni-dig',
+      lines: ['「ほる」で ゆびを おしつづけると、ブロックが とれる。きは まるごと とれるよ。', '「おく」で つみあげる。まちがえたら「もどす」。'],
+    },
+    {
+      id: 'k-craft', title: 'どうぐを つくる', diagram: 'kuni-craft',
+      lines: ['さぎょうだいを しまに おくと、どうぐが つくれる。', 'いい つるはしほど はやく、かたい いしまで ほれる。てつは かまどで やこう。'],
+    },
+    {
+      id: 'k-plan', title: 'せっけいず', diagram: 'kuni-plan',
+      lines: ['ばしょを えらんで「たてる」。だいくさんが あしばを くんで たててくれる。', 'たてている ところを おすと、いそいで くれるよ。おおものも つくろう！'],
+    },
+    {
+      id: 'k-home', title: 'ひとが すむには', diagram: 'kuni-home',
+      lines: [`やねの したの ふとんと、ちかくの ちょうちん（あかるさ ${HOME_LIGHT}）で、いえに なる。`, `たべものも あると ひとが くる。${HELPER_PER}にんごとに、ひろう そざいが 1つ ふえるよ。`],
+    },
+    {
+      id: 'k-cave', title: 'ちかの せかい', diagram: 'kuni-cave',
+      lines: ['やまの ふもとの ほらあなから、ちかへ いける。あかい やじるしが みちしるべ。', 'くらい ところには たいまつを おこう。ふかいほど いい いしが あるよ。'],
+    },
+    {
+      id: 'k-yokai', title: 'ようかいと あさ', diagram: 'kuni-yokai',
+      lines: ['くらい ところには ようかいが でる。ちかづいたら おして、おいはらおう。', 'げんきは たべると もどる。よるは ふとんを おすと、すぐ あさに なるよ。'],
+    },
+    {
+      id: 'k-story', title: 'おはなしと はつめい', diagram: 'kuni-story',
+      lines: ['おねがいを かなえると「ひらめき」が もらえる。ひらめきで あたらしい ものを はつめい！', 'おてつだいの ポイントも、ひらめきに かえられるよ。'],
     },
   ],
 };

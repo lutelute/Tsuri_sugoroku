@@ -7,6 +7,8 @@ interface BottomSheetProps {
   label: string;
   onClose: () => void;
   children: ReactNode;
+  /** 広い画面で、幅を広く使う */
+  wide?: boolean;
 }
 
 /**
@@ -14,7 +16,7 @@ interface BottomSheetProps {
  * body へポータルで描くので、町パネル（backdrop-filter で fixed の基準が変わる）の中から開いても画面全体に出る。
  * 背景を押す・Esc で閉じる。開いたら最初のボタンにフォーカスを移す。
  */
-export default function BottomSheet({ label, onClose, children }: BottomSheetProps) {
+export default function BottomSheet({ label, onClose, children, wide = false }: BottomSheetProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   useEffect(() => {
@@ -48,7 +50,7 @@ export default function BottomSheet({ label, onClose, children }: BottomSheetPro
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className="fx-sheet washi-card relative w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-t-2xl px-4 pt-2.5 shadow-2xl"
+        className={`fx-sheet washi-card relative w-full ${wide ? 'max-w-3xl' : 'max-w-md'} max-h-[85dvh] overflow-y-auto rounded-t-2xl px-4 pt-2.5 shadow-2xl`}
         style={{ borderTop: '3px solid #9a6f24' }}
       >
         <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-[#9a6f24]/40" aria-hidden="true" />

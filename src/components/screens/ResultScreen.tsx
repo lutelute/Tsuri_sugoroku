@@ -8,6 +8,7 @@ import { releaseSeats } from '../../lib/seats';
 import { FISH_DATABASE } from '../../data/fishDatabase';
 import { personaOf } from '../../data/cpuPersonas';
 import Button from '../shared/Button';
+import { KuniResultButton } from '../kuni/KuniEntry';
 import Ruby from '../shared/Ruby';
 import CityResult from '../city/CityResult';
 import ResultBoard from '../result/ResultBoard';
@@ -117,6 +118,8 @@ export default function ResultScreen() {
             {revealed && <FishingHighlights players={players} encyclopedias={encyclopedias} initialEncyclopedias={initialEncyclopedias} />}
           </>
         )}
+
+        <KuniResultButton />
 
         <div className="mt-7 flex justify-center">
           <Button onClick={() => { resetGame(); releaseSeats().catch(() => {}); }} variant="gold" size="lg">

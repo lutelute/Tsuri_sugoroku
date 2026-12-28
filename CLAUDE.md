@@ -366,3 +366,20 @@ idle → roulette → path_selection(分岐あり) or node_action →
 - 画面は `components/session/`（`QuitSheet`・`MembersSheet`・文は `sessionText.ts`。漢字はふりがなで読めることをテスト）。アカウントの確かめ・作成は `lib/accountLink.ts`（副インスタンスで行い、この端末のログインは変えない。ゲーム設定の画面も同じものを使う）。
 - `syncFromCloud` は図鑑を上書きせずに合わせる（途中の登録でゲストのログインが始まっても、対局中の魚が消えない）。
 - 撮影の場面: `session-quit`・`session-members`。
+
+
+## v6.0.0 くにづくり（2026-12-28）
+
+詳細は `CHANGELOG.md`。ユーザーの指示は「街、国づくりの要素をマイクラ風に」「完全マイクラにして」「地下世界もあり」「大量に要素追加」「ストーリーを進めていろんなのが作れるように」「お手伝いポイントをそれに変えていく」。対局のルール・点数・保存には触らない（読むだけ）。
+
+- 純粋関数 `src/game/kuni/`: `blocks`（ブロックと作り方。**番号は保存に使うので変えない・使い回さない**。`kuni.test.ts` に全番号の写し）・`world`（96×96×80、海面 `SEA`=40、地下の場所 `ZONES`、道しるべ `wayTo`）・`light`（空と明かり）・`plan`（足りない物を中間の物まで含めて数える `planCraft`）・`blueprints` と `bigWorks`（せっけいず・おおもの。置き場所は `findSpot`）・`nation`（段・住人・木の育ち）・`story`（章・おねがい・はつめい・村の頼み）・`creatures`（動物とようかいの数値）・`gather`（マスと魚 → 素材）・`save`・`basics`（軽い部品）。
+- **地形の作り方を変えるときは `GEN` を増やし、前の番号の作り方も残す**。保存は「種（seed）から作った島との差」なので、そのまま変えると今までの島が壊れる。
+- 地下の道は、全部掘り終えてから足場（`treads`）を置く。掘りながら置くと前の段を削って戻れなくなる。`story.test.ts` が、体の動きをそのまま使って行きと帰りを歩いて確かめる。
+- ストア: `useKuniPocket`（軽い。対局中に拾った素材と「開いているか」。いつも読み込む）と `useKuniStore`（島。くにを開いたときだけ読み込む）。素材は GameScreen の `useKuniGather` がゲームのストアを見て足す。ゲームの乱数は使わない。
+- 保存: この端末の `tsuri_kuni_*` と Firestore `users/{uid}/data/kuni`（番号 `rev` が進んでいたら上書きしない。負けたほうは `backup` に残す）。
+- おてつだいポイント `src/lib/otetsudai.ts`: おてつだいアプリ（`otetsudai-adventure`）の GAS の API（`users`・`bank`・`withdraw`）。引き出す前に合い言葉（token）を端末に書き、返事が無ければ同じ token で送り直す（相手は同じ token を二重に引かない）。**開発中に本物のポイント帳へ `withdraw` を送らない**（手元の偽のサーバーで確かめる）。ポイント帳の番地と家族の名前は、このリポジトリ（公開）に書かない。
+- 描画 `src/components/kuni/engine/`: 素の WebGL2（依存を足さない）。`engine`（毎コマ・操作）・`gl`・`mesher`（光る面は `GLOW`）・`textures`（16×16 で描く）・`body`（歩く体の当たり）・`mobs`（動物とようかい）・`actors`（住人と粒）・`works`（足場で建てる）・`icons`。
+- 木は幹を先に書いてから葉（空いた所にだけ置くので先に書いたほうが残る）。葉を押しても幹を押しても木1本まるごと取れる（`wholeTree`）。
+- 画面の文はひらがな・カタカナだけ（`kuniText.ts`・`story.ts`。テストが見る）。CSS は `index.css` の `kn-`。くにを開いている間は CPU の手番と案内が止まる。
+- 島どうしを `toEqual` で比べると非常に遅い。`Buffer.compare` を使う。
+- 確かめ方: 開発ビルドの島の左上「DEV」（押すと素材 +200、右クリックで町を一気に建てる）。`window.__kuni` に描画・ストア・地下の場所が出る（`devChapter` で章を進める）。撮影の場面: `kuni-start`・`kuni-build`・`kuni-story`・`kuni-cave`・`kuni-town`・`kuni-game`・`kuni-howto`。**Chromium のヘッドレスは `--use-angle=metal` などの指定がないと WebGL2 が出ない**（`shots.mjs` は指定済み）。

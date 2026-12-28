@@ -18,6 +18,7 @@ import UserListOverlay from '../users/UserListOverlay';
 import DevPanel from '../dev/DevPanel';
 import TitleHero from '../title/TitleHero';
 import ModeCard from '../title/ModeCard';
+import { KuniTitleCard } from '../kuni/KuniEntry';
 import { playChime } from '../../utils/sound';
 
 /** 音量の3段階（既定は「小」＝控えめ） */
@@ -211,7 +212,7 @@ export default function TitleScreen() {
               </span>
             </h1>
             <p className="hr-sub font-mincho animate-ink-rise" style={{ animationDelay: '0.26s' }}>
-              <Ruby>日本列島 釣り旅 ＆ まちづくり</Ruby>
+              <Ruby>釣り旅 ・ まちづくり ・ くにづくり</Ruby>
             </p>
             <p className="hr-version">v{APP_VERSION}</p>
           </header>
@@ -239,10 +240,10 @@ export default function TitleScreen() {
               ariaLabel="まちづくりであそぶ"
               onClick={() => startWith('city')}
               cta
-              isNew
               delay={470}
             />
           </div>
+          <KuniTitleCard delay={590} />
 
           {savedExists && (
             <Button

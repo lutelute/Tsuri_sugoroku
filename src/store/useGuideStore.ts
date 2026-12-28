@@ -5,8 +5,8 @@ import { create } from 'zustand';
 const ENABLED_KEY = 'tsuri_guide_enabled';
 const SEEN_KEY = 'tsuri_guide_seen';
 
-/** 遊び方の画面のどちらのページ群を開くか */
-export type HowToMode = 'fishing' | 'city';
+/** 遊び方の画面のどのページ群を開くか */
+export type HowToMode = 'fishing' | 'city' | 'kuni';
 
 /** 保存された「見た案内」の文字列を読み取る（壊れていたら空とみなす） */
 export function parseSeen(raw: string | null): string[] {

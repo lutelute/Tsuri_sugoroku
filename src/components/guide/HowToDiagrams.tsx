@@ -4,6 +4,7 @@
 // - 図の中の文字は SVG なのでふりがなが付けられない。漢字は記号（マスの字・判子）だけにして、ひらがなの札を添える。
 import type { CSSProperties, ReactNode } from 'react';
 import type { DiagramId } from './howToPages';
+import { KuniCave, KuniCraft, KuniDig, KuniGather, KuniHome, KuniPlan, KuniStory, KuniYokai } from '../kuni/KuniDiagrams';
 import { BuildingShapes } from '../city/BuildingGlyph';
 import BinboFigure from '../city/BinboFigure';
 import { HammerShapes } from '../city/RecoveryMark';
@@ -1235,6 +1236,14 @@ const DIAGRAMS: Record<DiagramId, { draw: () => ReactNode; cycle: number }> = {
   'path-advice': { draw: PathAdvice, cycle: 4.6 },
   cpu: { draw: Cpu, cycle: 6 },
   'pause-join': { draw: PauseJoin, cycle: 6 },
+  'kuni-gather': { draw: KuniGather, cycle: 5 },
+  'kuni-dig': { draw: KuniDig, cycle: 5.5 },
+  'kuni-craft': { draw: KuniCraft, cycle: 5 },
+  'kuni-plan': { draw: KuniPlan, cycle: 4.5 },
+  'kuni-home': { draw: KuniHome, cycle: 5.5 },
+  'kuni-cave': { draw: KuniCave, cycle: 6 },
+  'kuni-yokai': { draw: KuniYokai, cycle: 5 },
+  'kuni-story': { draw: KuniStory, cycle: 6 },
 };
 
 /** 図解（ページを開いている間だけ動く） */

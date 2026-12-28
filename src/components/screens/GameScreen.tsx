@@ -45,6 +45,8 @@ import Ruby from '../shared/Ruby';
 import GuideLayer from '../guide/GuideLayer';
 import HowToPlayOverlay from '../guide/HowToPlayOverlay';
 import { HowToButton } from '../guide/GuideButtons';
+import { KuniGameButton } from '../kuni/KuniEntry';
+import { useKuniPocket } from '../../store/useKuniPocket';
 import QuitSheet from '../session/QuitSheet';
 import MembersSheet from '../session/MembersSheet';
 import { signedOutSeats } from '../../lib/seats';
@@ -89,6 +91,7 @@ export default function GameScreen() {
   const [showInventory, setShowInventory] = useState(false);
   const [showQuit, setShowQuit] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
+  const kuniOpen = useKuniPocket(s => s.open);
   // 「つづきから」で戻ったとき、ログインが切れている人がいたら「なかま」を開いて知らせる（そのままでも遊べるが、その人の図鑑に残らない）
   useEffect(() => {
     let alive = true;
@@ -320,6 +323,7 @@ export default function GameScreen() {
             <Icon name="users" size={20} />
             <span className="qt-menu-label font-mincho">{MEMBERS_TEXT.button}</span>
           </button>
+          <KuniGameButton />
           <SoundToggle />
           {anyCpu && <CpuSpeedToggle />}
         </div>
@@ -462,7 +466,7 @@ export default function GameScreen() {
 
       {/* 案内役: 初めての場面の指差し案内と、遊び方の画面 */}
       {/* 魚籠・図鑑・道具箱を開いている間は案内を出さない（後ろの画面を指してしまう） */}
-      {!(showEncyclopedia || showCreel || showInventory || showQuit || showMembers) && <GuideLayer />}
+      {!(showEncyclopedia || showCreel || showInventory || showQuit || showMembers || kuniOpen) && <GuideLayer />}
       <HowToPlayOverlay />
 
       {/* やめる（セーブしてやめる・ここで終わる）と、なかま（途中から増やす・登録する） */}

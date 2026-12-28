@@ -1,4 +1,4 @@
-// 遊び方の画面（案内役）。「釣り旅」「まちづくり」のページを送りながら、動く図解と短い文で教える。
+// 遊び方の画面（案内役）。「釣り旅」「まちづくり」「くにづくり」のページを送りながら、動く図解と短い文で教える。
 // タイトル画面とゲーム中のどちらからでも開ける（開閉は useGuideStore.howTo）。
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -11,7 +11,7 @@ import Icon from '../shared/Icon';
 import Ruby from '../shared/Ruby';
 import { playCardFlip } from '../../utils/sound';
 
-const MODES: HowToMode[] = ['fishing', 'city'];
+const MODES: HowToMode[] = ['fishing', 'city', 'kuni'];
 /** 横になぞってページを送る距離（px） */
 const SWIPE_PX = 48;
 
@@ -92,8 +92,8 @@ function HowToPanel({ initialMode }: { initialMode: HowToMode }) {
 
         <h2 className="font-brush text-3xl text-washi leading-none pr-10"><Ruby>遊び方</Ruby></h2>
 
-        {/* 釣り旅 / まちづくり */}
-        <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-ai-950/60 border border-kin-500/25 p-1" role="tablist" aria-label="遊び方の種類">
+        {/* 釣り旅 / まちづくり / くにづくり */}
+        <div className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-ai-950/60 border border-kin-500/25 p-1" role="tablist" aria-label="遊び方の種類">
           {MODES.map(m => (
             <button
               key={m}
@@ -184,12 +184,12 @@ function HowToPanel({ initialMode }: { initialMode: HowToMode }) {
             もくじ
           </button>
           {isLast ? (
-            mode === 'fishing' ? (
+            mode !== 'kuni' ? (
               <button
-                onClick={() => switchMode('city')}
+                onClick={() => switchMode(mode === 'fishing' ? 'city' : 'kuni')}
                 className="min-h-11 px-3 py-2 rounded-xl text-sm font-mincho font-bold bg-gradient-to-b from-kin-300 to-kin-600 text-[#3a2a0e] border border-kin-300/60 cursor-pointer"
               >
-                まちづくり ›
+                {HOWTO_MODE_LABEL[mode === 'fishing' ? 'city' : 'kuni']} ›
               </button>
             ) : (
               <button
