@@ -4,7 +4,7 @@
 // - 図の中の文字は SVG なのでふりがなが付けられない。漢字は記号（マスの字・判子）だけにして、ひらがなの札を添える。
 import type { CSSProperties, ReactNode } from 'react';
 import type { DiagramId } from './howToPages';
-import { KuniCave, KuniCraft, KuniDig, KuniGather, KuniHome, KuniPlan, KuniStory, KuniYokai } from '../kuni/KuniDiagrams';
+import { KuniCave, KuniCraft, KuniDig, KuniForge, KuniGather, KuniGrow, KuniHome, KuniLink, KuniMix, KuniPit, KuniPlan, KuniRaise, KuniSave, KuniSea, KuniStory, KuniWho, KuniYokai } from '../kuni/KuniDiagrams';
 import { BuildingShapes } from '../city/BuildingGlyph';
 import BinboFigure from '../city/BinboFigure';
 import { HammerShapes } from '../city/RecoveryMark';
@@ -1244,6 +1244,15 @@ const DIAGRAMS: Record<DiagramId, { draw: () => ReactNode; cycle: number }> = {
   'kuni-cave': { draw: KuniCave, cycle: 6 },
   'kuni-yokai': { draw: KuniYokai, cycle: 5 },
   'kuni-story': { draw: KuniStory, cycle: 6 },
+  'kuni-forge': { draw: KuniForge, cycle: 5.5 },
+  'kuni-raise': { draw: KuniRaise, cycle: 5.5 },
+  'kuni-pit': { draw: KuniPit, cycle: 6 },
+  'kuni-mix': { draw: KuniMix, cycle: 5 },
+  'kuni-who': { draw: KuniWho, cycle: 5 },
+  'kuni-sea': { draw: KuniSea, cycle: 5 },
+  'kuni-grow': { draw: KuniGrow, cycle: 5 },
+  'kuni-link': { draw: KuniLink, cycle: 5 },
+  'kuni-save': { draw: KuniSave, cycle: 5 },
 };
 
 /** 図解（ページを開いている間だけ動く） */

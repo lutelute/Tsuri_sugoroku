@@ -3,34 +3,55 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // 端末の保存（localStorage）・ログイン・クラウドの代わり
 const env = vi.hoisted(() => {
   const mem = new Map<string, string>();
-  (globalThis as { localStorage?: unknown }).localStorage = {
+  const env0 = { room: Infinity };
+  const store = {
     getItem: (k: string) => mem.get(k) ?? null,
-    setItem: (k: string, v: string) => { mem.set(k, v); },
+    setItem: (k: string, v: string) => { let n = v.length; for (const [q, t] of mem) if (q !== k) n += t.length; if (n > env0.room) throw new Error('QuotaExceededError'); mem.set(k, v); },
     removeItem: (k: string) => { mem.delete(k); },
   };
-  return { mem, uid: null as string | null, cloud: null as { rev: number; data: string } | null, down: false };
+  // Object.keys(localStorage) で名前が並ぶように
+  (globalThis as { localStorage?: unknown }).localStorage = new Proxy(store, { ownKeys: () => [...mem.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) });
+  return Object.assign(env0, { mem, uid: null as string | null, cloud: null as { rev: number; data: string } | null, isles: new Map<string, { id: string; tag: string; data: string }>(), sends: [] as string[][], down: false, other: null as { rev: number; data: string } | null, bag: new Map<string, { items: Record<string, number>; ticks: number }>(), out: new Set<string>() });
 });
 vi.mock('../utils/storage', () => ({ getUid: () => env.uid }));
 vi.mock('../lib/firestore', () => ({
-  loadUserKuni: async () => { if (env.down) throw new Error('offline'); return env.cloud; },
-  saveUserKuni: async (_uid: string, data: string, baseRev: number) => {
+  loadUserKuni: async (uid: string) => { if (env.out.has(uid)) throw new SeatSignedOutError(); if (env.down) throw new Error('offline'); return uid === 'k2' ? env.other : env.cloud; },
+  loadKuniPocket: async (uid: string) => env.bag.get(uid) ?? null,
+  addKuniPocket: async (uid: string, items: Record<string, number>, ticks: number) => {
+    if (env.out.has(uid)) throw new SeatSignedOutError();
+    const b = env.bag.get(uid) ?? { items: {}, ticks: 0 };
+    for (const [k, n] of Object.entries(items)) b.items[k] = (b.items[k] ?? 0) + n;
+    env.bag.set(uid, { items: b.items, ticks: b.ticks + ticks });
+  },
+  loadUserIsle: async (_uid: string, id: string) => { if (env.down) throw new Error('offline'); return env.isles.get(id) ?? null; },
+  saveUserKuni: async (_uid: string, data: string, baseRev: number, isles: { id: string; tag: string; data: string }[] = []) => {
     if (env.down) throw new Error('offline');
     if ((env.cloud?.rev ?? 0) !== baseRev) return null;
+    env.sends.push(isles.map(q => q.id));
+    for (const q of isles) env.isles.set(q.id, q);
     env.cloud = { rev: baseRev + 1, data };
     return env.cloud.rev;
   },
 }));
 
+vi.mock('./useAuthStore', () => ({ useAuthStore: { getState: () => ({ user: env.uid ? { uid: env.uid, displayName: 'てすと' } : null }) } }));
+vi.mock('../lib/seats', () => { class SeatSignedOutError extends Error {} return { SeatSignedOutError }; });
+
+import { SeatSignedOutError } from '../lib/seats';
 import { useKuniStore } from './useKuniStore';
 import { useKuniPocket } from './useKuniPocket';
 import { findSpot, BLUEPRINTS } from '../game/kuni/blueprints';
-import { digSeconds, findTree } from './useKuniStore';
+import { digSeconds, findTree, worldOf } from './useKuniStore';
 import { D, H, PLAZA, SEA, SIZE, at, idx, posOf, topOf } from '../game/kuni/world';
 import { AIR, bid } from '../game/kuni/blocks';
 import { CHAPTERS, INVENTIONS } from '../game/kuni/story';
 import { computeLight } from '../game/kuni/light';
 import { packNation, unpackNation } from '../game/kuni/save';
 import { DEFAULT_FLAG } from '../game/kuni/basics';
+import { boardKakera, clearKakera, forgeCost, foundKakera, homeCost, restRate } from '../game/kuni/mugen';
+import { homeBed } from '../game/kuni/home';
+import { mixOf } from '../game/kuni/mix';
+import { DECK, folkAsk, onLine } from '../game/kuni/sea';
 
 const st = () => useKuniStore.getState();
 /** 島は 70万マスの表なので、toEqual を使わずに見くらべる */
@@ -45,7 +66,14 @@ beforeEach(() => {
   env.mem.clear();
   env.uid = null;
   env.cloud = null;
+  env.isles.clear();
+  env.sends.length = 0;
   env.down = false;
+  env.room = Infinity;
+  env.other = null;
+  env.bag.clear();
+  env.out.clear();
+  useKuniPocket.setState({ who: null, people: [] });
   useKuniStore.setState({ status: 'closed', nation: null, census: null, light: null, rankUp: null, questUp: null, chapterUp: null, arrived: null, notice: null, guestNation: null, hasBackup: false });
 });
 afterEach(async () => { await settle(); vi.useRealTimers(); });
@@ -91,7 +119,7 @@ describe('くにのストア', () => {
     expect(digSeconds(st().nation!, ...ore)).toBeNull();
     expect(st().breakAt(...ore)).toBeNull();
     st().reward([], { tsuru3: 1 });
-    expect(st().breakAt(...ore)).toEqual({ kongou: 1 });
+    expect(st().breakAt(...ore)).toEqual({ kongou: 1, kakera: 1 }); // こうせきには かけらが少し付く
     expect(st().breakAt(...find('iwa'))).toBeNull();
     // 海の底の砂を1つ掘ると、水が入る。もどすと砂にもどる
     const MIZU = bid('mizu');
@@ -228,7 +256,7 @@ describe('くにのストア', () => {
     await reopen();
     expect(st().status).toBe('ready');
     expect(st().nation!.name).toBe('のこるくに');
-    expect(st().arrived).toEqual({ tetsu: 2 });
+    expect(st().arrived).toEqual({ tetsu: 2, kakera: 3 }); // 止まった分の かけらも
     expect(st().nation!.items.tetsu).toBe(2);
     await reopen();
     expect(st().arrived).toBeNull(); // 二重に入らない
@@ -279,9 +307,15 @@ describe('くにのストア', () => {
     expect(st().nation!.name).toBe('ゲスト');
     await settle();
     expect(env.cloud?.rev).toBe(1);
+    // ログインが切れたら、だまってゲストの島を出さずに、つなぎなおすかを聞く
     env.uid = null;
     await reopen();
+    expect(st()).toMatchObject({ status: 'locked', lockedBy: { uid: 'u2', name: 'てすと' } });
+    st().useGuest();
+    await settle();
     expect(st().nation!.name).toBe('ゲスト');
+    await reopen();
+    expect(st().status).toBe('ready');
   });
 
   it('つながらないときは、この端末の島で遊べて、あとで送る', async () => {
@@ -297,5 +331,497 @@ describe('くにのストア', () => {
     env.down = false;
     await settle();
     expect(unpackNation(env.cloud!.data)!.name).toBe('あと');
+  });
+});
+
+const BLOCK = (w: Uint8Array, p: readonly number[]) => at(w, p[0], p[1], p[2]);
+const have = (k: string) => st().nation!.items[k] ?? 0;
+const give = (items: Record<string, number>) => useKuniStore.setState({ nation: { ...st().nation!, items: { ...st().nation!.items, ...items } } });
+
+describe('つよく: きょうか・いえ・まぜまぜ', () => {
+  it('かけらの分だけ きょうかでき、足りなければ止まる。道具が無ければ できない', async () => {
+    await start();
+    give({ kakera: 1000 });
+    expect(st().forge('tsuru', 1)).toBe(0);
+    give({ tsuru1: 1 });
+    expect(st().forge('tsuru', 3)).toBe(3);
+    expect(have('kakera')).toBe(1000 - forgeCost(0) - forgeCost(1) - forgeCost(2));
+    const more = st().forge('tsuru', 1000);
+    expect(st().nation!.mugen.plus.tsuru).toBe(3 + more);
+    expect(have('kakera')).toBeGreaterThanOrEqual(0);
+    expect(have('kakera')).toBeLessThan(forgeCost(3 + more));
+    await settle();
+    await reopen();
+    expect(st().nation!.mugen.plus.tsuru).toBe(3 + more);
+  });
+
+  it('+5 の つるはしは 3かける3で ほれる。自分で置いた物は まとめて こわさない。切れば 1つずつ', async () => {
+    await start();
+    give({ tsuru3: 1, ishigaki: 9 });
+    useKuniStore.setState({ nation: { ...st().nation!, mugen: { ...st().nation!.mugen, plus: { tsuru: 5, ono: 0, suki: 0, katana: 0 } } } });
+    const w = st().nation!.world;
+    const stone = bid('ishi');
+    // まわりも 石の所をさがす
+    let p: [number, number, number] | null = null;
+    for (let y = 30; y > 8 && !p; y--) for (let x = 20; x < 76 && !p; x++) for (let z = 20; z < 76 && !p; z++) {
+      let all = true;
+      for (let a = -1; a <= 1 && all; a++) for (let b = -1; b <= 1 && all; b++) for (let c = -1; c <= 1 && all; c++) all = at(w, x + a, y + b, z + c) === stone;
+      if (all) p = [x, y, z];
+    }
+    const [x, y, z] = p!;
+    w[idx(x + 1, y, z)] = bid('ishigaki');
+    expect(st().breakAt(x, y, z, [0, 1, 0])).toEqual({ ishi: 8 });
+    expect(at(st().nation!.world, x + 1, y, z)).toBe(bid('ishigaki'));
+    st().setWide(false);
+    expect(st().breakAt(x, y - 1, z, [0, 1, 0])).toEqual({ ishi: 1 });
+  });
+
+  it('いえを建てると めをさます所になる。大きくしても 自分の物は残り、ひっこすと 前の所は空く', async () => {
+    await start();
+    const spot = { x: PLAZA[0] + 14, y: 0, z: PLAZA[1] + 6 };
+    spot.y = topOf(st().nation!.world, spot.x, spot.z) + 1;
+    expect(st().settle(spot.x, spot.y, spot.z, 0)).toBe('missing');
+    give({ kakera: homeCost(0) + homeCost(1) });
+    expect(st().settle(spot.x, spot.y, spot.z, 0)).toBe('ok');
+    const home = st().nation!.mugen.home!;
+    expect(home.lv).toBe(1);
+    expect(st().nation!.bed).toEqual(homeBed(home));
+    expect(BLOCK(st().nation!.world, homeBed(home))).toBe(bid('futon'));
+    expect(st().raiseHome()).toBe(true);
+    expect(st().raiseHome()).toBe(false);
+    expect(have('kakera')).toBe(0);
+    // ひっこしは かけらが いらない
+    const to = { x: spot.x - 28, z: spot.z };
+    expect(st().settle(to.x, topOf(st().nation!.world, to.x, to.z) + 1, to.z, 1)).toBe('ok');
+    expect(st().nation!.mugen.home!.lv).toBe(2);
+    expect(BLOCK(st().nation!.world, homeBed(home))).toBe(AIR);
+    expect(BLOCK(st().nation!.world, homeBed(st().nation!.mugen.home!))).toBe(bid('futon'));
+  });
+
+  it('いえに いない間の かけらと、すごろくで止まった分の かけらが とどく', async () => {
+    await start();
+    give({ kakera: homeCost(0) });
+    const x = PLAZA[0] + 14;
+    const z = PLAZA[1] + 6;
+    st().settle(x, topOf(st().nation!.world, x, z) + 1, z, 0);
+    await settle();
+    vi.setSystemTime(Date.now() + 60 * 60_000);
+    useKuniPocket.getState().receive({ kome: 2 }, '', 0, true);
+    await reopen();
+    const rest = Math.floor(restRate(1) * 60);
+    expect(st().rested).toBeGreaterThanOrEqual(rest);
+    expect(st().rested).toBeLessThanOrEqual(rest + 1);
+    expect(st().arrived).toEqual({ kome: 2, kakera: st().rested + boardKakera(st().nation!.mugen) });
+    // すぐ開き直しても、もう一度は もらえない
+    const now = have('kakera');
+    st().flush();
+    await reopen();
+    expect(have('kakera')).toBe(now);
+  });
+
+  it('まぜると新しいブロックが4つでき、はじめてなら かけらも。置いて、こわして、開き直しても同じ物', async () => {
+    await start();
+    give({ iro_aka: 2, suishou: 2 });
+    const r = st().mixUp('iro_aka', 'suishou');
+    if (!r || r === 'full') throw new Error('まざらない');
+    expect(mixOf(r.code)).not.toBeNull();
+    expect(r).toMatchObject({ fresh: true, kakera: foundKakera(st().nation!.mugen) });
+    expect([have('iro_aka'), have('suishou'), have(r.key)]).toEqual([1, 1, 4]);
+    const again = st().mixUp('iro_aka', 'suishou');
+    expect(again).toMatchObject({ code: r.code, key: r.key, fresh: false, kakera: 0 });
+    expect(have(r.key)).toBe(8);
+    expect(st().mixUp('iro_aka', 'suishou')).toBeNull(); // 材料が無い
+    const [x, z] = [PLAZA[0] + 6, PLAZA[1] + 6];
+    const y = topOf(st().nation!.world, x, z) + 1;
+    expect(st().place(x, y, z, r.key)).toBe(true);
+    await settle();
+    await reopen();
+    expect(BLOCK(st().nation!.world, [x, y, z])).toBe(bid(r.key));
+    expect(st().nation!.mugen.mix[Number(r.key.slice(3))]).toBe(r.code);
+    expect(st().breakAt(x, y, z)).toEqual({ [r.key]: 1 });
+  });
+});
+
+describe('むげんの あな', () => {
+  it('めあてを果たすと ふういんが とけ、つぎの かいへ。島は変わらず、かけらは その場で入る', async () => {
+    await start();
+    const before = st().nation!.world.slice();
+    st().enterPit(1);
+    const run = st().pit!;
+    expect(run.pit.goal).toBe('foes');
+    expect(run.open).toBe(false);
+    for (const f of run.pit.foes) st().pitWin(f.kind, f.big);
+    expect(st().pit!.open).toBe(true);
+    expect(run.pit.seal.every(i => st().pit!.pit.world[i] === AIR)).toBe(true);
+    const mid = have('kakera');
+    expect(mid).toBeGreaterThan(0);
+    expect(st().pitNext()).toBe(clearKakera(1));
+    expect(have('kakera')).toBe(mid + clearKakera(1));
+    expect(st().pit!.pit.floor).toBe(2);
+    expect(st().nation!.mugen.best).toBe(2);
+    expect(st().pit!.gained).toBe(have('kakera'));
+    st().leavePit();
+    expect(st().pit).toBeNull();
+    expect(same(before, st().nation!.world)).toBe(true);
+    await settle();
+    await reopen();
+    expect(have('kakera')).toBe(mid + clearKakera(1));
+  });
+
+  it('ほしいしの かいは、ぜんぶ ほると とける。ほしいしは 物としては残らない', async () => {
+    await start();
+    give({ tsuru1: 1 });
+    st().enterPit(3);
+    expect(st().pit!.pit.goal).toBe('stones');
+    const { stones } = st().pit!.pit;
+    stones.forEach((i, k) => {
+      expect(st().pit!.left).toBe(stones.length - k);
+      const r = st().pitBreak(...(posOf(i) as [number, number, number]));
+      expect(r?.star).toBe(true);
+      expect(Object.keys(r!.got)).toEqual(['kakera']);
+    });
+    expect(st().pit!.open).toBe(true);
+  });
+});
+
+describe('アカウントごとの くに', () => {
+  it('ひとりずつ べつの くに。席の人が拾った物は その人の くにへ、一度だけ とどく', async () => {
+    env.uid = 'me';
+    await start('わたしの');
+    await settle();
+    // すごろくで、席の人が拾う
+    useKuniPocket.getState().receive({ kome: 3 }, '', 0, true, { uid: 'ao', name: 'あお' });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(env.bag.get('ao')).toEqual({ items: { kome: 3 }, ticks: 1 });
+    st().flush();
+    const mine = env.cloud;
+    env.cloud = null;
+    useKuniPocket.getState().setWho('ao');
+    await reopen();
+    expect(st().status).toBe('none');
+    st().found('あおの', DEFAULT_FLAG, false);
+    expect(have('kome')).toBe(3);
+    await settle();
+    await reopen();
+    expect(st().nation!.name).toBe('あおの');
+    expect(have('kome')).toBe(3);
+    // もう一度拾うと、ふえた分だけ
+    useKuniPocket.getState().receive({ kome: 2 }, '', 0, false, { uid: 'ao', name: 'あお' });
+    await reopen();
+    expect(have('kome')).toBe(5);
+    // 自分の くにへ もどる
+    await settle();
+    env.cloud = mine;
+    useKuniPocket.getState().setWho('me');
+    expect(useKuniPocket.getState().who).toBeNull();
+    await reopen();
+    expect(st().nation!.name).toBe('わたしの');
+    expect(have('kome')).toBe(0);
+  });
+
+  it('ログインが切れている人は、開かずに つなぎなおしてもらう。拾った物は この端末に残る', async () => {
+    env.uid = 'me';
+    env.out.add('ao');
+    useKuniPocket.getState().receive({ kome: 1 }, '', 0, false, { uid: 'ao', name: 'あお' });
+    await vi.advanceTimersByTimeAsync(0);
+    useKuniPocket.getState().setWho('ao');
+    await st().load();
+    expect(st().status).toBe('locked');
+    env.out.clear();
+    await st().load();
+    st().found('あおの', DEFAULT_FLAG, false);
+    expect(have('kome')).toBe(1);
+  });
+});
+
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
+/** かけらを たっぷり持って、海へ出られる くに */
+async function sailor(name = 'うみのくに') {
+  await start(name);
+  st().devTown();
+  give({ kakera: 1e9 });
+}
+const landOfAt = () => st().nation!.lands.find(l => l.id === st().nation!.at)!;
+/** その島に、目印のブロックを1つ置く */
+function mark(key: string) { st().reward([], { [key]: 1 }); expect(st().place(PLAZA[0], 60, PLAZA[1], key)).toBe(true); }
+const marked = () => at(st().nation!.world, PLAZA[0], 60, PLAZA[1]);
+
+describe('しまじま', () => {
+  it('むらになると海へ出られる。島を見つけて行き、ほって建てて、もどって来ても そのまま', async () => {
+    await start();
+    give({ kakera: 1e9 });
+    expect(st().explore(1, 0)).toBeNull(); // まだ むじんとう
+    st().devTown();
+    expect(st().explore(3, 3)).toBeNull(); // となりでない
+    const id = st().explore(1, 0)!;
+    expect(st().nation!.lands.map(l => l.id)).toEqual(['home', id]);
+    const homes = st().census!.homes;
+    expect(st().travel(id)).toBe(true);
+    expect(st().census!.homes).toBe(homes); // 家の島の人も、国の人のまま
+    expect(st().here!.homes).toBe(0);
+    mark('kin_b');
+    st().travel('home');
+    expect(marked()).toBe(AIR);
+    mark('suna');
+    st().travel(id);
+    expect(marked()).toBe(bid('kin_b'));
+    const full = computeLight(st().nation!.world);
+    expect(same(st().light!.sky, full.sky)).toBe(true);
+  });
+
+  it('よその国は、おねがいを3つ かなえるまで ほれない。なかまになると 国の人もふえる', async () => {
+    await sailor();
+    const a = st().explore(1, 0)!;
+    st().travel(a);
+    const id = st().explore(1, 1)!;
+    const people = st().census!.homes;
+    expect(st().nation!.lands[2].folk).not.toBe('');
+    st().travel(id);
+    expect(st().here!.homes).toBeGreaterThan(0);
+    expect(st().breakAt(PLAZA[0], topOf(st().nation!.world, ...PLAZA), PLAZA[1])).toBeNull();
+    expect([st().growIsle(), st().raiseTown() as string, st().link(3)]).toEqual(['no', 'no', 'no']);
+    for (let k = 0; k < 3; k++) {
+      const ask = folkAsk(landOfAt())!;
+      give({ [ask.key]: ask.n - 1 });
+      expect(st().giveFolk()).toBe('missing');
+      give({ [ask.key]: ask.n });
+      expect(st().giveFolk()).toBe(k === 2 ? 'friend' : 'ok');
+    }
+    expect(st().giveFolk()).toBe('no');
+    expect(st().census!.homes).toBeGreaterThan(people);
+    expect(st().link(3)).toBe('ok');
+  });
+
+  it('ひろげる・まちを そだてる・つなぐ。橋は むこうの島にも かかり、2かいめで しんかんせんになる', async () => {
+    await sailor();
+    const id = st().explore(1, 0)!;
+    st().travel(id);
+    const area = landOfAt().sum.area;
+    expect(st().growIsle()).toBe('ok');
+    expect(landOfAt()).toMatchObject({ size: 1 });
+    expect(landOfAt().sum.area).toBeGreaterThan(area);
+    for (let k = 0; k < 3; k++) expect(st().raiseTown()).toHaveProperty('at');
+    expect(landOfAt().town).toBe(3);
+    expect(st().here!.homes).toBeGreaterThan(0);
+    expect([st().link(0), st().link(2), st().link(2), st().link(2)]).toEqual(['no', 'ok', 'ok', 'no']);
+    // むこうの島でも、箱の端から陸まで 床板と せんろが つづいている
+    const over = worldOf('home')!;
+    for (let u = 0; u < 5; u++) { const [x, z] = onLine(0, u, 0); expect([at(over, x, DECK, z + 1), at(over, x, DECK + 1, z)], `u${u}`).toEqual([bid('hinoki'), bid('senro')]); }
+    const senro = bid('senro');
+    expect(st().nation!.world.includes(senro)).toBe(true);
+    st().travel('home');
+    expect(st().nation!.world.includes(senro)).toBe(true);
+    // 朝になると、とくさんひんが船でとどく
+    const got = st().morning();
+    expect(got.kakera).toBeGreaterThan(0);
+    give({ kakera: 0 });
+    expect([st().growIsle(), st().raiseTown() as string, st().explore(0, 1)]).toEqual(['missing', 'missing', null]);
+  });
+
+  it('いえは ほかの島へも ひっこせる。どの島にいても 1だん上げられ、めをさます島も おぼえている', async () => {
+    await sailor();
+    const spot = (): [number, number, number] => { for (let r = 9; r < 20; r++) for (const [dx, dz] of DIRS) { const [x, z] = [PLAZA[0] + dx * r, PLAZA[1] + dz * r]; const y = topOf(st().nation!.world, x, z) + 1; if (st().settle(x, y, z, 0) === 'ok') return [x, y, z]; } throw new Error('いえが置けない'); };
+    spot();
+    const old = st().nation!.mugen.home!;
+    const id = st().explore(1, 0)!;
+    st().travel(id);
+    spot();
+    expect(st().nation!).toMatchObject({ homeOn: id, bedAt: id });
+    st().travel('home');
+    expect(BLOCK(st().nation!.world, homeBed(old))).not.toBe(bid('futon'));
+    expect(st().raiseHome()).toBe(true);
+    expect(st().nation!).toMatchObject({ at: id, mugen: { home: { lv: 2 } } });
+  });
+});
+
+describe('しまじまの保存とアカウント', () => {
+  it('変わった島だけをクラウドへ送り、別の端末で ぜんぶの島の続きができる', async () => {
+    env.uid = 'u1';
+    await sailor();
+    await settle();
+    const [a, folk, b] = [st().explore(1, 0)!, st().explore(0, 1)!, st().explore(-1, 0)!];
+    st().travel(a);
+    mark('kin_b');
+    st().travel(b);
+    mark('suna');
+    await settle();
+    expect(new Set(env.sends.at(-1))).toEqual(new Set([a, folk, b, 'list']));
+    st().breakAt(PLAZA[0], 60, PLAZA[1]);
+    await settle();
+    expect(env.sends.at(-1)!.filter(k => k !== 'list')).toEqual([b]);
+    mark('suna');
+    await settle();
+    expect(st().save).toMatchObject({ cloud: true, state: 'saved' });
+    env.mem.clear(); // 別の端末
+    useKuniPocket.setState({ people: [] });
+    await reopen();
+    await settle();
+    expect(st().nation!.at).toBe(b);
+    expect(marked()).toBe(bid('suna'));
+    expect(st().travel(a)).toBe(true);
+    expect(marked()).toBe(bid('kin_b'));
+    st().travel('home');
+    expect(st().census!.people).toBeGreaterThan(5);
+  });
+
+  it('よその端末で前の版に保存されて 島の一覧が落ちても、控えから もどる', async () => {
+    env.uid = 'u1';
+    await sailor();
+    const id = st().explore(1, 0)!;
+    st().travel(id);
+    mark('kin_b');
+    await settle();
+    const old = JSON.parse(env.cloud!.data) as Record<string, unknown>;
+    for (const k of ['lands', 'links', 'at', 'bedAt', 'homeOn']) delete old[k];
+    env.cloud = { rev: env.cloud!.rev + 1, data: JSON.stringify({ ...old, v: 2 }) };
+    env.mem.clear();
+    await reopen();
+    expect(st().nation!.lands.map(l => l.id)).toEqual(['home', id]);
+    await settle();
+    st().travel(id);
+    expect(marked()).toBe(bid('kin_b'));
+  });
+
+  it('通信がなくて読めない島は「行けない」にして、空の島で上書きしない', async () => {
+    env.uid = 'u1';
+    await sailor();
+    const id = st().explore(1, 0)!;
+    st().travel(id);
+    mark('kin_b');
+    st().travel('home');
+    await settle();
+    for (const k of [...env.mem.keys()]) if (k.startsWith('tsuri_kuni_isle-')) env.mem.delete(k);
+    env.down = true;
+    await reopen();
+    await settle();
+    expect(st().travel(id)).toBe(false);
+    st().rename('あとで');
+    env.down = false;
+    await settle();
+    expect(env.sends.at(-1)!.filter(k => k !== 'list')).toEqual([]);
+    await reopen();
+    await settle();
+    st().travel(id);
+    expect(marked()).toBe(bid('kin_b'));
+  });
+
+  it('2台で食い違ったら、島の中身ごと「まえの しま」に取っておける', async () => {
+    env.uid = 'u1';
+    await sailor('ひとつめ');
+    const id = st().explore(1, 0)!;
+    st().travel(id);
+    mark('kin_b');
+    await settle();
+    const cloud = { ...env.cloud! };
+    env.down = true;
+    st().breakAt(PLAZA[0], 60, PLAZA[1]);
+    mark('suna');
+    await settle();
+    env.down = false;
+    env.cloud = { rev: cloud.rev + 1, data: cloud.data };
+    // 表に出たときに気づく
+    await st().wake();
+    expect(st().save.state).toBe('blocked');
+    await reopen();
+    expect(st().notice).toBe('conflict');
+    expect(marked()).toBe(bid('kin_b'));
+    st().swapBackup();
+    expect(marked()).toBe(bid('suna'));
+    await settle();
+    env.mem.clear();
+    await reopen();
+    expect(marked()).toBe(bid('suna'));
+  });
+
+  it('別の端末で進めてから もどって来ると、読み直して続きになる', async () => {
+    env.uid = 'u1';
+    await start('まえ');
+    await settle();
+    env.cloud = { rev: env.cloud!.rev + 1, data: JSON.stringify({ ...JSON.parse(env.cloud!.data), name: 'さき' }) };
+    await st().wake();
+    expect(st().nation!.name).toBe('さき');
+    expect(st().notice).toBeNull();
+  });
+
+  it('ゲストの くにを、島ごと アカウントへ うつせる（「だれの くに」で選んだ人にも）', async () => {
+    await sailor('ゲスト');
+    const id = st().explore(1, 0)!;
+    st().travel(id);
+    mark('kin_b');
+    st().flush();
+    useKuniPocket.setState({ people: [{ uid: 'k1', name: 'こども' }], who: 'k1' });
+    await reopen();
+    expect(st().guestNation?.name).toBe('ゲスト');
+    st().found('', '', true);
+    expect(marked()).toBe(bid('kin_b'));
+    await settle();
+    expect(env.isles.get(id)?.data.length).toBeGreaterThan(0);
+    env.mem.clear();
+    await reopen();
+    expect(marked()).toBe(bid('kin_b'));
+  });
+
+  it('もっと新しい版の保存は 開かず、書きかえない', async () => {
+    env.uid = 'u1';
+    env.cloud = { rev: 4, data: JSON.stringify({ v: 99, gen: 1 }) };
+    await reopen();
+    await settle();
+    expect(st().status).toBe('newer');
+    expect(env.cloud.rev).toBe(4);
+  });
+
+  it('この端末がいっぱいのときは、クラウドにある控えから消す。ゲストには いっぱいと知らせる', async () => {
+    env.uid = 'u1';
+    await sailor();
+    const id = st().explore(1, 0)!;
+    st().travel(id);
+    mark('kin_b');
+    await settle();
+    const size = [...env.mem.values()].reduce((a, v) => a + v.length, 0);
+    env.room = size + 300;
+    st().travel('home');
+    for (let k = 0; k < 40; k++) { st().reward([], { suna: 1 }); st().place(PLAZA[0] + (k % 8), 62 + (k >> 3), PLAZA[1], 'suna'); }
+    env.room = [...env.mem.values()].reduce((a, v) => a + v.length, 0) - 200;
+    st().rename('いっぱいの くに');
+    await settle();
+    expect(env.mem.has(`tsuri_kuni_isle-${id}_u1`)).toBe(false);
+    expect(st().save.state).toBe('saved');
+    st().travel(id);
+    expect(marked()).toBe(bid('kin_b'));
+    env.room = Infinity;
+    env.uid = null;
+    env.mem.clear();
+    await start('ゲスト');
+    env.room = 10;
+    st().rename('かけない');
+    await settle();
+    expect(st().save).toMatchObject({ cloud: false, state: 'full' });
+  });
+
+  it('家族の くにを となりに置ける。見るだけで、相手の保存は変わらない', async () => {
+    await start('かぞく');
+    st().devTown();
+    st().flush();
+    const theirs = env.mem.get('tsuri_kuni_save')!;
+    env.mem.clear();
+    env.uid = 'u1';
+    env.cloud = null;
+    await sailor('わたし');
+    await settle();
+    const mine = env.cloud!;
+    env.other = { rev: 9, data: (JSON.parse(theirs) as { data: string }).data };
+    const id = st().addFamily({ uid: 'k2', name: 'かぞく', flag: DEFAULT_FLAG }, 0, 1)!;
+    await vi.advanceTimersByTimeAsync(10);
+    expect(st().travel(id)).toBe(true);
+    expect(st().breakAt(PLAZA[0], topOf(st().nation!.world, ...PLAZA), PLAZA[1])).toBeNull();
+    st().travel('home');
+    expect(st().link(1)).toBe('ok');
+    st().travel(id);
+    expect(at(st().nation!.world, 48, SEA, 2)).toBe(bid('hinoki'));
+    await settle();
+    expect(env.cloud!.rev).toBeGreaterThan(mine.rev);
+    expect(env.other!.rev).toBe(9);
+    await reopen();
+    expect(st().nation!.at).toBe('home');
   });
 });

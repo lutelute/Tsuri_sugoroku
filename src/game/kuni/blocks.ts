@@ -22,8 +22,21 @@ export const TILE_NAMES = [
   'iro_shiro', 'iro_mizu', 'iro_daidai', 'iro_murasaki', 'iro_cha', 'iro_hai',
   // 生きもの・ようかい
   'face_tori', 'face_ushi', 'face_hitsuji', 'face_shika', 'face_usagi', 'face_kasa', 'face_chochin', 'face_oni', 'face_oni_ao', 'face_ooni', 'face_kame', 'hibi',
+  // むげんの あな
+  'hoshi_ishi', 'fuin', 'face_hitodama', 'face_kappa', 'face_kabe', 'face_gasha',
+  // しまじま
+  'kumo', 'saboten', 'saboten_top', 'yashi', 'yashi_mi', 'sango', 'kurimu', 'kurimu_side', 'choko', 'kukki', 'ame', 'konpeito', 'purin_top', 'purin',
+  'yuki_happa', 'sagan', 'magma', 'face_pengin', 'face_kani', 'face_tanuki',
 ] as const;
-export type TileName = (typeof TILE_NAMES)[number];
+/** まぜまぜで作ったブロックの番号の所。番号は島ごとに使い回す（中身は Nation.mugen.mix にある） */
+export const MIX_SLOTS = 96;
+export const MIX_FIRST = 160;
+/** はじめの この数だけは、光るブロックの所 */
+export const MIX_GLOW = 24;
+export const mixKey = (slot: number): string => `mix${slot}`;
+/** 絵の名前。まぜブロックの絵は、島を開いたときに描いて入れる */
+export type MixTile = `mix${number}`;
+export type TileName = (typeof TILE_NAMES)[number] | MixTile;
 
 /** 1/16 マス単位の箱（x0,y0,z0,x1,y1,z1） */
 export type Box = readonly [number, number, number, number, number, number];
@@ -34,7 +47,7 @@ export interface BlockPart {
   side: TileName;
 }
 
-export type BlockCat = 'shizen' | 'chika' | 'tateru' | 'kurashi' | 'kazari' | 'iro';
+export type BlockCat = 'shizen' | 'chika' | 'tateru' | 'kurashi' | 'kazari' | 'iro' | 'maze';
 /** 道具の種類: つるはし・おの・シャベル・かたな */
 export type ToolKind = 'tsuru' | 'ono' | 'suki' | 'katana';
 /** 押すと起きること */
@@ -252,7 +265,33 @@ export const BLOCKS: readonly BlockDef[] = [
   cube(120, 'iro_murasaki', 'むらさき', 'iro', 'iro_murasaki'),
   cube(121, 'iro_cha', 'ちゃいろ', 'iro', 'iro_cha'),
   cube(122, 'iro_hai', 'はいいろ', 'iro', 'iro_hai'),
+  // しまじま（海の むこうの島で とれる物）
+  cube(129, 'kumo', 'くも', 'shizen', 'kumo', { hard: 0.2 }),
+  parts(130, 'saboten', 'さぼてん', 'shizen', [{ box: [2, 0, 2, 14, 16, 14], top: 'saboten_top', side: 'saboten' }], { hard: 0.4 }),
+  cube(131, 'yashi', 'ヤシの は', 'shizen', 'yashi', leaf),
+  parts(132, 'yashi_mi', 'ヤシの み', 'shizen', [{ box: [4, 6, 4, 12, 14, 12], top: 'yashi_mi', side: 'yashi_mi' }], { solid: 0, hard: 0.2 }),
+  cross(133, 'sango', 'さんご', 'sango'),
+  cube(134, 'kurimu', 'クリーム', 'shizen', ['kurimu', 'kurimu_side', 'choko'], soil(0.4)),
+  cube(135, 'choko', 'チョコ', 'shizen', 'choko', rock(0.8, 0)),
+  cube(136, 'kukki', 'クッキー', 'shizen', 'kukki', rock(0.8, 0)),
+  cube(137, 'ame', 'しましまの アメ', 'shizen', 'ame', wood(0.6)),
+  cross(138, 'konpeito', 'こんぺいとう', 'konpeito', { light: 7 }),
+  cube(139, 'purin', 'プリン', 'shizen', ['purin_top', 'purin', 'purin'], soil(0.4)),
+  parts(140, 'senro', 'せんろ', 'tateru', [
+    ...[1, 5, 9, 13].map(x => ({ box: [x, 0, 1, x + 2, 1, 15] as Box, top: 'log_side' as TileName, side: 'log_side' as TileName })),
+    { box: [0, 1, 3, 16, 3, 4], top: 'tetsu', side: 'tetsu' }, { box: [0, 1, 12, 16, 3, 13], top: 'tetsu', side: 'tetsu' },
+  ], { solid: 0, needsGround: true, autoAxis: true, hard: 0.5, by: 'tsuru' }),
+  cube(141, 'yuki_happa', 'ゆきの はっぱ', 'shizen', 'yuki_happa', leaf),
+  cube(142, 'sagan', 'さばくの いし', 'shizen', 'sagan', rock(1.8, 1)),
+  cube(143, 'magma', 'もえる いし', 'shizen', 'magma', rock(2.6, 2, { light: 8 })),
+  // むげんの あな にだけある物（島には置けない）
+  cross(127, 'hoshi_ishi', 'ほしいし', 'hoshi_ishi', { cat: 'chika', light: 11, hard: 2.6, hidden: true, drop: { key: 'kakera', n: 1 } }),
+  cube(128, 'fuin', 'ふういん', 'chika', 'fuin', { light: 7, fixed: true, hidden: true }),
+  // まぜまぜ
+  ...Array.from({ length: MIX_SLOTS }, (_, k) => cube(MIX_FIRST + k, mixKey(k), 'まぜブロック', 'maze', mixKey(k) as MixTile, { light: k < MIX_GLOW ? 13 : 0, hard: 0.6 })),
 ];
+/** いまの島の まぜブロックの名前（番号の所ごと。空きは ''）。mix.ts が入れる */
+export const MIX_NAMES: string[] = Array<string>(MIX_SLOTS).fill('');
 
 /** 番号 → ブロック（空気と欠番は undefined） */
 export const BLOCK_BY_ID: readonly (BlockDef | undefined)[] = (() => {
@@ -272,6 +311,7 @@ export function bid(key: string): number {
 
 /** 置けない素材（ブロックを作る元） */
 export const MATERIALS = [
+  { key: 'kakera', name: 'ほしの かけら' },
   { key: 'nendo', name: 'ねんど' },
   { key: 'sekitan', name: 'せきたん' },
   { key: 'aradou', name: 'どうの つぶ' },
@@ -317,6 +357,8 @@ const ITEM_NAME: ReadonlyMap<string, string> = new Map([...MATERIALS, ...FOODS, 
 
 /** 持ち物の名前（ブロック・素材・道具・食べ物） */
 export function itemName(key: string): string {
+  const b = BLOCK_BY_KEY.get(key);
+  if (b?.cat === 'maze') return MIX_NAMES[b.id - MIX_FIRST] || b.name;
   return BLOCK_BY_KEY.get(key)?.name ?? ITEM_NAME.get(key) ?? key;
 }
 export function isItemKey(key: string): boolean {
@@ -409,6 +451,7 @@ export const RECIPES: readonly Recipe[] = [
   r('mikage_m', 4, { mikage: 4 }, 'dai'),
   r('kuro_renga', 4, { kuroishi: 4 }, 'dai'),
   r('hikari_b', 1, { hikari: 2, glass: 1 }, 'dai'),
+  r('senro', 8, { tetsu: 1, ita: 2 }, 'dai'),
   // しぜん
   r('nae', 1, { happa: 3 }),
   r('sakura_nae', 1, { nae: 1, hana: 1 }),
@@ -442,11 +485,11 @@ export function bestTier(items: Items, kind: ToolKind): number {
 }
 const SPEED = [1, 2, 3.2, 5, 8] as const;
 /** こわすのにかかる秒数（道具の段が足りなければ null） */
-export function digTime(def: BlockDef, items: Items): number | null {
+export function digTime(def: BlockDef, items: Items, boost: (kind: ToolKind) => number = () => 1): number | null {
   if (def.fixed) return null;
   const t = def.by ? bestTier(items, def.by) : 0;
   if (def.tier > t) return null;
-  return Math.max(0.12, def.hard / SPEED[t]);
+  return Math.max(0.12, def.hard / SPEED[t] / (def.by && t > 0 ? boost(def.by) : 1));
 }
 
 export function countOf(items: Items, key: string): number {

@@ -1,7 +1,7 @@
 // くにづくり: ブロックの並びから、描く面（四角形）を作る。見えない面は作らず、角のかげ（AO）と明るさを頂点に入れる。
 // 頂点は 9 個の数: x y z / u v 層 / 面の向きの明るさ 空の光 あかりの光。四角形は4頂点ずつ並べ、共通の順番（0 1 2 0 2 3）で描く。
-import { AIR, BLOCK_BY_ID, bid } from '../../../game/kuni/blocks';
-import type { BlockDef, TileName } from '../../../game/kuni/blocks';
+import { AIR, BLOCK_BY_ID, bid, MIX_GLOW, mixKey } from '../../../game/kuni/blocks';
+import type { BlockDef, TileName, MixTile } from '../../../game/kuni/blocks';
 import { CHUNK } from '../../../game/kuni/light';
 import type { LightMap } from '../../../game/kuni/light';
 import { D, H, SEA, W, idx } from '../../../game/kuni/world';
@@ -59,9 +59,9 @@ const OPAQUE = (() => {
 })();
 
 /** 自分で光る絵（かげも夜も関係なく、そのままの色で出す） */
-const GLOW = new Set<number>([LAYER.chochin, LAYER.todai, LAYER.yogan, LAYER.hi, LAYER.andon, LAYER.hikari_b, LAYER.hikari_kinoko, LAYER.suishou]);
+const GLOW = new Set<number>([LAYER.chochin, LAYER.todai, LAYER.yogan, LAYER.hi, LAYER.andon, LAYER.hikari_b, LAYER.hikari_kinoko, LAYER.suishou, LAYER.hoshi_ishi]);
 /** 自分の色のまま明るく見える絵（まわりの明かりの色にそまる） */
-const SOFT = new Set<number>([LAYER.suishou_b, LAYER.kinoko_kasa]);
+const SOFT = new Set<number>([LAYER.suishou_b, LAYER.kinoko_kasa, LAYER.fuin, ...Array.from({ length: MIX_GLOW }, (_, k) => LAYER[mixKey(k) as MixTile])]);
 /** 光る面の印。描画側は、あかりの光が 1.5 をこえていたら光る面とみなす */
 const EMIT = 2;
 const SHOJI = bid('shoji');
@@ -95,6 +95,8 @@ const NEAR = (() => {
 })();
 const ao = [0, 0, 0, 0];
 const skyAt = [0, 0, 0, 0];
+/** 空の明かりの いちばん下（せり上がりの途中、土の中の面が まっ黒に見えないように） */
+let leastSky = 0;
 const lampAt = [0, 0, 0, 0];
 
 function cubeFaces(m: Mesh, w: World, light: LightMap, def: BlockDef, x: number, y: number, z: number): void {
@@ -136,7 +138,7 @@ function cubeFaces(m: Mesh, w: World, light: LightMap, def: BlockDef, x: number,
         sky += light.sky[i];
         lamp += light.lamp[i];
       }
-      skyAt[k] = sky / (cnt * 15);
+      skyAt[k] = Math.max(leastSky, sky / (cnt * 15));
       lampAt[k] = lamp / (cnt * 15);
     }
     // かげの出方がななめに割れないように、明るい対角で折る
@@ -268,7 +270,8 @@ export function blockFaces(m: Mesh, water: Mesh, w: World, light: LightMap, x: n
 }
 
 /** 16 立方のまとまりを1つ作る。水だけは、透かして描くので別の束へ */
-export function meshChunk(m: Mesh, water: Mesh, w: World, light: LightMap, cx: number, cy: number, cz: number): void {
+export function meshChunk(m: Mesh, water: Mesh, w: World, light: LightMap, cx: number, cy: number, cz: number, least = 0): void {
+  leastSky = least;
   m.reset();
   water.reset();
   const y1 = Math.min(H, (cy + 1) * CHUNK);
@@ -281,6 +284,7 @@ export function meshChunk(m: Mesh, water: Mesh, w: World, light: LightMap, cx: n
 const FULL_LIGHT: LightMap = { sky: new Uint8Array(W * D * H).fill(15), lamp: new Uint8Array(W * D * H) };
 /** 置く前の見本（せっけいず）。cells だけの島を作って、同じ描き方で面にする */
 export function meshGhost(m: Mesh, cells: readonly { x: number; y: number; z: number; b: number }[]): void {
+  leastSky = 0;
   m.reset();
   const w = new Uint8Array(W * D * H);
   const inside = cells.filter(c => c.b !== AIR && c.x >= 0 && c.x < W && c.z >= 0 && c.z < D && c.y >= 0 && c.y < H);

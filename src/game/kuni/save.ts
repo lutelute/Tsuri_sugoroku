@@ -1,10 +1,17 @@
-// くにづくり: 島1つ分の保存の形と、2つの島（この端末・クラウド）がずれたときの選び方。
+// くにづくり: 保存の形と、2つの くに（この端末・クラウド）がずれたときの選び方。
+// 保存は「本体」（名前・持ち物・家の島・島の一覧）と、「島の中身」（ほかの島 1つずつ）に分かれる。
+// 島の中身には印（Land.tag）が付いていて、本体の一覧の印と同じ物だけが、いまの中身。
 import { BLOCK_BY_KEY, FOOD_BY_KEY, isItemKey } from './blocks';
 import type { Items } from './blocks';
-import { GEN, createWorld, decodeWorld, encodeWorld } from './world';
+import { GEN, createWorld, decodeDiff, decodeWorld, encodeDiff, encodeWorld } from './world';
 import type { World } from './world';
 import { TOP_RANK } from './nation';
 import { cleanFlag } from './basics';
+import { KAKERA_MAX, cleanMugen, newMugen } from './mugen';
+import type { Mugen } from './mugen';
+import { HOME, cleanLands, cleanLinks, homeLand } from './sea';
+import type { Land, Links } from './sea';
+import { ISLE_GEN, createIsle } from './isles';
 
 export const DEFAULT_NAME = 'さかなの くに';
 export const NAME_MAX = 10;
@@ -12,6 +19,8 @@ export const NAME_MAX = 10;
 export const BAR = 9;
 /** 二重に受け取らないように覚えておく、ポイントの引きかえの印の数 */
 const TOKENS = 60;
+/** 保存の形の番号。これより大きい番号の保存は、この版では開かない（知らない中身を消さないため） */
+export const SAVE_V = 3;
 
 export interface Nation {
   name: string;
@@ -20,7 +29,12 @@ export interface Nation {
   /** nation.RANKS の番号 */
   rank: number;
   items: Items;
+  /** いまいる島の中身 */
   world: World;
+  /** 見つけた島（先頭は家の島）・島どうしの つながり・いまいる島 */
+  lands: Land[];
+  links: Links;
+  at: string;
   /** むげんの くら（くに になったら選べる。置いても減らない） */
   free: boolean;
   /** 拾った素材の合計・置いた数 */
@@ -36,12 +50,19 @@ export interface Nation {
   log: Record<string, number>;
   /** 手もとに並べた物（空きは ''） */
   bar: string[];
-  /** ねる所（めをさます所）。決めていなければ広場 */
+  /** ねる所（めをさます所）と、その島。決めていなければ広場 */
   bed: [number, number, number] | null;
+  bedAt: string;
+  /** じぶんの いえが ある島 */
+  homeOn: string;
   /** ようかいを出すか */
   yokai: boolean;
   /** 受け取り済みの、ポイントの引きかえの印 */
   tokens: string[];
+  /** どうぐの きょうか・じぶんの いえ・むげんの あな・まぜまぜ */
+  mugen: Mugen;
+  /** ほかの端末のすごろくで拾って、アカウントの袋（累計）から受け取り済みの数 */
+  got: Items;
 }
 
 /** はじめに持っている物: 木を2本ほど切れば、ちいさな いえ と たんぼ が建つ（足りないのは丸太だけ。kuni.test.ts で確かめる） */
@@ -56,9 +77,44 @@ export function cleanName(name: string): string {
   return t || DEFAULT_NAME;
 }
 
-export function packNation(n: Nation): string {
-  return JSON.stringify({ v: 2, gen: GEN, ...n, tokens: n.tokens.slice(-TOKENS), world: encodeWorld(n.world, n.seed) });
+/** 本体の文字。home は家の島の中身（いまいる島が家の島なら n.world と同じ） */
+export function packNation(n: Nation, home: World = n.world): string {
+  return JSON.stringify({ v: SAVE_V, gen: GEN, ...n, tokens: n.tokens.slice(-TOKENS), world: encodeWorld(home, n.seed) });
 }
+/** もっと新しい版で作った保存か（開かずに、ページの読み直しを頼む） */
+export function isNewer(text: string | null | undefined): boolean {
+  try {
+    const o = JSON.parse(text ?? 'null') as { v?: unknown; gen?: unknown } | null;
+    return !!o && ((typeof o.v === 'number' && o.v > SAVE_V) || (typeof o.gen === 'number' && o.gen > GEN));
+  } catch {
+    return false;
+  }
+}
+
+/** 島の中身の文字と、その印 */
+export interface IsleText { tag: string; data: string }
+const bases = new Map<string, World>();
+/** もとの地形（読むだけ）。続けて使うので、さいごの2つだけ持っておく */
+function isleBase(l: Pick<Land, 'kind' | 'seed'>): World {
+  const key = `${l.kind}:${l.seed}`;
+  let b = bases.get(key);
+  if (!b) {
+    b = l.kind === 'home' ? createWorld(l.seed) : createIsle(l.kind, l.seed);
+    if (bases.size > 1) bases.delete(bases.keys().next().value!);
+    bases.set(key, b);
+  }
+  return b;
+}
+export const freshIsle = (l: Pick<Land, 'kind' | 'seed'>): World => isleBase(l).slice();
+export const packIsle = (l: Land, w: World): IsleText => ({ tag: l.tag, data: encodeDiff(w, isleBase(l)) });
+export const unpackIsle = (l: Land, data: string): World | null => (l.gen === ISLE_GEN ? decodeDiff(data, isleBase(l)) : null);
+export function asIsleText(v: unknown): IsleText | null {
+  const o = v as Partial<IsleText> | null;
+  return o && typeof o === 'object' && typeof o.tag === 'string' && typeof o.data === 'string' ? { tag: o.tag, data: o.data } : null;
+}
+let tags = 0;
+/** 新しい印。別の端末の印とも重ならない */
+export const newTag = (): string => `${Date.now().toString(36)}${(++tags).toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 
 export function unpackNation(text: string | null): Nation | null {
   if (!text) return null;
@@ -68,21 +124,23 @@ export function unpackNation(text: string | null): Nation | null {
     const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
     const items: Items = {};
     if (o.items && typeof o.items === 'object') {
-      for (const [k, n] of Object.entries(o.items)) if (isItemKey(k) && num(n) > 0) items[k] = Math.floor(num(n));
+      for (const [k, n] of Object.entries(o.items)) if (isItemKey(k) && num(n) > 0) items[k] = Math.min(KAKERA_MAX, Math.floor(num(n)));
     }
     const seed = num(o.seed, 1);
     const base = createNationShell(typeof o.name === 'string' ? o.name : '', o.flag, seed);
     // 作りかけのころの小さな島（v1）は、名前・旗・持ち物だけを持って、広い島で始める
     if (o.v === 1) return { ...base, items: { ...STARTER, ...items }, world: createWorld(seed) };
-    if (o.gen !== GEN || typeof o.world !== 'string') return null;
+    if (o.gen !== GEN || typeof o.world !== 'string' || num(o.v) > SAVE_V) return null;
     const world = decodeWorld(o.world, seed);
     if (!world) return null;
-    const log: Record<string, number> = {};
-    if (o.log && typeof o.log === 'object') for (const [k, n] of Object.entries(o.log)) if (num(n) > 0) log[k] = num(n);
+    const counts = (v: unknown): Record<string, number> => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter((e): e is [string, number] => num(e[1]) > 0));
+    const log = counts(o.log);
     const bar = strs(o.bar).slice(0, BAR).map(k => (BLOCK_BY_KEY.has(k) || FOOD_BY_KEY.has(k) ? k : ''));
     const bed = Array.isArray(o.bed) && o.bed.length === 3 && o.bed.every(v => typeof v === 'number') ? (o.bed as [number, number, number]) : null;
+    const lands = cleanLands(o.lands, seed);
+    const landId = (v: unknown) => (typeof v === 'string' && lands.some(l => l.id === v) ? v : HOME);
     return {
-      ...base, items, world, log, bed,
+      ...base, items, world, log, bed, lands, links: cleanLinks(o.links), at: landId(o.at), bedAt: landId(o.bedAt), homeOn: landId(o.homeOn),
       rank: Math.max(0, Math.min(TOP_RANK, Math.floor(num(o.rank)))),
       free: o.free === true,
       gathered: num(o.gathered),
@@ -94,17 +152,20 @@ export function unpackNation(text: string | null): Nation | null {
       bar: [...bar, ...Array<string>(BAR - bar.length).fill('')],
       yokai: o.yokai !== false,
       tokens: strs(o.tokens),
+      mugen: cleanMugen(o.mugen),
+      got: counts(o.got),
     };
   } catch {
     return null;
   }
 }
 function createNationShell(name: string, flag: unknown, seed: number): Omit<Nation, 'world'> {
-  return { ...EMPTY, name: cleanName(name), flag: cleanFlag(flag), seed };
+  return { ...EMPTY, mugen: newMugen(), name: cleanName(name), flag: cleanFlag(flag), seed, lands: [homeLand(seed)] };
 }
 const EMPTY: Nation = {
   name: '', flag: '', seed: 1, rank: 0, items: {}, world: new Uint8Array(0), free: false, gathered: 0, placed: 0,
-  chapter: 0, done: [], idea: 0, known: [], log: {}, bar: Array<string>(BAR).fill(''), bed: null, yokai: true, tokens: [],
+  chapter: 0, done: [], idea: 0, known: [], log: {}, bar: Array<string>(BAR).fill(''), bed: null, bedAt: HOME, homeOn: HOME, yokai: true, tokens: [], mugen: newMugen(), got: {},
+  lands: [], links: {}, at: HOME,
 };
 
 /** この端末に残す控え。rev はもとにしたクラウドの番号、dirty はまだクラウドへ送れていない変更があるか */
@@ -112,6 +173,8 @@ export interface LocalSave {
   rev: number;
   dirty: boolean;
   data: string;
+  /** クラウドにある島の中身の印（島の id ごと） */
+  sent?: Record<string, string>;
 }
 
 export type SyncPick = 'local' | 'cloud' | 'conflict';

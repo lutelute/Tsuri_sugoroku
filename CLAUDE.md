@@ -383,3 +383,32 @@ idle → roulette → path_selection(分岐あり) or node_action →
 - 画面の文はひらがな・カタカナだけ（`kuniText.ts`・`story.ts`。テストが見る）。CSS は `index.css` の `kn-`。くにを開いている間は CPU の手番と案内が止まる。
 - 島どうしを `toEqual` で比べると非常に遅い。`Buffer.compare` を使う。
 - 確かめ方: 開発ビルドの島の左上「DEV」（押すと素材 +200、右クリックで町を一気に建てる）。`window.__kuni` に描画・ストア・地下の場所が出る（`devChapter` で章を進める）。撮影の場面: `kuni-start`・`kuni-build`・`kuni-story`・`kuni-cave`・`kuni-town`・`kuni-game`・`kuni-howto`。**Chromium のヘッドレスは `--use-angle=metal` などの指定がないと WebGL2 が出ない**（`shots.mjs` は指定済み）。
+
+
+## v6.1.0 くにづくりの強化（アカウントごとの くに・上限のない強化）（2026-12-28）
+
+詳細は `CHANGELOG.md`。ユーザーの指示: 「アカウント紐付けで，家が作れたり，道具が作れたり。無限を作るゲームみたいな感じで，どんどん強化していきたい」。
+
+- 数の決まりは `src/game/kuni/mugen.ts` に集める。つよさ・ようかいの げんき・かかる かけらを **同じ割合**（5かいで10倍・+10で10倍）で増やすので、どこまで行っても「すこし強くすれば次へ行ける」。片方だけ変えない（`mugen.test.ts` が進み方を見る）。数は `bigNum` で読む（まん・おく…・むげん）。
+- `home.ts`（いえ。同じ場所で建て直す。自分で置いた物は残す）・`pit.ts`（あな。保存しない別の世界なので、作り方は自由に変えてよい）・`mix.ts`（まぜまぜ。4文字の印 = 色2つ・もよう・ちから）。
+- **まぜブロックの番号は 160〜255**（`mix0`〜`mix95`）。どの番号がどの見た目かは島ごとの `nation.mugen.mix` が持つ。空きが無くなったら、島にも持ち物にも無い番号を使い回す（`slotFor`）。`HUES`・`PATTERNS`・`POWERS` は並びを変えない（印は保存に入る）。
+- 人の切り替え: `useKuniPocket.who`（null = この端末のログイン）と `kuniUid()`。保存の名前は `kuniKey(part, uid)`。席のログインは `keepSeat(uid, true)` の人だけ対局が終わっても残す。ほかの人が拾った物は `users/{uid}/data/kuniPocket` に **合計を足していき**、受け取った分は島の `nation.got` に書く（二重に入らない）。
+- あなの中は `KuniEngine.enterPit / leavePit`（`swap` で世界を入れ替える）。時計は止まり、写真は撮らない。ようかいは `seatBody` で体の入る所に置く。**大きい体を狭い所に置くと天井を抜けて倒せなくなる**ので、`mobs.test.ts` が60かい分を動かして確かめる。
+- ブロックの絵は面ごとに違う。1枚ほしいときは `facePicture(key, 'top' | 'side')`（`tilePicture` にブロックの名前を渡すと落ちる）。
+- 下から出る紙（`BottomSheet`）は body に描かれる。紙の上に出す物は `createPortal` で body に出す（指 `.kn-hand` がその例）。
+- 確かめ方: DEV を Alt を押しながら押すと かけら ×1000。撮影の場面は `kuni-mugen`・`kuni-pit`・`kuni-who`。
+
+
+## v6.2.0 しまじまの くに（島を増やす・ひろげる・つなぐ・アカウントに残す）（2026-12-28）
+
+詳細は `CHANGELOG.md`。ユーザーの指示: 「島も追加していって，国が接続したり領土拡大したり。」「ちゃんとアカウント連携やデータ保持できるようにしたい」。
+
+- 決まりは `src/game/kuni/sea.ts`（海図のマス `gx,gz`・値段・つながり・よその国・収入・呼び名。純粋関数）、地形は `isles.ts`（12種類・ひろげる `growLand`・町の順 `townPlan`・家の作りかえ `skinned`）。**`ISLE_GEN`=1 は公開済みなので変えない**（保存は地形との差。`sea.test.ts` に地形の写しがある）。変えるときは番号を増やし、前の作り方も残す。`sea.ts` の `LINE`・`DECK`・`linkKey` も保存とつながっている。
+- 島は1つずつ別の 96×96×80 の箱。いまいる島だけが `nation.world` で、ほかは `kuniVault.ts` の `worldOf(id)`（6つまで持ち、足りなければ保存から戻す）。`nation.lands[].sum` は、ほかの島の調べの控え（`settled` が島を出るときに書く。いまいる島の分は古いことがある）。
+- **保存は `src/store/kuniVault.ts` だけがする**（ストアからは `saveSoon` / `saveNow`）。クラウドは `users/{uid}/data/kuni`（本体。番号 `rev`）と `data/kuniIsle-{id}`（島ごと。印 `tag` が変わった島だけ送る）。本体と島は同じ取引で書き、番号が進んでいたら何も書かない（`blocked`）。状態は `SaveInfo`、画面は `KuniSave.tsx`。
+- 家族の くには `Land.uid` がある島。中身は `fetchFamily` で読むだけで、保存に入れない・書きかえない。
+- 描画 `engine/seas.ts`（遠くの島は半分の細かさ `far.ts`、すぐとなりの1つだけ本物の形 `near`）。**島を移るときは `e.move(…, lands)` の直後に必ず `setSea`**（`KuniPlay` の `sendSea`）。`lands` を渡し忘れると座標のずれが0になり、別の島へ着く。となりの島を書きかえたら `e.stale(id)`。
+- 歩いて箱の端を越えると、そのコマの終わりに `onCross(id)` → `travel`。断られたら手前で止まる。
+- 見わたしているとき（`isFar()`）は掘れない。島の名札（`.se-tag`）は `onFrame` で毎コマ動かす。
+- エミュレーターで確かめるビルドは `VITE_FIREBASE_EMULATOR=1`（開発ビルドだけ効く）。2台の端末は Playwright の context を2つ作る。確かめること: 端末だけの くに → アカウントを作って持っていく → 2台めで続き → 両方で進めて止まる → 通信なし → もうひとりの くに → 家族の くに。
+- 確かめ方: DEV を Alt を押しながら右クリックすると、島6つとつながりが一気にできる（`devSea`）。撮影の場面は `kuni-sea`。

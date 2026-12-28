@@ -38,7 +38,24 @@ const isAt = (w: World, x: number, y: number, z: number, id: number) => { const 
 export const inWater = (w: World, x: number, y: number, z: number): boolean => isAt(w, x, y, z, MIZU);
 export const inLava = (w: World, x: number, y: number, z: number): boolean => isAt(w, x, y, z, YOGAN);
 
-export interface MoveOpt { jump?: boolean; /** もぐる・のぼるの向き（1 上、-1 下） */ lift?: number; power?: number }
+/** 体が入って 立てる所のうち、いちばん近い所へ置く（大きい体を せまい所に置くと、天井をぬけて出てしまう） */
+export function seatBody(w: World, b: Body): boolean {
+  const [x0, y0, z0] = [Math.floor(b.x), Math.floor(b.y), Math.floor(b.z)];
+  let near = Infinity;
+  let to: [number, number, number] | null = null;
+  for (let dx = -8; dx <= 8; dx++) for (let dz = -8; dz <= 8; dz++) for (let dy = -3; dy <= 3; dy++) {
+    const far = dx * dx + dz * dz + dy * dy * 4;
+    if (far >= near || heightAt(w, x0 + dx, y0 + dy - 1, z0 + dz) !== 1) continue;
+    const p: [number, number, number] = [x0 + dx + 0.5, y0 + dy + 0.02, z0 + dz + 0.5];
+    if (bumps(w, b, ...p)) continue;
+    near = far;
+    to = p;
+  }
+  if (to) { [b.x, b.y, b.z] = to; b.top = b.y; }
+  return !!to;
+}
+
+export interface MoveOpt { /** となりの島へ つづいている向き（東 1・南 2・西 4・北 8） */ open?: number; jump?: boolean; /** もぐる・のぼるの向き（1 上、-1 下） */ lift?: number; power?: number }
 export interface MoveOut { /** 前へ進めなかった */ stuck: boolean; /** 落ちた高さ（着地したコマだけ） */ fell: number }
 
 /** 1コマ動かす。dx, dz はこのコマで進みたい量 */
@@ -48,7 +65,8 @@ export function moveBody(w: World, b: Body, dx: number, dz: number, dt: number, 
   b.climb = !!here?.climb;
   let stuck = false;
   const go = (nx: number, nz: number): boolean => {
-    if (nx < 1 || nz < 1 || nx > W - 1 || nz > D - 1) return false;
+    const open = o.open ?? 0;
+    if (nx < (open & 4 ? -0.6 : 1) || nz < (open & 8 ? -0.6 : 1) || nx > W - (open & 1 ? -0.6 : 1) || nz > D - (open & 2 ? -0.6 : 1)) return false;
     if (!bumps(w, b, nx, b.y, nz)) { b.x = nx; b.z = nz; return true; }
     // 1段の段差は、押しながら自動でのぼる
     for (const up of [0.51, 1.01]) if ((b.ground || b.wet) && !bumps(w, b, b.x, b.y + up, b.z) && !bumps(w, b, nx, b.y + up, nz)) {

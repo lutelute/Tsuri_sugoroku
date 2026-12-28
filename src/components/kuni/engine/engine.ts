@@ -1,6 +1,6 @@
 // くにづくり: 島を描いて動かす本体。視点（歩く／空から）、指とマウスの操作、ほる・おく・たたく、昼と夜、げんき。
 // React からは load / apply / setGhost / setMode などを呼ぶだけ。毎コマの状態は React に戻さない。
-import { AIR, BLOCK_BY_ID, bid } from '../../../game/kuni/blocks';
+import { AIR, BLOCK_BY_ID } from '../../../game/kuni/blocks';
 import { CHUNK, CX, CY, CZ, chunkOf, touchChunks } from '../../../game/kuni/light';
 import type { LightMap } from '../../../game/kuni/light';
 import { D, H, PLAZA, SEA, W, at, idx, posOf, raycast, topOf, wayTo, zoneAt } from '../../../game/kuni/world';
@@ -8,6 +8,9 @@ import type { Hit, World, ZoneId } from '../../../game/kuni/world';
 import type { Cell, Change } from '../../../game/kuni/blueprints';
 import type { Census } from '../../../game/kuni/nation';
 import { DAMAGE, HP_MAX, isYokai } from '../../../game/kuni/creatures';
+import { CRIT, hurtAt, power } from '../../../game/kuni/mugen';
+import { PIT_DROP, pitField, pitStep } from '../../../game/kuni/pit';
+import type { Pit } from '../../../game/kuni/pit';
 import type { AnimalKind, YokaiKind } from '../../../game/kuni/creatures';
 import { Actors } from './actors';
 import { bumps, heightAt, inLava, inWater, moveBody, newBody } from './body';
@@ -15,9 +18,17 @@ import { Kit, boxSeen, frustum, mul, perspective, view } from './gl';
 import type { Buffer, Mat } from './gl';
 import { Mesh, boxFaces, meshChunk, meshGhost } from './mesher';
 import { Mobs } from './mobs';
-import type { MobCtx } from './mobs';
-import { CRACKS, LAYER } from './textures';
+import type { Mob, MobCtx } from './mobs';
+import { CRACKS, LAYER, drawMix } from './textures';
+import { mixKey } from '../../../game/kuni/blocks';
+import type { MixTile } from '../../../game/kuni/blocks';
 import { Site } from './works';
+import { floorOf } from './far';
+import { Seas } from './seas';
+import type { Chunk, Near, SeaLand } from './seas';
+import { SIDES } from '../../../game/kuni/sea';
+import type { Links } from '../../../game/kuni/sea';
+import type { TileName } from '../../../game/kuni/blocks';
 
 export type ViewMode = 'orbit' | 'walk';
 export type Tool = 'place' | 'dig';
@@ -41,12 +52,23 @@ export interface EngineEvents {
   /** 住人（ねこ）を押した。画面のどこかは walkerHead で追える */
   onWalker: (k: number, kind: 'person' | 'cat') => void;
   onPet: (kind: AnimalKind, gives: boolean) => void;
-  onStrike: (kind: YokaiKind, won: boolean) => void;
+  onStrike: (kind: YokaiKind, won: boolean, big: boolean) => void;
+  /** ようかいに あたった分（画面の位置に数を出す） */
+  onDamage: (x: number, y: number, n: number, crit: boolean) => void;
   onHp: (hp: number, hurt: boolean) => void;
+  /** めをまわした。あなの中なら、画面のほうで島へ もどす */
   onFaint: () => void;
+  /** あなの穴に とびこんだ */
+  onDrop: () => void;
   onZone: (zone: ZoneId | null) => void;
   onMorning: () => void;
   onNight: (night: boolean) => void;
+  /** となりの島へ 歩いて（泳いで・列車で）渡った。行けなければ false */
+  onCross: (id: string) => boolean;
+  /** 空から見ていて、ほかの島（雲で かくれた所なら null）を押した */
+  onLand: (id: string | null, gx: number, gz: number) => void;
+  /** しんかんせんに乗った・下りた */
+  onRide: (on: boolean) => void;
   /** 建てている現場の数が変わった */
   onWorks: (n: number) => void;
   /** 毎コマの終わり（画面の札の位置合わせ用） */
@@ -67,19 +89,32 @@ const NIGHT = 240;
 const DUSK = 26;
 /** 「よる」「ひる」を押したときの早送り（約2秒で空が変わる） */
 const RUSH = 260;
+/** 島を ひろげる・橋をかけるときに、せり上がる秒数 */
+const RISE_S = 2.4;
+/** 島のはしから これより近づいたら、となりの島を本物の形にしておく */
+const NEAR = 44;
 const MAX_SITES = 3;
 /** げんきの回復 */
 const REST = 5;
 const HOME_VIEW: V3 = [PLAZA[0] + 0.5, SEA + 3, PLAZA[1] - 3];
 const FAR_VIEW = 74;
+/** 見わたすときの いちばん遠く */
+const OVER_MAX = 430;
 /** あかりの色。地下は場所ごとに、光る物の色へ寄せる */
 const WARM: V3 = [1.16, 0.82, 0.48];
+/** あなの 空気（色の番号と、のぼる速さ） */
+const PIT_MOTES: Record<string, readonly [number, number]> = { iwa: [31, 0.1], kinoko: [22, 0.5], suishou: [31, 0.2], koori: [31, -0.5], momiji: [14, -0.5], shiro: [16, 0.3], oni: [16, 1.6], hoshi: [16, 0.15] };
+/** 島をはなれている間に とっておく物 */
+interface Isle { world: World; light: LightMap; me: V3; look: { yaw: number; pitch: number }; mobs: Mob[]; walkers: Actors['walkers']; zone: ZoneId | null; census: [Census, number] | null }
+/** 道しるべの行き先 */
+export interface PitGuide { p: V3; steps: number; what: 'foe' | 'stone' | 'exit' }
 const GLOWS: Record<ZoneId, V3> = { doukutsu: WARM, mizuumi: [0.72, 0.98, 1.06], kinoko: [0.52, 1.08, 1.0], suishou: [1.02, 0.72, 1.32], oni: [1.32, 0.58, 0.3] };
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-interface Chunk { solid: Buffer; water: Buffer; sunny: boolean }
+/** 島ごとの見た目の決まり */
+export interface LandLook { home: boolean; animals: readonly (readonly [AnimalKind, number])[] | null; folk: { fur: number; face: TileName } | null }
 interface Press { x: number; y: number; x0: number; y0: number; t: number; moved: boolean; digging: boolean; mouse: boolean; button: number; hard: boolean }
 
 export class KuniEngine {
@@ -138,8 +173,29 @@ export class KuniEngine {
   private rest = 0;
   private repeat = 0;
   private damage = 1;
+  /** かたなの きょうか の力 */
+  private might = { sweep: false, crit: false, drain: false };
   private torch = 0;
+  private hpMax = HP_MAX;
+  private homeLv = 0;
   private hp = HP_MAX;
+  private mixes: readonly string[] = [];
+  /** むげんの あな にいる間だけ */
+  private pit: Pit | null = null;
+  private pitOpen = false;
+  private isle: Isle | null = null;
+  /** しまじま（遠くの島・となりの島・列車） */
+  readonly seas = new Seas();
+  /** いまいる島: 家の島か・どうぶつ・よその国の人 */
+  private land: LandLook = { home: true, animals: null, folk: null };
+  /** 遠くへ飛んで来た島を細かく作っている間は、かるい形を見せておく */
+  private veil = false;
+  private risers: { list: Change[]; k: number; t: number }[] = [];
+  private rider: string | null = null;
+  private nearIn = 0;
+  private flyLong = 0.9;
+  private after: (() => void) | null = null;
+  private field: { key: number; at: number; map: Uint16Array } | null = null;
   private heal = 0;
   private safe = 0;
   private bed: V3 | null = null;
@@ -208,6 +264,8 @@ export class KuniEngine {
     this.polesFresh = true;
     this.crackStep = -1;
     if (this.flag) kit.setFlag(this.flag);
+    this.sendMixes();
+    this.seas.forget();
     this.sendFloor();
     this.all();
     if (this.ghostCells) this.setGhost(this.ghostCells, this.ghostOk);
@@ -224,8 +282,19 @@ export class KuniEngine {
   // ===== 島 =====
 
   private all(): void { for (let c = 0; c < CX * CY * CZ; c++) this.dirty.add(c); }
+  /** 別の世界へ移るとき: 前の形を消してから、近い順に作る */
+  private swap(): void {
+    for (const c of this.chunks) { c.solid.quads = 0; c.water.quads = 0; }
+    this.all();
+  }
 
-  load(world: World, light: LightMap, flag: string, bed: V3 | null): void {
+  load(world: World, light: LightMap, flag: string, bed: V3 | null, land: LandLook): void {
+    this.pit = null;
+    this.isle = null;
+    this.land = land;
+    this.actors.folk = land.folk;
+    this.risers = [];
+    this.rider = null;
     this.sites = [];
     this.polesFresh = true;
     this.world = world.slice();
@@ -235,11 +304,183 @@ export class KuniEngine {
     this.setFlag(flag);
     this.sendFloor();
     this.all();
-    this.mobs.reset(this.world);
-    this.hp = HP_MAX;
+    this.mobs.reset(this.world, land.animals);
+    this.hp = this.hpMax;
     this.look.yaw = Math.PI; // 山のほう
     this.wake();
     this.dropIn();
+  }
+
+  // ===== しまじま =====
+
+  /** 海図が変わった（島を見つけた・つないだ・移った） */
+  setSea(lands: readonly SeaLand[], clouds: readonly [number, number][], links: Links, at: string, get: (id: string) => World | null): void {
+    this.seas.set(lands, clouds, links, at, get);
+    if (this.kit && !this.pit) { this.seas.floors(this.kit); this.sendFloor(); }
+  }
+  /** ほかの島の すがたが変わった */
+  stale(id: string): void { this.seas.stale(id); }
+  /** 見つけた島が、海の下から あらわれる */
+  rise(id: string): void { if (!this.still) this.seas.rise(id); }
+
+  /**
+   * ほかの島へ移る。島の中の座標が変わるので、目や体の場所を ずらして、見えている景色は そのままにする。
+   * walk なら その場で つづき（歩いて渡った）。そうでなければ、その島の広場まで飛んでいく。
+   */
+  move(id: string, world: World, light: LightMap, bed: V3 | null, land: LandLook, walked: boolean, lands: readonly SeaLand[]): void {
+    const kit = this.kit;
+    this.seas.lands = [...lands];
+    this.flush();
+    for (const s of [...this.sites]) this.finish(s);
+    const from = this.seas.at;
+    const to = this.seas.land(id);
+    const [ox, oz] = to ? this.seas.offset(to) : [0, 0];
+    const near = this.seas.near;
+    if (kit && !this.seas.hasFar(from)) this.seas.build(kit, this.scratch, from, this.world); else this.seas.stale(from);
+    const old: Near = { id: from, world: this.world, light: this.light, chunks: this.chunks, dirty: this.dirty, ready: this.dirty.size === 0 };
+    this.world = world.slice();
+    this.light = light;
+    this.shown = light;
+    this.land = land;
+    this.actors.folk = land.folk;
+    this.actors.walkers = [];
+    this.actors.clear();
+    this.bed = bed;
+    if (near?.id === id && near.ready && !near.old) {
+      // となりを本物の形で持っていたら、入れかえるだけ
+      this.chunks = near.chunks;
+      this.dirty = near.dirty;
+      this.seas.near = old;
+      this.veil = false;
+    } else {
+      this.veil = this.seas.hasFar(id);
+      this.dirty = new Set();
+      this.swap();
+      this.seas.near = null;
+    }
+    this.seas.at = id;
+    for (const p of [this.target, this.eye, this.fly.eye]) { p[0] -= ox; p[2] -= oz; }
+    this.me.x -= ox;
+    this.me.z -= oz;
+    if (this.goalTarget) { this.goalTarget[0] -= ox; this.goalTarget[2] -= oz; }
+    this.target3 = null;
+    this.mark = null;
+    this.zone = null;
+    this.shells = [];
+    this.mobs.reset(this.world, land.animals);
+    if (walked) return;
+    const far = Math.hypot(ox, oz);
+    if (this.mode === 'walk') {
+      this.flyLong = clamp(far / 70, 0.9, 2.6);
+      this.fly = { t: this.still ? 1 : 0, eye: [...this.eye], f: [...this.f] };
+      this.look.yaw = Math.PI;
+      this.wake();
+    } else { this.wake(); this.visit(); }
+  }
+  /** いまいる島を、ほどよい大きさで見る */
+  visit(): void {
+    this.goalTarget = [...HOME_VIEW];
+    this.goalDist = this.tallScreen() ? FAR_VIEW + 14 : FAR_VIEW;
+    this.panned = false;
+    if (this.pitch > 0.9) this.pitch = 0.74;
+  }
+  /** しまじまを 見わたす。to があれば、その島が まんなかに来るように */
+  overview(to: { gx: number; gz: number } | null = null): void {
+    if (this.mode === 'walk') this.setMode('orbit');
+    // 島が ぜんぶ入る大きさで。遠くまで広がったら、いまいる島を まんなかにする
+    const h = this.seas.here();
+    const list = to ? [h, to] : this.seas.lands;
+    const [xs, zs] = [list.map(l => l.gx - h.gx), list.map(l => l.gz - h.gz)];
+    const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+    this.pitch = to ? 0.8 : 0.95;
+    const [hw, hd] = [((x1 - x0) / 2 + 0.62) * W, ((z1 - z0) / 2 + 0.62) * D];
+    const need = Math.max(hw / (this.tanY * this.aspect), (hd * Math.sin(this.pitch)) / this.tanY) + hd * Math.cos(this.pitch);
+    const mid = need > OVER_MAX ? 0 : 1;
+    this.goalTarget = [HOME_VIEW[0] + ((x0 + x1) / 2) * W * mid, HOME_VIEW[1], HOME_VIEW[2] + ((z0 + z1) / 2) * D * mid];
+    this.goalDist = clamp(need, 150, OVER_MAX);
+    this.yaw = Math.round(this.yaw / (Math.PI / 2)) * (Math.PI / 2);
+  }
+  isFar(): boolean { return this.mode === 'orbit' && this.dist > 118; }
+  private tallScreen(): boolean { return this.canvas.clientWidth < this.canvas.clientHeight; }
+  /** 島の名札を出す所（画面の px）。見えなければ null */
+  landSpot(gx: number, gz: number): { x: number; y: number; far: number } | null {
+    const h = this.seas.here();
+    const p: V3 = [(gx - h.gx) * W + W / 2, SEA + 17, (gz - h.gz) * D + D / 2];
+    const q = this.project(...p);
+    return q && { ...q, far: Math.hypot(p[0] - this.eye[0], p[1] - this.eye[1], p[2] - this.eye[2]) };
+  }
+
+  /** せり上がりの途中の物を、ぜんぶ置く */
+  private flush(): void {
+    for (const r of this.risers) for (; r.k < r.list.length; r.k++) this.write(r.list[r.k]);
+    this.risers = [];
+  }
+  /** 海から せり上がる: まんなかに近い物・低い物から順に */
+  private raise(changes: readonly Change[]): void {
+    const rank = (c: Change) => { const [x, y, z] = posOf(c.i); return Math.hypot(x - W / 2, z - D / 2) * 0.55 + y * 0.9; };
+    this.risers.push({ list: [...changes].map(c => [rank(c), c] as const).sort((a, b) => a[0] - b[0]).map(q => q[1]), k: 0, t: 0 });
+  }
+  private rising(dt: number): void {
+    for (const r of this.risers) {
+      r.t += dt / RISE_S;
+      const to = Math.min(r.list.length, Math.ceil(r.list.length * r.t));
+      for (const k0 = r.k; r.k < to; r.k++) {
+        const c = r.list[r.k];
+        this.write(c);
+        const [x, y, z] = posOf(c.i);
+        if (y >= SEA - 1 && (r.k - k0) % 9 === 0) this.actors.puff(x + 0.5, Math.max(y, SEA) + 0.3, z + 0.5, r.k % 2 ? 31 : 18, 2, { spread: 1.2, up: 2.6, size: 0.24, life: 0.6, lit: 0.6 });
+      }
+    }
+    const done = this.risers.filter(r => r.k >= r.list.length);
+    if (!done.length) return;
+    this.risers = this.risers.filter(r => r.k < r.list.length);
+    if (this.risers.length) return;
+    // 途中は 明るめに描いていたので、できあがりの明るさで描きなおす
+    for (const r of done) for (const c of r.list) touchChunks(this.dirty, ...posOf(c.i));
+    this.sendFloor();
+  }
+
+  // ----- しんかんせん -----
+  riding(): boolean { return this.rider !== null; }
+  private ride(dt: number): void {
+    const arrived = this.seas.run(dt, this.rider);
+    const t = this.seas.trains.find(q => q.key === this.rider);
+    if (!this.rider) return;
+    if (!t) { this.rider = null; this.ev.onRide(false); return; }
+    const p = this.seas.place(t);
+    const over = this.seas.over(p[0], p[2]);
+    if (over && over.id !== this.seas.at) { this.cross(over.id); return; }
+    if (this.mode === 'walk') { this.me.x = p[0]; this.me.y = p[1] + 1.1; this.me.z = p[2]; this.me.vy = 0; this.me.top = this.me.y; } else this.target = [p[0], p[1], p[2]];
+    if (!arrived) return;
+    this.rider = null;
+    // となりの列に下りる
+    if (this.mode === 'walk') this.stand(SIDES[t.side][0] ? [p[0], p[1] + 0.05, p[2] + 1] : [p[0] + 1, p[1] + 0.05, p[2]]);
+    this.ev.onRide(false);
+  }
+  /** このコマが終わってから、となりの島へ移る。行けなければ 手前で止まる */
+  private cross(id: string): void {
+    this.after ??= () => {
+      if (this.ev.onCross(id)) return;
+      this.rider = null;
+      this.me.x = clamp(this.me.x, 1, W - 1);
+      this.me.z = clamp(this.me.z, 1, D - 1);
+      this.goalTarget = [clamp(this.target[0], 4, W - 4), this.target[1], clamp(this.target[2], 4, D - 4)];
+    };
+  }
+  /** 歩いて出られる向き */
+  private openSides(): number { return this.pit ? 0 : [0, 1, 2, 3].reduce((a, k) => a | (this.seas.beside(k) ? 1 << k : 0), 0); }
+  /** すぐ となりの島を、本物の形で持っておく */
+  private keepNear(dt: number): void {
+    const kit = this.kit;
+    if (!kit || (this.nearIn -= dt) > 0 || this.dirty.size) return;
+    this.nearIn = 0.3;
+    const p = this.mode === 'walk' ? [this.me.x, this.me.z] : [this.target[0], this.target[2]];
+    if (this.mode === 'orbit' && this.dist > 80) return;
+    const gaps = [W - p[0], D - p[1], p[0], p[1]];
+    let best: string | null = null;
+    let close = NEAR;
+    gaps.forEach((g, k) => { const l = g < close ? this.seas.beside(k) : undefined; if (l) { close = g; best = l.id; } });
+    if (best) this.seas.want(best, kit, CX * CY * CZ);
   }
 
   setFlag(flag: string): void {
@@ -247,15 +488,125 @@ export class KuniEngine {
     this.kit?.setFlag(flag);
   }
 
+  /** まぜブロックの絵（番号の順の、まぜた印） */
+  setMixes(codes: readonly string[]): void {
+    if (codes === this.mixes) return;
+    this.mixes = codes;
+    this.sendMixes();
+  }
+  private sendMixes(): void {
+    this.kit?.setTiles(this.mixes.flatMap((code, k) => (code ? [{ layer: LAYER[mixKey(k) as MixTile], d: drawMix(code) }] : [])));
+  }
+
+  // ===== むげんの あな =====
+
+  /** あなの その かいへ入る（島は そのまま とっておく） */
+  enterPit(pit: Pit, light: LightMap): void {
+    if (!this.isle) {
+      for (const s of [...this.sites]) this.finish(s);
+      this.isle = { world: this.world, light: this.light, me: [this.me.x, this.me.y, this.me.z], look: { ...this.look }, mobs: this.mobs.list, walkers: this.actors.walkers, zone: this.zone, census: null };
+      this.actors.walkers = [];
+      this.hp = this.hpMax;
+      this.ev.onHp(this.hp, false);
+    }
+    this.pit = pit;
+    this.pitOpen = false;
+    this.world = pit.world.slice();
+    this.light = light;
+    this.shown = light;
+    this.field = null;
+    this.target3 = null;
+    this.mark = null;
+    this.zone = null;
+    this.mode = 'walk';
+    this.fly.t = 1;
+    this.glow = [...pit.theme.glow];
+    this.pointers.clear();
+    this.swap();
+    this.mobs.enterPit(pit.foes, pit.floor, pit.world);
+    this.stand([pit.start[0] + 0.5, pit.start[1] + 0.01, pit.start[2] + 0.5]);
+    // 出口のほうを向いて はじめる
+    this.openView(Math.atan2(pit.exit[0] - pit.start[0], pit.exit[2] - pit.start[2]));
+    this.safe = 2;
+  }
+  /** 島へ もどる。home なら、ふとんで めをさます */
+  leavePit(home: boolean): void {
+    const i = this.isle;
+    if (!i) return;
+    this.pit = null;
+    this.isle = null;
+    this.world = i.world;
+    this.light = i.light;
+    this.shown = i.light;
+    this.actors.walkers = i.walkers;
+    this.mobs.list = i.mobs;
+    this.zone = i.zone;
+    this.target3 = null;
+    this.mark = null;
+    this.pointers.clear();
+    this.swap();
+    this.sendFloor();
+    this.stand(i.me);
+    this.look = i.look;
+    if (home) this.wake();
+    this.hp = this.hpMax;
+    this.ev.onHp(this.hp, false);
+    if (i.census) this.syncPeople(...i.census);
+  }
+  private stand(p: V3): void {
+    [this.me.x, this.me.y, this.me.z] = p;
+    this.me.vy = 0;
+    this.me.top = p[1];
+    this.kick = { x: 0, z: 0 };
+  }
+  /** ふういんが とけた */
+  openPit(): void { this.pitOpen = true; this.field = null; }
+  inPit(): boolean { return !!this.pit; }
+  /** つぎの めあて（ようかい・ほしいし・穴）への道しるべ */
+  pitGuide(): PitGuide | null {
+    const p = this.pit;
+    if (!p) return null;
+    const far = (q: readonly number[]) => Math.hypot(q[0] - this.me.x, (q[1] - this.me.y) * 2, q[2] - this.me.z);
+    let what: PitGuide['what'] = 'exit';
+    let goal: V3 | null = null;
+    if (this.pitOpen) goal = [p.exit[0], p.exit[1], p.exit[2]];
+    else if (p.goal === 'stones') {
+      what = 'stone';
+      const left = p.stones.filter(i => this.world[i] !== AIR).map(posOf).sort((a, b) => far(a) - far(b));
+      goal = left[0] ?? null;
+    } else {
+      what = 'foe';
+      const m = [...this.mobs.list].filter(q => isYokai(q.kind)).sort((a, b) => far([a.b.x, a.b.y, a.b.z]) - far([b.b.x, b.b.y, b.b.z]))[0];
+      if (m) goal = [Math.floor(m.b.x), Math.floor(m.b.y), Math.floor(m.b.z)];
+    }
+    if (!goal) return null;
+    const near = Math.round(Math.hypot(goal[0] + 0.5 - this.me.x, goal[2] + 0.5 - this.me.z));
+    const straight: PitGuide = { p: goal, steps: near, what };
+    if (near < 5) return straight;
+    // 遠いときは、部屋と道をたどって つぎに曲がる所を指す
+    const key = idx(goal[0], goal[1], goal[2]);
+    if (!this.field || (this.field.key !== key && this.time - this.field.at > 1.2)) this.field = { key, at: this.time, map: pitField(this.world, goal) };
+    const to = pitStep(this.field.map, [this.me.x, this.me.y, this.me.z], 7);
+    return to ? { p: to, steps: near, what } : straight;
+  }
+
   syncPeople(c: Census, rank: number): void {
+    if (this.isle) { this.isle.census = [c, rank]; return; }
     this.people = c.people;
     this.actors.sync(this.world, c, rank);
   }
 
   /** 島の変わった所を映す。build は、だいくさんが下から順に積んでいく */
-  apply(style: string, changes: readonly Change[], light: LightMap, dirty: ReadonlySet<number>): void {
+  apply(style: string, changes: readonly Change[], light: LightMap, dirty: ReadonlySet<number>, pit = false): void {
+    if (!!this.pit !== pit) {
+      // あなに いる間の、島の変わり: とっておいた島のほうを書きかえる（もどったときに ぜんぶ作り直す）
+      if (this.isle) { this.isle.light = light; for (const c of changes) this.isle.world[c.i] = c.to; }
+      return;
+    }
     this.light = light;
     for (const c of dirty) this.dirty.add(c);
+    if (changes.length) this.flush();
+    if (style === 'rise' && !this.still && changes.length > 6) { this.raise(changes); this.relume(); return; }
     // 建てている途中の所にさわったら、そこは先に仕上げる
     for (const s of [...this.sites]) if (changes.some(c => s.covers(...posOf(c.i)))) this.finish(s);
     if (style === 'build' && !this.still && changes.length > 6) {
@@ -269,7 +620,7 @@ export class KuniEngine {
       if (style === 'place') for (const c of changes) { const [x, y, z] = posOf(c.i); this.actors.burst(this.world, x, y, z, c.to, light, 5); }
     }
     this.relume();
-    this.sendFloor();
+    if (!pit) this.sendFloor(); else if (changes.length) this.field = null;
   }
 
   private relume(): void {
@@ -301,17 +652,7 @@ export class KuniEngine {
 
   private sendFloor(): void {
     if (!this.kit) return;
-    const a = new Uint8Array(W * D * 4);
-    const wet = bid('mizu');
-    for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) {
-      let y = SEA - 1;
-      while (y >= 0 && !BLOCK_BY_ID[this.world[idx(x, y, z)]]?.opaque) y--;
-      const o = (z * W + x) * 4;
-      a[o] = Math.round((Math.min(7, SEA - 1 - y) / 7) * 255);
-      a[o + 1] = Math.round((this.light.lamp[idx(x, SEA, z)] / 15) * 255);
-      a[o + 2] = this.world[idx(x, SEA - 1, z)] === wet ? 255 : 0;
-    }
-    this.kit.setFloor(a, W, D);
+    this.kit.setFloor(floorOf(this.world, this.light), W, D);
   }
 
   // ===== 見本（せっけいず） =====
@@ -367,7 +708,8 @@ export class KuniEngine {
     for (let x = near[0] - 6; x <= near[0] + 6; x++) for (let z = near[2] - 6; z <= near[2] + 6; z++) for (let y = Math.max(1, near[1] - 3); y <= near[1] + 6; y++) {
       const floor = heightAt(this.world, x, y - 1, z);
       if (floor < 0.5 || floor > 1 || bumps(this.world, this.me, x + 0.5, y + 0.01, z + 0.5) || inWater(this.world, x, y, z)) continue;
-      const d = Math.hypot(x - near[0], (y - near[1]) * 2, z - near[2]);
+      // ふとんが無ければ、屋根や木の下より 空の見える所から始める
+      const d = Math.hypot(x - near[0], (y - near[1]) * 2, z - near[2]) + (!this.bed && topOf(this.world, x, z) > y ? 8 : 0);
       if (d < d0) { d0 = d; best = [x + 0.5, y + 0.01, z + 0.5]; }
     }
     [this.me.x, this.me.y, this.me.z] = best;
@@ -434,13 +776,18 @@ export class KuniEngine {
 
   setTool(t: Tool): void { this.tool = t; }
   /** かたなの段と、手に あかりを持っているか */
-  setHands(katana: number, torch: boolean): void { this.damage = DAMAGE[katana] ?? 1; this.torch = torch ? 1 : 0; }
+  setHands(katana: number, torch: boolean, plus = 0, might = this.might): void { this.damage = (DAMAGE[katana] ?? 1) * (katana ? power(plus) : 1); this.might = might; this.torch = torch ? 1 : 0; }
+  /** げんきの上限と、いえの段（段が上がったら、その分 げんきになる） */
+  setBody(hpMax: number, home: number): void {
+    if (hpMax !== this.hpMax) { this.hp = Math.max(1, Math.min(hpMax, this.hp + Math.max(0, hpMax - this.hpMax))); this.hpMax = hpMax; this.ev.onHp(this.hp, false); }
+    this.homeLv = home;
+  }
   setBed(b: V3 | null): void { this.bed = b; }
   setRule(yokai: boolean, chapter: number, boss: boolean): void { this.rule = { yokai, chapter, boss }; }
   setPaused(v: boolean): void { this.paused = v; if (v) { this.freeMouse(); this.stick = { x: 0, y: 0 }; this.keys.clear(); this.pointers.clear(); } }
   /** 食べて げんきになる */
   cure(n: number): void {
-    this.hp = Math.min(HP_MAX, this.hp + n);
+    this.hp = Math.min(this.hpMax, this.hp + n);
     this.actors.puff(this.me.x + this.f[0], this.me.y + 1.5, this.me.z + this.f[2], 14, 6, { drag: true, spread: 0.6, up: 0.8, size: 0.05 });
     this.ev.onHp(this.hp, false);
   }
@@ -518,7 +865,8 @@ export class KuniEngine {
     if (this.fly.t < 1) {
       // 切りかえの間は、前の視点から なめらかに飛ぶ
       const t = this.fly.t * this.fly.t * (3 - 2 * this.fly.t);
-      this.eye = this.eye.map((v, k) => mix(this.fly.eye[k], v, t)) as V3;
+      const hop = this.flyLong > 1 ? Math.sin(t * Math.PI) * 26 : 0;
+      this.eye = this.eye.map((v, k) => mix(this.fly.eye[k], v, t) + (k === 1 ? hop : 0)) as V3;
       const d = this.f.map((v, k) => mix(this.fly.f[k], v, t));
       const l = Math.hypot(d[0], d[1], d[2]) || 1;
       this.f = [d[0] / l, d[1] / l, d[2] / l];
@@ -527,7 +875,7 @@ export class KuniEngine {
     }
     const { f, r } = this;
     this.u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
-    this.vp = mul(perspective(fov, this.aspect, this.mode === 'walk' ? 0.06 : 0.5, 900), view(this.eye, this.f, this.r, this.u));
+    this.vp = mul(perspective(fov, this.aspect, this.mode === 'walk' ? 0.06 : 0.5, 2400), view(this.eye, this.f, this.r, this.u));
     frustum(this.vp, this.planes);
   }
 
@@ -650,14 +998,17 @@ export class KuniEngine {
 
   private zoom(k: number): void {
     this.goalDist = 0;
-    this.dist = clamp(this.dist * k, 7, 130);
+    this.dist = clamp(this.dist * k, 7, this.seas.lands.length > 1 || this.seas.clouds.length ? 460 : 130);
   }
   private pan(dx: number, dy: number): void {
     const k = (this.dist * this.tanY * 2) / (this.canvas.clientHeight || 1);
     const s = Math.sin(this.yaw);
     const c = Math.cos(this.yaw);
-    this.target[0] = clamp(this.target[0] - dx * k * c - dy * k * s, 0, W);
-    this.target[2] = clamp(this.target[2] + dx * k * s - dy * k * c, 0, D);
+    // となりに島があれば、その上まで動かせる
+    let [x0, x1, z0, z1] = [0, W, 0, D];
+    if (!this.pit) for (const l of this.seas.lands) { const [ox, oz] = this.seas.offset(l); x0 = Math.min(x0, ox); x1 = Math.max(x1, ox + W); z0 = Math.min(z0, oz); z1 = Math.max(z1, oz + D); }
+    this.target[0] = clamp(this.target[0] - dx * k * c - dy * k * s, x0, x1);
+    this.target[2] = clamp(this.target[2] + dx * k * s - dy * k * c, z0, z1);
     this.panned = true;
   }
 
@@ -681,12 +1032,32 @@ export class KuniEngine {
     const mob = this.mobs.pick(this.eye, d, Math.min(reach, this.mode === 'walk' ? ARM + 0.6 : 999));
     if (mob) {
       if (isYokai(mob.kind)) {
-        const kind = mob.kind;
-        const won = this.mobs.strike(this.ctx(), mob, this.damage, this.me.x, this.me.z);
         this.ev.onSwing();
-        this.ev.onStrike(kind, won);
+        this.strike(mob);
       } else this.ev.onPet(mob.kind, this.mobs.pet(mob, this.actors));
       return;
+    }
+    const seen = this.seas.trains.length ? this.seas.pick(this.eye, d, Math.min(reach, this.mode === 'walk' ? 14 : 999)) : null;
+    const train = seen ?? (hit && BLOCK_BY_ID[hit.b]?.key === 'senro' ? this.seas.onRail(hit.x, hit.z) : null);
+    if (train && !this.rider) {
+      this.rider = train.key;
+      this.seas.board(train, !seen);
+      if (this.mode === 'walk') { this.flyLong = 0.7; this.fly = { t: this.still ? 1 : 0, eye: [...this.eye], f: [...this.f] }; }
+      this.ev.onRide(true);
+      return;
+    }
+    if (this.mode === 'orbit' && (!hit || this.isFar())) {
+      // ほかの島を押した: 海の高さで、どの島の上かを見る
+      const t = d[1] < -0.01 ? (SEA + 2 - this.eye[1]) / d[1] : 0;
+      if (t > 0) {
+        const [x, z] = [this.eye[0] + d[0] * t, this.eye[2] + d[2] * t];
+        const l = this.seas.over(x, z);
+        const h = this.seas.here();
+        const [gx, gz] = [h.gx + Math.floor(x / W), h.gz + Math.floor(z / D)];
+        if (l && (l.id !== this.seas.at || this.isFar())) { this.ev.onLand(l.id, gx, gz); return; }
+        if (!l && this.isFar() && this.seas.clouds.some(q => q[0] === gx && q[1] === gz)) { this.ev.onLand(null, gx, gz); return; }
+      }
+      if (this.isFar()) return;
     }
     const who = this.actors.pick(this.world, this.eye, d, reach);
     if (who) {
@@ -700,6 +1071,25 @@ export class KuniEngine {
     if (BLOCK_BY_ID[hit.b]?.use && this.ev.onUse(hit)) return;
     if (tool === 'place') this.ev.onPlace(hit);
     else this.digAt(hit, TAP_DIG, true);
+  }
+
+  /** ようかいをたたく。きょうかの力で、まわりにも あたる・かいしんの いちげき・かつと げんきが もどる */
+  private strike(first: Mob): void {
+    const c = this.ctx();
+    const near = this.might.sweep ? this.mobs.list.filter(m => m !== first && isYokai(m.kind) && Math.hypot(m.b.x - first.b.x, m.b.z - first.b.z) < 2.8 && Math.abs(m.b.y - first.b.y) < 2.5) : [];
+    for (const m of [first, ...near]) {
+      const kind = m.kind as YokaiKind;
+      const crit = this.might.crit && Math.random() < CRIT.chance;
+      const dmg = this.damage * (crit ? CRIT.mul : 1) * (m === first ? 1 : 0.6);
+      const was = m.hp;
+      const big = m.size > 1;
+      const at = this.project(m.b.x, m.b.y + m.b.tall + 0.2, m.b.z);
+      const shown = this.mobs.effect(m, dmg);
+      const won = this.mobs.strike(c, m, dmg, this.me.x, this.me.z);
+      if (m.hp < was && at) this.ev.onDamage(at.x, at.y, shown, crit);
+      if (won && this.might.drain && this.hp < this.hpMax) { this.hp++; this.ev.onHp(this.hp, false); }
+      this.ev.onStrike(kind, won, big);
+    }
   }
 
   // ===== ほる =====
@@ -734,7 +1124,7 @@ export class KuniEngine {
     let busy = false;
     const now = performance.now();
     for (const p of this.pointers.values()) {
-      if (this.ghostCells || p.moved && !this.locked) continue;
+      if (this.ghostCells || this.isFar() || (p.moved && !this.locked)) continue;
       const right = p.button === 2;
       if (now - p.t < (this.locked ? 60 : TAP_MS)) continue;
       if (this.locked && right) {
@@ -766,8 +1156,8 @@ export class KuniEngine {
 
   private ctx(): MobCtx {
     return {
-      w: this.world, light: this.light, night: this.isNight(), ...this.rule,
-      me: this.mode === 'walk' && !this.ghostCells ? this.me : null, hit: (n, x, z) => this.hurt(n, x, z), fx: this.actors,
+      w: this.world, light: this.light, night: this.isNight(), ...this.rule, pit: !!this.pit, home: this.land.home,
+      me: this.mode === 'walk' && !this.ghostCells ? this.me : null, hit: (n, x, z) => this.hurt(this.pit ? hurtAt(this.pit.floor, this.homeLv, n) : n, x, z), fx: this.actors,
     };
   }
 
@@ -780,11 +1170,14 @@ export class KuniEngine {
     if (this.me.ground) this.me.vy = 3.6;
     this.hp = Math.max(0, this.hp - n);
     this.ev.onHp(this.hp, true);
-    if (this.hp <= 0) {
+    if (this.hp <= 0 && this.pit) {
+      // あなの中: このコマが終わってから、島へ もどす
+      this.after ??= () => this.ev.onFaint();
+    } else if (this.hp <= 0) {
       // めをまわして、ふとんで めをさます（持ち物はなくならない）
       this.ev.onFaint();
       this.mobs.list = this.mobs.list.filter(m => !isYokai(m.kind));
-      this.hp = HP_MAX;
+      this.hp = this.hpMax;
       this.kick = { x: 0, z: 0 };
       this.wake();
       this.safe = 3;
@@ -809,28 +1202,34 @@ export class KuniEngine {
     this.kick.z *= slow;
     // 水の中: 下を向いて進むともぐる。ジャンプを押している間は上へ
     const lift = this.jumpHeld ? 1 : b.wet && my > 0.3 && this.look.pitch < -0.55 ? -1 : b.climb && my > 0.3 && this.look.pitch < -0.7 ? -1 : 0;
-    const { fell } = moveBody(this.world, b, dx * dt, dz * dt, dt, { jump: this.jump, lift });
+    const { fell } = moveBody(this.world, b, dx * dt, dz * dt, dt, { jump: this.jump, lift, open: this.openSides() });
     this.jump = false;
+    if (!this.pit && (b.x < 0 || b.z < 0 || b.x >= W || b.z >= D)) { const l2 = this.seas.over(b.x, b.z); if (l2) this.cross(l2.id); }
     if (b.ground && l > 0.1) this.bob += dt * speed * 2.1;
-    if (fell > 5) this.hurt(Math.min(6, Math.floor((fell - 3.5) / 1.6)), b.x + 0.01, b.z);
+    if (this.pit) { if (b.y <= PIT_DROP + 0.6) { this.after ??= () => this.ev.onDrop(); return; } } else if (fell > 5) this.hurt(Math.min(6, Math.floor((fell - 3.5) / 1.6)), b.x + 0.01, b.z);
     if (inLava(this.world, b.x, b.y + 0.2, b.z) && this.safe <= 0) { this.hurt(3, b.x - s, b.z - c); b.vy = 8; }
     if (b.y < -4) this.wake();
     this.safe = Math.max(0, this.safe - dt);
     this.heal += dt;
-    if (this.heal > REST) { this.heal = 0; if (this.hp < HP_MAX) { this.hp++; this.ev.onHp(this.hp, false); } }
-    if ((this.zoneIn -= dt) <= 0) {
+    if (this.heal > REST) { this.heal = 0; if (this.hp < this.hpMax) { this.hp++; this.ev.onHp(this.hp, false); } }
+    if (!this.pit && (this.zoneIn -= dt) <= 0) {
       this.zoneIn = 0.4;
-      const z = zoneAt(this.world, b.x, b.y, b.z);
+      const z = this.land.home ? zoneAt(this.world, b.x, b.y, b.z) : null;
       if (z !== this.zone) { this.zone = z; this.ev.onZone(z); }
     }
     this.motes(dt);
   }
   /** 地下の空気: きのこの胞子・すいしょうの光・おにの しろの火の粉 */
   private motes(dt: number): void {
-    if (this.still || !this.zone || Math.random() > dt * 9) return;
+    if (this.still || !(this.zone || this.pit) || Math.random() > dt * 9) return;
     const a = Math.random() * 6.28;
     const r = 2 + Math.random() * 7;
-    const [color, up] = ({ kinoko: [22, 0.5], suishou: [31, 0.2], oni: [16, 1.6], mizuumi: [18, 0.2], doukutsu: [28, 0] } as const)[this.zone];
+    const [color, up] = ({ kinoko: [22, 0.5], suishou: [31, 0.2], oni: [16, 1.6], mizuumi: [18, 0.2], doukutsu: [28, 0] } as const)[this.zone ?? 'doukutsu'];
+    if (this.pit) {
+      const [k, v] = PIT_MOTES[this.pit.theme.id] ?? [31, 0.1];
+      this.actors.puff(this.me.x + Math.cos(a) * r, this.me.y + 0.4 + Math.random() * 3, this.me.z + Math.sin(a) * r, k, 1, { drag: true, spread: 0.4, up: v, size: 0.05, life: 2.6, lit: 2 });
+      return;
+    }
     this.actors.puff(this.me.x + Math.cos(a) * r, this.me.y + Math.random() * 3.4, this.me.z + Math.sin(a) * r, color, 1, { drag: true, spread: 0.4, up, size: 0.045, life: 2.6, lit: this.zone === 'doukutsu' ? 0.3 : 2 });
   }
 
@@ -851,10 +1250,11 @@ export class KuniEngine {
 
   private step(dt: number): void {
     this.time += dt;
-    this.fly.t = Math.min(1, this.fly.t + dt / 0.9);
+    this.fly.t = Math.min(1, this.fly.t + dt / this.flyLong);
+    if (this.fly.t >= 1) this.flyLong = 0.9;
     // 時間がたつ（昼 8分・夜 4分）。早送りの間は 90 倍
     const was = this.isNight();
-    if (!this.paused || this.rushTo) this.clock += dt * (this.rushTo ? RUSH : 1);
+    if (!this.pit && (!this.paused || this.rushTo)) this.clock += dt * (this.rushTo ? RUSH : 1);
     if (this.clock >= DAY + NIGHT) { this.clock = 0; this.ev.onMorning(); }
     const night = this.isNight();
     if (night !== was) { this.ev.onNight(night); if ((this.rushTo === 'night') === night) this.rushTo = null; }
@@ -871,22 +1271,35 @@ export class KuniEngine {
         this.finish(s);
       }
     }
-    if (this.mode === 'walk') { if (!this.paused && this.fly.t > 0.5) this.walk(dt); } else {
+    if (this.mode === 'walk') { if (!this.paused && this.fly.t > 0.5 && !this.rider) this.walk(dt); } else {
       const k = 1 - Math.exp(-dt * 3.2);
       if (this.goalDist > 0) { this.dist += (this.goalDist - this.dist) * k; if (Math.abs(this.goalDist - this.dist) < 0.1) this.goalDist = 0; }
       const g = this.goalTarget;
       if (g) {
         for (let q = 0; q < 3; q++) this.target[q] += (g[q] - this.target[q]) * k;
         if (Math.hypot(g[0] - this.target[0], g[2] - this.target[2]) < 0.1) this.goalTarget = null;
+      } else if (!this.pointers.size && !this.isFar() && (this.target[0] < 0 || this.target[2] < 0 || this.target[0] >= W || this.target[2] >= D)) {
+        // 見ている所が となりの島に入ったら、そちらへ移る。海の上なら もどる
+        const l = this.seas.over(this.target[0], this.target[2]);
+        if (l && l.id !== this.seas.at) this.cross(l.id); else this.goalTarget = [clamp(this.target[0], 6, W - 6), this.target[1], clamp(this.target[2], 6, D - 6)];
       }
     }
     if (!this.paused) {
       this.work(dt);
       if (!this.still || this.mode === 'walk') this.mobs.update(dt, this.ctx());
     }
+    if (this.risers.length) this.rising(dt);
+    if (!this.pit && this.kit) {
+      if (!this.paused || this.rider) this.ride(dt);
+      this.seas.work(this.kit, this.scratch, dt, this.eye);
+      this.keepNear(dt);
+    }
     if (this.shells.length) this.burstShells(dt);
     if (this.mark && (this.mark.t -= dt) <= 0) this.mark = null;
     this.actors.update(dt, this.world, night, this.still);
+    const f = this.after;
+    this.after = null;
+    f?.();
   }
 
   /** 変わったまとまりを、近い順に作り直す（ひとコマの時間を決めて、引っかからないように） */
@@ -904,7 +1317,7 @@ export class KuniEngine {
       }
       const cy = best % CY;
       const cz = Math.floor(best / CY) % CZ;
-      meshChunk(this.scratch, this.scratchW, this.world, this.shown, Math.floor(best / (CY * CZ)), cy, cz);
+      meshChunk(this.scratch, this.scratchW, this.world, this.shown, Math.floor(best / (CY * CZ)), cy, cz, this.risers.length ? 0.62 : 0);
       const ch = this.chunks[best];
       kit.upload(ch.solid, this.scratch);
       kit.upload(ch.water, this.scratchW);
@@ -912,6 +1325,22 @@ export class KuniEngine {
       this.dirty.delete(best);
       if (performance.now() - t0 > ms) return;
     }
+    this.veil = false;
+    // 手があいたら、となりの島の本物の形も作っておく
+    const n = this.seas.near;
+    if (!n || this.pit) return;
+    for (const c of n.dirty) {
+      const cy = c % CY;
+      const cz = Math.floor(c / CY) % CZ;
+      meshChunk(this.scratch, this.scratchW, n.world, n.light, Math.floor(c / (CY * CZ)), cy, cz);
+      const ch = n.chunks[c];
+      kit.upload(ch.solid, this.scratch);
+      kit.upload(ch.water, this.scratchW);
+      ch.sunny = this.scratch.sunny || this.scratchW.sunny;
+      n.dirty.delete(c);
+      if (performance.now() - t0 > ms) return;
+    }
+    n.ready = true;
   }
 
   private render(all = false): void {
@@ -927,9 +1356,13 @@ export class KuniEngine {
     this.aim();
     const time = this.still ? 0 : this.time;
     this.crew.reset();
-    this.actors.draw(this.crew, this.world, this.shown, time);
-    this.mobs.draw(this.crew, this.shown, time);
+    this.actors.draw(this.crew, this.world, this.shown, time, this.mode === 'walk' ? this.eye : null);
+    this.mobs.draw(this.crew, this.shown, time, this.mode === 'walk' ? this.look.yaw : this.yaw + Math.PI);
     for (const s of this.sites) s.draw(this.crew, this.light, time);
+    if (!this.pit) {
+      this.seas.drawTrains(this.crew);
+      if (this.mode === 'orbit' && this.dist > 84) this.seas.drawClouds(this.crew, time);
+    }
     if (this.mark) this.outline(this.mark.x, this.mark.y, this.mark.z);
     kit.upload(this.moving, this.crew, true);
     if (this.polesFresh) {
@@ -957,8 +1390,8 @@ export class KuniEngine {
 
     // 目が水の中なら、青くかすむ
     const under = inWater(this.world, this.eye[0], this.eye[1], this.eye[2]) && !(Math.floor(this.eye[1]) === SEA - 1 && this.eye[1] % 1 > 0.84);
-    const fog: [number, number, number, number] = under ? [mix(0.03, 0.12, this.day), mix(0.12, 0.40, this.day), mix(0.24, 0.56, this.day), 13] : [0, 0, 0, 0];
-    const hand = this.mode === 'walk' ? (this.torch ? 0.96 : this.zone ? 0.42 : 0.12) : 0;
+    const fog: [number, number, number, number] = under ? [mix(0.03, 0.12, this.day), mix(0.12, 0.40, this.day), mix(0.24, 0.56, this.day), 13] : this.pit ? [...this.pit.theme.fog, 30] : [0, 0, 0, 0];
+    const hand = this.mode === 'walk' ? (this.torch ? 0.96 : this.pit ? 0.56 : this.zone ? 0.42 : 0.12) : 0;
 
     const b = kit.block;
     gl.useProgram(b.p);
@@ -970,11 +1403,15 @@ export class KuniEngine {
     gl.uniform1f(b.u('uAlpha'), 1);
     gl.uniform4fv(b.u('uFog'), fog);
     gl.uniform1f(b.u('uHand'), hand);
-    const tint = this.mode === 'walk' && this.zone ? GLOWS[this.zone] : WARM;
+    const tint = this.pit ? this.pit.theme.glow : this.mode === 'walk' && this.zone ? GLOWS[this.zone] : WARM;
     this.glow = this.glow.map((v, k) => v + (mix(WARM[k], tint[k], 0.75) - v) * 0.04) as V3;
     gl.uniform3fv(b.u('uGlow'), this.glow);
+    gl.uniform1f(b.u('uDim'), this.pit ? 0.17 : 0);
+    const haze: [number, number] = this.mode === 'orbit' ? [90 + this.dist, 300 + this.dist * 2.2] : [90, 330];
+    gl.uniform2fv(b.u('uHaze'), haze);
+    gl.uniform3f(b.u('uOff'), 0, 0, 0);
     const seen: Chunk[] = [];
-    for (let cx = 0; cx < CX; cx++) for (let cz = 0; cz < CZ; cz++) for (let cy = 0; cy < CY; cy++) {
+    if (!this.veil || this.pit) for (let cx = 0; cx < CX; cx++) for (let cz = 0; cz < CZ; cz++) for (let cy = 0; cy < CY; cy++) {
       const ch = this.chunks[chunkOf(cx * CHUNK, cy * CHUNK, cz * CHUNK)];
       if (!ch.solid.quads && !ch.water.quads) continue;
       // 空から見るときは、日の当たらない地下は見えない
@@ -985,6 +1422,15 @@ export class KuniEngine {
     }
     kit.draw(this.moving);
     kit.draw(this.poles);
+    const wet: { ch: Chunk; ox: number; oz: number }[] = [];
+    if (!this.pit) this.seas.draw(kit, this.planes, this.veil, (x, y, z) => gl.uniform3f(b.u('uOff'), x, y, z), (n, ox, oz) => {
+      for (let cx = 0; cx < CX; cx++) for (let cz = 0; cz < CZ; cz++) for (let cy = 0; cy < CY; cy++) {
+        const ch = n.chunks[chunkOf(cx * CHUNK, cy * CHUNK, cz * CHUNK)];
+        if ((!ch.solid.quads && !ch.water.quads) || !ch.sunny || !boxSeen(this.planes, ox + cx * CHUNK, cy * CHUNK, oz + cz * CHUNK, CHUNK)) continue;
+        if (ch.water.quads) wet.push({ ch, ox, oz });
+        kit.draw(ch.solid);
+      }
+    });
 
     const s = kit.sky;
     gl.useProgram(s.p);
@@ -1017,20 +1463,10 @@ export class KuniEngine {
     gl.useProgram(b.p);
     gl.uniform1f(b.u('uAlpha'), 0.66);
     for (const ch of seen) kit.draw(ch.water);
+    for (const q of wet) { gl.uniform3f(b.u('uOff'), q.ox, 0, q.oz); kit.draw(q.ch.water); }
+    gl.uniform3f(b.u('uOff'), 0, 0, 0);
 
-    const e = kit.sea;
-    gl.useProgram(e.p);
-    gl.bindVertexArray(kit.empty);
-    gl.uniformMatrix4fv(e.u('uVP'), false, this.vp);
-    gl.uniform1f(e.u('uY'), SEA - 0.16);
-    gl.uniform2f(e.u('uC'), W / 2, D / 2);
-    gl.uniform3fv(e.u('uEye'), this.eye);
-    gl.uniform1f(e.u('uDay'), this.day);
-    gl.uniform1f(e.u('uT'), this.time);
-    gl.uniform1i(e.u('uFloor'), 1);
-    gl.uniform2f(e.u('uSize'), W, D);
-    gl.uniform4fv(e.u('uFog'), fog);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (!this.pit) this.drawSea(kit, fog, haze);
 
     if (this.day < 0.95 && this.beam) {
       this.crew.reset();
@@ -1064,6 +1500,24 @@ export class KuniEngine {
     gl.bindVertexArray(null);
   }
 
+  private drawSea(kit: Kit, fog: readonly number[], haze: [number, number]): void {
+    const { gl } = kit;
+    const e = kit.sea;
+    gl.useProgram(e.p);
+    gl.bindVertexArray(kit.empty);
+    gl.uniformMatrix4fv(e.u('uVP'), false, this.vp);
+    gl.uniform1f(e.u('uY'), SEA - 0.16);
+    gl.uniform2f(e.u('uC'), this.eye[0], this.eye[2]);
+    gl.uniform2fv(e.u('uHaze'), haze);
+    gl.uniform3fv(e.u('uEye'), this.eye);
+    gl.uniform1f(e.u('uDay'), this.day);
+    gl.uniform1f(e.u('uT'), this.time);
+    gl.uniform1i(e.u('uFloor'), 1);
+    gl.uniform2f(e.u('uSize'), W, D);
+    gl.uniform4fv(e.u('uFog'), fog);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
   /** ほっているブロックを包む、ひびの絵 */
   private crackBox(h: Hit): void {
     const def = BLOCK_BY_ID[h.b];
@@ -1092,7 +1546,8 @@ export class KuniEngine {
 
   /** 島の写真（タイトルの札に使う） */
   photo(w: number, h: number): string {
-    if (!this.kit) return '';
+    // あなの中からは島が写らないので、前の写真を そのまま使ってもらう
+    if (!this.kit || this.pit) return '';
     const keep = { mode: this.mode, target: this.target, yaw: this.yaw, pitch: this.pitch, dist: this.dist, ghost: this.ghost?.quads ?? 0, mark: this.mark, fly: this.fly, day: this.day, t: this.target3 };
     this.mode = 'orbit';
     this.fly = { ...this.fly, t: 1 };
@@ -1105,6 +1560,7 @@ export class KuniEngine {
     if (this.ghost) this.ghost.quads = 0;
     this.mark = null;
     for (const s of [...this.sites]) this.finish(s);
+    this.flush();
     try {
       this.render(true);
       const out = document.createElement('canvas');

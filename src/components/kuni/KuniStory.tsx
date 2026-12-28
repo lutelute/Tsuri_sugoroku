@@ -7,6 +7,7 @@ import type { Quest } from '../../game/kuni/story';
 import { personName } from '../../game/kuni/nation';
 import { useKuniStore } from '../../store/useKuniStore';
 import { useAuthStore } from '../../store/useAuthStore';
+import { kuniUid } from '../../store/useKuniPocket';
 import { cleanUrl, clearPending, draw, listPeople, readBalance, readLink, readPending, savedUrl, writeLink } from '../../lib/otetsudai';
 import type { PointLink, PointPerson } from '../../lib/otetsudai';
 import { playBad, playCardFlip, playFanfare, playGood } from '../../utils/sound';
@@ -193,7 +194,10 @@ function Exchange({ link, onCut }: { link: PointLink; onCut: () => void }) {
   const go = async () => {
     setBusy(true);
     setSure(false);
+    const owner = kuniUid();
     const r = await draw(link, amount);
+    // 待っている間に 別の人の くにへ かわったら、控えを残しておく（その人が次に開いたとき、同じ番号で受け取る）
+    if (kuniUid() !== owner) return;
     if (r.ok) {
       useKuniStore.getState().credit(r.token, r.amount);
       clearPending();

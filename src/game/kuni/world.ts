@@ -89,16 +89,18 @@ export function zoneAt(w: World, x: number, y: number, z: number): ZoneId | null
 
 // ===== はじめの島 =====
 
-const len = (a: number, b: number): number => Math.sqrt(a * a + b * b);
+export const len = (a: number, b: number): number => Math.sqrt(a * a + b * b);
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 
+/** 場所と種で決まる数（0〜1） */
+export function hash2(seed: number, x: number, z: number): number {
+  let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ Math.imul(seed, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1103515245);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
 /** なめらかな値の雑音（0〜1） */
-function makeNoise(seed: number): (x: number, z: number) => number {
-  const hash = (x: number, z: number) => {
-    let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ Math.imul(seed, 1274126177);
-    h = Math.imul(h ^ (h >>> 13), 1103515245);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  };
+export function makeNoise(seed: number): (x: number, z: number) => number {
+  const hash = (x: number, z: number) => hash2(seed, x, z);
   return (x, z) => {
     const x0 = Math.floor(x);
     const z0 = Math.floor(z);
@@ -481,8 +483,10 @@ function baseOf(seed: number): World {
 
 // ===== 保存の形（もとの地形とちがう所を「とばす数・番号・長さ」で書いて、base64 に） =====
 
-export function encodeWorld(w: World, seed: number): string {
-  const base = baseOf(seed);
+export const encodeWorld = (w: World, seed: number): string => encodeDiff(w, baseOf(seed));
+export const decodeWorld = (text: string, seed: number): World | null => decodeDiff(text, baseOf(seed));
+
+export function encodeDiff(w: World, base: World): string {
   const out: number[] = [];
   const num = (n: number) => { for (; n >= 128; n = Math.floor(n / 128)) out.push((n % 128) | 128); out.push(n); };
   let last = 0;
@@ -503,10 +507,10 @@ export function encodeWorld(w: World, seed: number): string {
 }
 
 /** 読み戻す。壊れていたら null（知らない番号は空気にする） */
-export function decodeWorld(text: string, seed: number): World | null {
+export function decodeDiff(text: string, base: World): World | null {
   try {
     const s = atob(text);
-    const w = baseOf(seed).slice();
+    const w = base.slice();
     let p = 0;
     const num = (): number => {
       let n = 0;

@@ -10,6 +10,8 @@ import { auth, db, firebaseConfig, connectEmulatorIfAsked } from './firebase';
 
 const PREFIX = 'seat-';
 const SEATS_KEY = 'tsuri_seats';
+/** くにづくりの「だれの くに？」で、この端末におぼえておくと決めた人（対局が終わっても外さない） */
+const KEEP_KEY = 'tsuri_seats_keep';
 
 /** その席のログインが切れている（パスワードを入れて、つなぎなおしてもらう） */
 export class SeatSignedOutError extends Error {
@@ -20,13 +22,14 @@ export class SeatSignedOutError extends Error {
 }
 
 // ログインを残している席。開き直しても使えて、あとで外せるように、この端末にも覚えておく（uid だけ）
-const seats = new Set<string>(loadSeats());
+const seats = new Set<string>(loadSeats(SEATS_KEY));
+const kept = new Set<string>(loadSeats(KEEP_KEY));
 /** 席にログインした回数。外している途中で同じ人がまたつないだら、外すのをやめるため */
 const signIns = new Map<string, number>();
 
-function loadSeats(): string[] {
+function loadSeats(key: string): string[] {
   try {
-    const list: unknown = JSON.parse(localStorage.getItem(SEATS_KEY) ?? '[]');
+    const list: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
     return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
   } catch {
     return [];
@@ -36,6 +39,7 @@ function loadSeats(): string[] {
 function saveSeats(): void {
   try {
     localStorage.setItem(SEATS_KEY, JSON.stringify([...seats]));
+    localStorage.setItem(KEEP_KEY, JSON.stringify([...kept]));
   } catch {
     // 覚えられなくても、この画面を開いている間は使える
   }
@@ -81,9 +85,19 @@ export async function signedOutSeats(uids: string[]): Promise<string[]> {
   return out.filter((uid): uid is string => uid !== null);
 }
 
-/** 席のログインをすべて外す。書きかけの保存が届いてから外すので、通信がないときは次に開いたときまで残る */
-export async function releaseSeats(): Promise<void> {
-  await Promise.all([...seats].map(async uid => {
+/** くにづくりで、この人のログインを この端末に残す・残さない */
+export function keepSeat(uid: string, keep: boolean): void {
+  if (keep) kept.add(uid); else kept.delete(uid);
+  saveSeats();
+}
+
+/**
+ * 席のログインを外す。書きかけの保存が届いてから外すので、通信がないときは次に開いたときまで残る。
+ * くにづくりで おぼえておく人は残す。all（この端末のログアウト）なら、その人たちも外す。only なら、その人だけ
+ */
+export async function releaseSeats(opts: { all?: boolean; only?: string } = {}): Promise<void> {
+  if (opts.all) { kept.clear(); saveSeats(); }
+  await Promise.all([...seats].filter(uid => (opts.only ? uid === opts.only : !kept.has(uid))).map(async uid => {
     const count = signIns.get(uid);
     const app = seatApp(uid);
     const seat = getAuth(app);

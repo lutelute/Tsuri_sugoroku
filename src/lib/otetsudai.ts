@@ -45,8 +45,8 @@ export function readPending(): PendingDraw | null {
   const p = readJson<PendingDraw>(kuniKey('draw'));
   return p && typeof p.token === 'string' && typeof p.amount === 'number' && cleanUrl(p.url ?? '') ? p : null;
 }
-export function clearPending(): void {
-  writeJson(kuniKey('draw'), null);
+export function clearPending(key = kuniKey('draw')): void {
+  writeJson(key, null);
 }
 
 async function ask(url: string, q: Record<string, string>): Promise<Record<string, unknown>> {
@@ -87,15 +87,16 @@ export type DrawResult = { ok: true; token: string; amount: number; balance: num
  * ok が返ったら、くにへ足してから clearPending を呼ぶ。
  */
 export async function draw(l: PointLink, amount: number): Promise<DrawResult> {
+  const key = kuniKey('draw');
   const p: PendingDraw = readPending() ?? { ...l, token: `kuni_${crypto.randomUUID()}`, amount };
   // 控えを残せない環境で送ると、ポイントだけ減ることがあるので送らない
-  if (!writeJson(kuniKey('draw'), p)) return { ok: false, reason: 'net' };
+  if (!writeJson(key, p)) return { ok: false, reason: 'net' };
   try {
     const r = await ask(p.url, { action: 'withdraw', user: p.user, amount: String(p.amount), token: p.token });
     if (r.ok === true) return { ok: true, token: p.token, amount: p.amount, balance: Math.floor(num(r.balance)) };
     // 名前や数がおかしいときは引かれていないので、控えを残さない
-    if (r.error === 'no user' || r.error === 'bad amount') clearPending();
-    if (r.error === 'insufficient') { clearPending(); return { ok: false, reason: 'short', balance: Math.floor(num(r.balance)) }; }
+    if (r.error === 'no user' || r.error === 'bad amount') clearPending(key);
+    if (r.error === 'insufficient') { clearPending(key); return { ok: false, reason: 'short', balance: Math.floor(num(r.balance)) }; }
   } catch { /* 届いたかわからない。控えは残す */ }
   return { ok: false, reason: 'net' };
 }

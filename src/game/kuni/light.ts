@@ -9,11 +9,14 @@ export interface LightMap {
   lamp: Uint8Array;
 }
 
+/** 木の葉（光をすこし通す・屋根には数えない・木と一緒に取れる） */
+export const LEAF_KEYS: ReadonlySet<string> = new Set(['happa', 'sakura', 'momiji', 'yashi', 'yuki_happa']);
+
 /** 光の通りにくさ（15 は通さない。葉と水はすこし通す） */
 const BLOCKING = (() => {
   const a = new Uint8Array(256);
   BLOCK_BY_ID.forEach((b, id) => {
-    if (b?.opaque) a[id] = b.key === 'happa' || b.key === 'sakura' || b.key === 'momiji' ? 3 : 15;
+    if (b?.opaque) a[id] = LEAF_KEYS.has(b.key) ? 3 : 15;
     else if (b?.key === 'mizu') a[id] = 1;
   });
   return a;

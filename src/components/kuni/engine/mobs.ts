@@ -4,9 +4,11 @@ import { SEA, W, D, H, PLAZA, ZONES, at, idx, topOf, zoneAt } from '../../../gam
 import type { World } from '../../../game/kuni/world';
 import { BLOCK_BY_ID } from '../../../game/kuni/blocks';
 import type { LightMap } from '../../../game/kuni/light';
-import { ANIMALS, NIGHT_FROM, PET_REST, YOKAI, isYokai } from '../../../game/kuni/creatures';
+import { ANIMALS, BOSS_GUARD, NIGHT_FROM, PET_REST, YOKAI, isBoss, isYokai } from '../../../game/kuni/creatures';
 import type { AnimalKind, MobKind, YokaiKind } from '../../../game/kuni/creatures';
-import { bumps, heightAt, inWater, moveBody, newBody } from './body';
+import type { Foe } from '../../../game/kuni/pit';
+import { foeHp } from '../../../game/kuni/mugen';
+import { bumps, heightAt, inWater, moveBody, newBody, seatBody } from './body';
 import type { Body } from './body';
 import { drawPerson, part } from './actors';
 import type { Actors, Pose } from './actors';
@@ -18,6 +20,9 @@ export interface Mob {
   b: Body;
   yaw: number;
   hp: number;
+  max: number;
+  /** 体の大きさの倍（あなの 大きな ようかい） */
+  size: number;
   /** たたかれて光っている間 */
   hurt: number;
   /** はじかれる速さ */
@@ -39,6 +44,10 @@ export interface MobCtx {
   w: World;
   light: LightMap;
   night: boolean;
+  /** むげんの あな の中（ようかいは はじめから いて、消えない。空の光も関係ない） */
+  pit: boolean;
+  /** 家の島か（地下の場所は、家の島にだけある） */
+  home: boolean;
   /** ようかいを出すか・いまの章・おおおにがまだいるか */
   yokai: boolean;
   chapter: number;
@@ -50,9 +59,11 @@ export interface MobCtx {
 }
 
 const SIZE: Record<MobKind, readonly [number, number]> = {
-  tori: [0.2, 0.7], ushi: [0.42, 1.2], hitsuji: [0.4, 1.1], shika: [0.32, 1.3], usagi: [0.18, 0.5],
+  tori: [0.2, 0.7], pengin: [0.24, 0.8], kani: [0.3, 0.42], tanuki: [0.28, 0.62], ushi: [0.42, 1.2], hitsuji: [0.4, 1.1], shika: [0.32, 1.3], usagi: [0.18, 0.5],
   kasa: [0.32, 1.4], chochin: [0.34, 1.1], oni: [0.36, 1.75], oni_ao: [0.36, 1.75], ooni: [0.8, 3.4],
+  hitodama: [0.26, 0.9], kappa: [0.34, 1.35], nurikabe: [0.62, 2.1], gasha: [0.8, 3.5],
 };
+const FLOATS = new Set<MobKind>(['chochin', 'hitodama']);
 const FAR = 36;
 let nextId = 1;
 
@@ -62,19 +73,19 @@ export class Mobs {
   list: Mob[] = [];
   private spawnIn = 3;
 
-  private make(kind: MobKind, x: number, y: number, z: number): Mob {
+  private make(kind: MobKind, x: number, y: number, z: number, size = 1, hp = isYokai(kind) ? YOKAI[kind].hp : 1): Mob {
     const [half, tall] = SIZE[kind];
-    const m: Mob = { id: nextId++, kind, b: newBody(x + 0.5, y + 0.02, z + 0.5, half, tall), yaw: Math.random() * 6.28, hp: isYokai(kind) ? YOKAI[kind].hp : 1, hurt: 0, kx: 0, kz: 0, go: 0, wait: Math.random() * 3, phase: 0, cool: 0, wind: 0, dizzy: 0, leap: false };
+    const m: Mob = { id: nextId++, kind, size, max: hp, b: newBody(x + 0.5, y + 0.02, z + 0.5, Math.min(0.9, half * size), tall * size), yaw: Math.random() * 6.28, hp, hurt: 0, kx: 0, kz: 0, go: 0, wait: Math.random() * 3, phase: 0, cool: 0, wind: 0, dizzy: 0, leap: false };
     this.list.push(m);
     return m;
   }
 
-  /** 島を開いたとき: 動物を草の上に置く */
-  reset(w: World): void {
+  /** 島を開いたとき: 動物を草の上に置く。kinds が無ければ家の島の動物 */
+  reset(w: World, kinds: readonly (readonly [AnimalKind, number])[] | null = null): void {
     this.list = [];
     this.spawnIn = 3;
-    for (const [k, a] of Object.entries(ANIMALS) as [AnimalKind, (typeof ANIMALS)[AnimalKind]][]) {
-      for (let n = 0, tries = 0; n < a.n && tries < 400; tries++) {
+    for (const [k, count] of kinds ?? (Object.keys(ANIMALS) as AnimalKind[]).map((q): [AnimalKind, number] => [q, ANIMALS[q].n])) {
+      for (let n = 0, tries = 0; n < count && tries < 400; tries++) {
         const r = 7 + Math.random() * (k === 'shika' ? 26 : 17);
         const q = Math.random() * 6.28;
         const x = Math.floor(PLAZA[0] + Math.cos(q) * r);
@@ -82,16 +93,31 @@ export class Mobs {
         if (x < 3 || z < 3 || x >= W - 3 || z >= D - 3) continue;
         const y = topOf(w, x, z);
         const def = BLOCK_BY_ID[at(w, x, y, z)];
-        if (y < SEA || y > SEA + 9 || !(def?.key === 'kusa' || def?.shape === 'cross')) continue;
+        if (y < SEA || y > SEA + 9 || !(def?.key === 'kusa' || def?.shape === 'cross' || (kinds && def?.shape === 'cube' && def.cat === 'shizen' && def.by))) continue;
         this.make(k, x, def.shape === 'cross' ? y : y + 1, z);
         n++;
       }
     }
   }
 
+  /** むげんの あな に入ったとき: その かいの ようかいを置く */
+  enterPit(foes: readonly Foe[], floor: number, w: World): void {
+    this.list = [];
+    for (const f of foes) {
+      const boss = isBoss(f.kind);
+      // 島の おおおに より早く勝てるように、あなの ぬし は半分の げんき
+      const m = this.make(f.kind, f.x, f.y, f.z, f.big && !boss ? 1.45 : 1, foeHp(floor, YOKAI[f.kind].hp * (boss ? 0.5 : f.big ? 2.6 : 1)));
+      if (seatBody(w, m.b)) continue;
+      // 大きな体の入る所が無ければ、ふつうの大きさで
+      [m.b.half, m.b.tall] = SIZE[f.kind];
+      m.size = 1;
+      seatBody(w, m.b);
+    }
+  }
+
   /** 暗い床をさがして ようかいを出す */
   private spawn(c: MobCtx, me: Body): void {
-    const zone = zoneAt(c.w, me.x, me.y, me.z);
+    const zone = c.home ? zoneAt(c.w, me.x, me.y, me.z) : null;
     if (!zone && (!c.night || c.chapter < NIGHT_FROM)) return;
     if (zone === 'oni' && c.boss && !this.list.some(m => m.kind === 'ooni')) {
       const q = ZONES[3];
@@ -120,13 +146,13 @@ export class Mobs {
   }
 
   private vanish(c: MobCtx, m: Mob): void {
-    c.fx.puff(m.b.x, m.b.y + m.b.tall * 0.5, m.b.z, 31, m.kind === 'ooni' ? 60 : 22, { drag: true, spread: m.kind === 'ooni' ? 5 : 2.4, up: 1, size: 0.24, life: 0.9, lit: 0.8 });
+    c.fx.puff(m.b.x, m.b.y + m.b.tall * 0.5, m.b.z, 31, isBoss(m.kind) ? 60 : 22, { drag: true, spread: isBoss(m.kind) ? 5 : 2.4, up: 1, size: 0.24, life: 0.9, lit: 0.8 });
     this.list = this.list.filter(q => q !== m);
   }
 
   update(dt: number, c: MobCtx): void {
     const { w, me } = c;
-    if (me && c.yokai && (this.spawnIn -= dt) <= 0) { this.spawnIn = 1.8 + Math.random() * 1.6; this.spawn(c, me); }
+    if (me && !c.pit && c.yokai && (this.spawnIn -= dt) <= 0) { this.spawnIn = 1.8 + Math.random() * 1.6; this.spawn(c, me); }
     for (const m of [...this.list]) {
       m.hurt = Math.max(0, m.hurt - dt);
       m.cool = Math.max(0, m.cool - dt);
@@ -149,7 +175,7 @@ export class Mobs {
         if (r.stuck) m.yaw += 1.2;
         m.phase += v * dt * 5;
       }
-      if (m.b.y < 1) this.vanish(c, m);
+      if (m.b.y < 1 && !c.pit) this.vanish(c, m);
     }
   }
 
@@ -184,12 +210,13 @@ export class Mobs {
     const { w, me } = c;
     const sky = lampAt(c.light, Math.floor(m.b.x), Math.floor(m.b.y + 0.5), Math.floor(m.b.z), 'sky');
     const d = me ? Math.hypot(me.x - m.b.x, me.z - m.b.z) : 99;
-    if (!me || !c.yokai || d > FAR || Math.abs(me.y - m.b.y) > 22 || (!c.night && sky > 8 && kind !== 'ooni')) { this.vanish(c, m); return; }
-    const near = d < (kind === 'ooni' ? 20 : 13) && Math.abs(me.y - m.b.y) < 7;
+    const boss = isBoss(kind);
+    if (c.pit) { if (!me) return; } else if (!me || !c.yokai || d > FAR || Math.abs(me.y - m.b.y) > 22 || (!c.night && sky > 8 && !boss)) { this.vanish(c, m); return; }
+    const near = d < (boss ? 20 : 13) && Math.abs(me.y - m.b.y) < 7;
     let v = 0;
     if (m.dizzy > 0) {
       m.dizzy -= dt;
-      if (Math.random() < dt * 7) c.fx.puff(m.b.x, m.b.y + 3.7, m.b.z, 16, 1, { drag: true, spread: 1.2, up: 0.2, size: 0.2 });
+      if (Math.random() < dt * 7) c.fx.puff(m.b.x, m.b.y + m.b.tall + 0.3, m.b.z, 16, 1, { drag: true, spread: 1.2, up: 0.2, size: 0.2 });
     } else if (near) {
       const want = Math.atan2(me.x - m.b.x, me.z - m.b.z);
       const turn = Math.atan2(Math.sin(want - m.yaw), Math.cos(want - m.yaw));
@@ -201,26 +228,28 @@ export class Mobs {
           m.cool = 1.4;
           if (d < reach + 0.45 && Math.abs(me.y - m.b.y) < m.b.tall) c.hit(s.hit, m.b.x, m.b.z);
         }
-      } else if (kind === 'ooni' && m.cool <= 0 && m.b.ground && d < 9) {
+      } else if (boss && m.cool <= 0 && m.b.ground && d < 9) {
         // 跳び上がって、地面をたたく
         m.leap = true;
         m.b.vy = 9.5;
         m.b.ground = false;
-        m.cool = m.hp < YOKAI.ooni.hp / 2 ? 4.2 : 5;
-      } else if (d < reach && m.cool <= 0 && Math.abs(me.y - m.b.y) < m.b.tall) m.wind = kind === 'ooni' ? 0.7 : 0.5;
+        m.cool = m.hp < m.max / 2 ? 4.2 : 5;
+      } else if (d < reach && m.cool <= 0 && Math.abs(me.y - m.b.y) < m.b.tall) m.wind = boss || kind === 'nurikabe' ? 0.7 : 0.5;
       else if (d > reach * 0.8) v = s.speed * (m.leap ? 1.7 : 1);
     } else if (m.wait > 0) m.wait -= dt;
     else if (m.go > 0) { m.go -= dt; v = s.speed * 0.4; if (m.go <= 0) m.wait = 1 + Math.random() * 3; } else { m.go = 1 + Math.random() * 2; m.yaw = Math.random() * 6.28; }
     const dx = (Math.sin(m.yaw) * v + m.kx) * dt;
     const dz = (Math.cos(m.yaw) * v + m.kz) * dt;
     m.phase += Math.max(v, 0.6) * dt * 4;
-    if (kind === 'chochin') {
+    if (FLOATS.has(kind)) {
       // ふわふわ飛ぶ
       const y = (near && me ? me.y + 0.7 : Math.floor(m.b.y) + 0.6) + Math.sin(m.phase) * 0.25;
+      // 壁に当たったら上へよける。天井は ぬけない
+      const rise = () => { if (!bumps(w, m.b, m.b.x, m.b.y + dt, m.b.z)) m.b.y += dt; };
       const step = Math.max(-1.6 * dt, Math.min(1.6 * dt, y - m.b.y));
       if (!bumps(w, m.b, m.b.x, m.b.y + step, m.b.z)) m.b.y += step;
-      if (!bumps(w, m.b, m.b.x + dx, m.b.y, m.b.z)) m.b.x += dx; else m.b.y += dt;
-      if (!bumps(w, m.b, m.b.x, m.b.y, m.b.z + dz)) m.b.z += dz; else m.b.y += dt;
+      if (!bumps(w, m.b, m.b.x + dx, m.b.y, m.b.z)) m.b.x += dx; else rise();
+      if (!bumps(w, m.b, m.b.x, m.b.y, m.b.z + dz)) m.b.z += dz; else rise();
       return;
     }
     const r = moveBody(w, m.b, dx, dz, dt, { jump: kind === 'kasa' && v > 0, power: 5 });
@@ -256,16 +285,21 @@ export class Mobs {
     return best;
   }
 
+  /** そのようかいに、じっさいに きく分 */
+  effect(m: Mob, dmg: number): number { return isBoss(m.kind) && m.dizzy <= 0 ? Math.max(1, dmg * BOSS_GUARD) : dmg; }
+
   /** ようかいをたたく。おいはらったら true */
   strike(c: MobCtx, m: Mob, dmg: number, fromX: number, fromZ: number): boolean {
-    // おおおには かたい。地面をたたいて ふらふらの間だけ、しっかり きく（つづけざまの連打も きかない）
-    if (m.kind === 'ooni') { if (m.hurt > 0) return false; m.hp -= m.dizzy > 0 ? dmg : 1; } else m.hp -= dmg;
+    // ぬし は かたい。地面をたたいて ふらふらの間だけ、しっかり きく（つづけざまの連打も きかない）
+    const boss = isBoss(m.kind);
+    if (boss && m.hurt > 0) return false;
+    m.hp -= this.effect(m, dmg);
     m.hurt = 0.28;
     const l = Math.hypot(m.b.x - fromX, m.b.z - fromZ) || 1;
-    const push = m.kind === 'ooni' ? 1.4 : 7;
+    const push = boss ? 1.4 : m.kind === 'nurikabe' ? 2.4 : 7;
     m.kx = ((m.b.x - fromX) / l) * push;
     m.kz = ((m.b.z - fromZ) / l) * push;
-    if (m.kind !== 'ooni') { m.wind = 0; if (m.b.ground) m.b.vy = 3.4; }
+    if (!boss) { m.wind = 0; if (m.b.ground) m.b.vy = 3.4; }
     c.fx.puff(m.b.x, m.b.y + m.b.tall * 0.6, m.b.z, 16, 6, { spread: 2.4, size: 0.12 });
     if (m.hp > 0) return false;
     this.vanish(c, m);
@@ -281,21 +315,35 @@ export class Mobs {
     return true;
   }
 
-  draw(m: Mesh, light: LightMap, time: number): void {
+  /** cam はカメラの向き（げんきの帯を、見ている人へ向ける） */
+  draw(m: Mesh, light: LightMap, time: number, cam: number): void {
     for (const q of this.list) {
+      if (q.hp < q.max && isYokai(q.kind)) {
+        const p: Pose = { x: q.b.x, y: q.b.y + q.b.tall + (isBoss(q.kind) ? 0.75 : 0.35), z: q.b.z, yaw: cam + Math.PI, sky: 1, lamp: 1.2, size: isBoss(q.kind) ? 2.2 : 1 };
+        const k = Math.max(0.03, Math.min(1, q.hp / q.max));
+        part(m, p, [-0.48, 0, -0.012], [0.48, 0.13, 0.012], 1);
+        part(m, p, [-0.45, 0.03, 0.014], [-0.45 + 0.9 * k, 0.1, 0.03], k > 0.5 ? 19 : k > 0.25 ? 16 : 23);
+      }
       const { x, y, z } = q.b;
       const [i, j, k] = [Math.floor(x), Math.floor(y + 0.6), Math.floor(z)];
       const flash = q.hurt > 0 && Math.floor(q.hurt * 20) % 2 === 0;
-      const p: Pose = { x, y, z, yaw: q.yaw, sky: lampAt(light, i, j, k, 'sky') / 15, lamp: flash ? 2 : lampAt(light, i, j, k, 'lamp') / 15 };
+      const p: Pose = { x, y, z, yaw: q.yaw, sky: lampAt(light, i, j, k, 'sky') / 15, lamp: flash ? 2 : lampAt(light, i, j, k, 'lamp') / 15, size: q.size };
       const step = q.go > 0 || q.wind > 0 || isYokai(q.kind) ? Math.sin(q.phase * 1.6) * 0.6 : 0;
       switch (q.kind) {
         case 'tori': tori(m, p, step); break;
         case 'ushi': ushi(m, p, step); break;
         case 'hitsuji': hitsuji(m, p, step); break;
         case 'shika': shika(m, p, step); break;
+        case 'pengin': pengin(m, p, step); break;
+        case 'kani': kani(m, p, step, time + q.id); break;
+        case 'tanuki': tanuki(m, p, step); break;
         case 'usagi': usagi(m, p, q.b.ground ? 0 : 0.5); break;
         case 'kasa': kasa(m, p, q, time); break;
         case 'chochin': chochin(m, p, q, time); break;
+        case 'hitodama': hitodama(m, p, q, time); break;
+        case 'kappa': kappa(m, p, q, step); break;
+        case 'nurikabe': nurikabe(m, p, q, step); break;
+        case 'gasha': gasha(m, p, q, step); break;
         default: oni(m, p, q, step);
       }
     }
@@ -350,6 +398,31 @@ function usagi(m: Mesh, p: Pose, air: number): void {
   part(m, p, [-0.05, 0.12, -0.26], [0.05, 0.22, -0.18], 31);
   part(m, p, [-0.1, 0, 0.02], [0.1, 0.06, 0.14], 25);
 }
+function pengin(m: Mesh, p: Pose, s: number): void {
+  for (const x of [-0.09, 0.09]) part(m, p, [x - 0.07, 0, -0.06], [x + 0.07, 0.06, 0.16], 26, { rx: x < 0 ? s * 0.5 : -s * 0.5, py: 0.2 });
+  part(m, p, [-0.2, 0.05, -0.16], [0.2, 0.58, 0.14], 1);
+  part(m, p, [-0.14, 0.07, 0.1], [0.14, 0.54, 0.17], 31);
+  for (const x of [-1, 1]) part(m, p, [x * 0.22 - 0.03, 0.18, -0.1], [x * 0.22 + 0.03, 0.54, 0.08], 1, { rx: s * 0.6 * x, py: 0.54 });
+  part(m, p, [-0.17, 0.56, -0.15], [0.17, 0.86, 0.17], 1, undefined, 'face_pengin');
+  part(m, p, [-0.05, 0.64, 0.16], [0.05, 0.7, 0.28], 26);
+}
+function kani(m: Mesh, p0: Pose, s: number, time: number): void {
+  // よこ向きに歩く
+  const p = { ...p0, yaw: p0.yaw + Math.PI / 2 };
+  for (const x of [-1, 1]) for (const z of [-0.12, 0, 0.12]) part(m, p, [x * 0.32 - 0.1, 0, z - 0.025], [x * 0.32 + 0.1, 0.14, z + 0.025], 23, { rx: s * (z === 0 ? -0.5 : 0.5), py: 0.16 });
+  part(m, p, [-0.28, 0.12, -0.18], [0.28, 0.36, 0.18], 23, undefined, 'face_kani');
+  const up = Math.max(0, Math.sin(time * 2.4)) * 0.1;
+  for (const x of [-1, 1]) { part(m, p, [x * 0.4 - 0.1, 0.3 + up, 0.02], [x * 0.4 + 0.1, 0.5 + up, 0.22], 16); part(m, p, [x * 0.1 - 0.025, 0.34, 0.08], [x * 0.1 + 0.025, 0.5, 0.13], 1); }
+}
+function tanuki(m: Mesh, p: Pose, s: number): void {
+  legs(m, p, 0.14, 0.18, 0.2, 0.06, 17, s);
+  part(m, p, [-0.22, 0.16, -0.32], [0.22, 0.52, 0.22], 30);
+  part(m, p, [-0.13, 0.15, -0.1], [0.13, 0.2, 0.18], 25);
+  part(m, p, [-0.2, 0.34, 0.16], [0.2, 0.7, 0.46], 30, undefined, 'face_tanuki');
+  for (const x of [-0.14, 0.14]) part(m, p, [x - 0.06, 0.68, 0.22], [x + 0.06, 0.8, 0.3], 17);
+  part(m, p, [-0.1, 0.24, -0.66], [0.1, 0.46, -0.3], 30, { rx: 0.35 + s * 0.15, py: 0.34 });
+  part(m, p, [-0.105, 0.25, -0.68], [0.105, 0.455, -0.54], 17, { rx: 0.35 + s * 0.15, py: 0.34 });
+}
 function kasa(m: Mesh, p: Pose, q: Mob, time: number): void {
   const lean = q.wind > 0 ? -0.5 : Math.sin(time * 3 + q.id) * 0.06;
   // 一本足と げた
@@ -369,9 +442,60 @@ function chochin(m: Mesh, p: Pose, q: Mob, time: number): void {
   part(m, p, [-0.22, 0.98 + open, -0.22], [0.22, 1.1 + open, 0.22], 1);
   part(m, lit, [-0.1, 0.34, 0.2], [0.1, 0.42, 0.62], 14, { rx: 0.5 + Math.sin(time * 6) * 0.2, py: 0.4 });
 }
+/** 青い火の玉。しっぽが ゆらゆら */
+function hitodama(m: Mesh, p: Pose, q: Mob, time: number): void {
+  const lit = { ...p, lamp: 2 };
+  const s = Math.sin(time * 5 + q.id);
+  const go = q.wind > 0 ? 0.12 : 0;
+  part(m, lit, [-0.24, 0.16, -0.22 + go], [0.24, 0.62, 0.24 + go], 18, undefined, 'face_hitodama');
+  part(m, lit, [-0.17, 0.6, -0.16], [0.17, 0.8, 0.16], 18, { rx: s * 0.2, py: 0.6 });
+  part(m, lit, [-0.1, 0.78, -0.12], [0.1, 0.96, 0.08], 31, { rx: s * 0.45 - 0.2, py: 0.7 });
+  part(m, lit, [-0.05, 0.94, -0.1], [0.05, 1.1, 0.02], 31, { rx: s * 0.7 - 0.35, py: 0.7 });
+  for (const x of [-0.34, 0.34]) part(m, lit, [x - 0.05, 0.3 + s * x * 0.3, -0.05], [x + 0.05, 0.42 + s * x * 0.3, 0.05], 22);
+}
+/** みどりの体に、こうら と おさら */
+function kappa(m: Mesh, p: Pose, q: Mob, s: number): void {
+  const arm = q.wind > 0 ? -2.4 : -0.5;
+  for (const x of [-0.12, 0.12]) { part(m, p, [x - 0.07, 0.05, -0.07], [x + 0.07, 0.42, 0.07], 4, { rx: x < 0 ? s : -s, py: 0.42 }); part(m, p, [x - 0.1, 0, -0.08], [x + 0.1, 0.06, 0.2], 26, { rx: x < 0 ? s : -s, py: 0.42 }); }
+  part(m, p, [-0.22, 0.38, -0.14], [0.22, 0.86, 0.16], 19);
+  part(m, p, [-0.15, 0.42, 0.15], [0.15, 0.8, 0.19], 25);
+  part(m, p, [-0.27, 0.36, -0.32], [0.27, 0.9, -0.13], 8);
+  for (const [y, x] of [[0.46, 0], [0.7, -0.12], [0.7, 0.12]]) part(m, p, [x - 0.08, y - 0.07, -0.34], [x + 0.08, y + 0.09, -0.31], 30);
+  for (const x of [-1, 1]) part(m, p, [x * 0.29 - 0.06, 0.42, -0.06], [x * 0.29 + 0.06, 0.84, 0.06], 4, { rx: x < 0 ? -s : arm, py: 0.8 });
+  part(m, p, [-0.25, 0.86, -0.22], [0.25, 1.24, 0.24], 19, undefined, 'face_kappa');
+  part(m, p, [-0.12, 0.92, 0.23], [0.12, 1.02, 0.36], 26);
+  part(m, p, [-0.31, 1.18, -0.28], [0.31, 1.26, 0.28], 12);
+  part(m, p, [-0.2, 1.26, -0.18], [0.2, 1.32, 0.18], 31);
+  part(m, p, [-0.16, 1.28, -0.14], [0.16, 1.335, 0.14], 18);
+}
+/** 歩く石がき。ゆっくりだが かたい */
+function nurikabe(m: Mesh, p: Pose, q: Mob, s: number): void {
+  const lean = q.wind > 0 ? 0.35 : s * 0.05;
+  for (const x of [-0.3, 0.3]) part(m, p, [x - 0.14, 0, -0.16], [x + 0.14, 0.24, 0.22], 12, { rx: x < 0 ? s * 0.6 : -s * 0.6, py: 0.24 });
+  part(m, p, [-0.62, 0.22, -0.22], [0.62, 1.98, 0.2], 20, { rx: lean, py: 0.22 }, 'face_kabe');
+  part(m, p, [-0.66, 1.94, -0.26], [0.66, 2.08, 0.24], 12, { rx: lean, py: 0.22 });
+  for (const x of [-0.4, -0.05, 0.36]) part(m, p, [x - 0.09, 2.06, -0.12], [x + 0.09, 2.14, 0.06], 4, { rx: lean, py: 0.22 });
+  for (const x of [-1, 1]) part(m, p, [x * 0.72 - 0.1, 0.7, -0.1], [x * 0.72 + 0.1, 1.2, 0.12], 15, { rx: q.wind > 0 ? -1.5 : -s * 0.6, py: 1.2 });
+}
+/** 大きな がいこつ */
+function gasha(m: Mesh, p0: Pose, q: Mob, s: number): void {
+  const p = { ...p0, size: 2.1 };
+  const arm = q.leap ? -2.9 : q.wind > 0 ? -2.6 : q.dizzy > 0 ? 0.3 : -0.4 - s * 0.4;
+  const [bone, dark] = [7, 28];
+  for (const x of [-0.13, 0.13]) { part(m, p, [x - 0.045, 0, -0.045], [x + 0.045, 0.5, 0.045], bone, { rx: x < 0 ? s : -s, py: 0.5 }); part(m, p, [x - 0.08, 0, -0.06], [x + 0.08, 0.07, 0.16], bone, { rx: x < 0 ? s : -s, py: 0.5 }); }
+  part(m, p, [-0.2, 0.48, -0.09], [0.2, 0.58, 0.09], bone);
+  part(m, p, [-0.04, 0.56, -0.06], [0.04, 1.12, 0.02], dark);
+  for (let k = 0; k < 4; k++) { const w = 0.27 - k * 0.025; const y = 1.04 - k * 0.12; part(m, p, [-w, y, -0.12], [w, y + 0.06, -0.06], bone); part(m, p, [-w, y, 0.08], [w, y + 0.06, 0.14], bone); for (const x of [-1, 1]) part(m, p, [x * w - 0.03, y, -0.12], [x * w + 0.03, y + 0.06, 0.14], bone); }
+  part(m, { ...p, lamp: 2 }, [-0.08, 0.74, -0.04], [0.08, 0.9, 0.08], 23);
+  for (const x of [-1, 1]) { const r = x < 0 ? -s * 0.6 : arm; part(m, p, [x * 0.36 - 0.045, 0.54, -0.045], [x * 0.36 + 0.045, 1.1, 0.045], bone, { rx: r, py: 1.08 }); part(m, p, [x * 0.36 - 0.09, 0.4, -0.08], [x * 0.36 + 0.09, 0.56, 0.1], bone, { rx: r, py: 1.08 }); }
+  const tip = q.dizzy > 0 ? Math.sin(q.dizzy * 9) * 0.14 : 0;
+  part(m, p, [-0.27, 1.12, -0.24], [0.27, 1.62, 0.26], bone, { rx: tip, py: 1.12 }, 'face_gasha');
+  part(m, p, [-0.19, 1.04, -0.12], [0.19, 1.14, 0.24], dark, { rx: tip + (q.wind > 0 || q.leap ? 0.3 : 0.08), py: 1.14 });
+  part(m, p, [-0.29, 1.56, -0.26], [0.29, 1.62, 0.1], dark, { rx: tip, py: 1.12 });
+}
 function oni(m: Mesh, p0: Pose, q: Mob, s: number): void {
   const big = q.kind === 'ooni';
-  const p = { ...p0, size: big ? 2.05 : 1.12 };
+  const p = { ...p0, size: big ? 2.05 : 1.12 * q.size };
   const skin = big ? 32 : q.kind === 'oni' ? 23 : 24;
   const face = big ? 'face_ooni' : q.kind === 'oni' ? 'face_oni' : 'face_oni_ao';
   const arm = q.leap ? -2.9 : q.wind > 0 ? -2.6 : q.dizzy > 0 ? 0.3 : -0.5 - s * 0.4;

@@ -326,6 +326,47 @@ function ryu(): Cell[] {
   return p.done();
 }
 
+/** くもの おしろ: くもに のった、とんがり屋根が 3つの しろ */
+function kumoshiro(): Cell[] {
+  const p = new Plan();
+  // したの くも
+  for (const [cx, cz, r] of [[0, 0, 7.2], [-6, 2, 4.2], [6, 2, 4.2], [0, 6, 4], [-4, -4, 4], [4, -4, 4]]) p.shape(-10, 10, 0, 3, -8, 9, (x, y, z) => (ball(x, y, z, cx, 1.4, cz, r, 2.1, r) ? 'kumo' : null));
+  // まんなかの てんしゅ
+  p.fill(-3, 3, 4, 10, -3, 3, 'air');
+  p.ring(-3, 3, 4, 10, -3, 3, 'iro_shiro');
+  p.fill(-3, 3, 3, 3, -3, 3, 'suishou_b');
+  p.fill(-1, 1, 4, 6, 3, 3, 'air');
+  for (const s of [-1, 1]) { p.set(s * 2, 5, 4, 'andon'); for (const y of [8, 9]) { p.set(s, y, 3, 'glass_ao'); p.set(s * 3, y, 0, 'glass_ao'); } }
+  p.ring(-4, 4, 11, 11, -4, 4, 'iro_momo');
+  for (let k = 0; k < 6; k++) { const r = 4 - k * 0.75; p.shape(-4, 4, 12 + k, 12 + k, -4, 4, (x, _y, z) => (Math.hypot(x, z) <= r ? 'iro_murasaki' : null)); }
+  p.fill(0, 0, 18, 19, 0, 0, 'kin_b');
+  // 左右の とう
+  for (const s of [-1, 1]) {
+    p.shape(s * 6 - 2, s * 6 + 2, 3, 8, 0, 4, (x, _y, z) => { const d = Math.hypot(x - s * 6, z - 2); return d <= 2.3 && d > 1.2 ? 'iro_shiro' : null; });
+    p.set(s * 6, 6, 4, 'glass_ao');
+    for (let k = 0; k < 4; k++) p.shape(s * 6 - 3, s * 6 + 3, 9 + k, 9 + k, -1, 5, (x, _y, z) => (Math.hypot(x - s * 6, z - 2) <= 3 - k * 0.9 ? 'iro_momo' : null));
+    p.set(s * 6, 13, 2, 'kin_b');
+  }
+  return p.done();
+}
+/** おかしの いえを そのまま大きくした、2だんの ケーキ */
+function keki(): Cell[] {
+  const p = new Plan();
+  const disc = (r: number, y0: number, y1: number, key: string) => p.shape(-6, 6, y0, y1, -6, 6, (x, _y, z) => (Math.hypot(x, z) <= r ? key : null));
+  disc(6.3, 0, 0, 'kukki');
+  disc(5.7, 1, 2, 'choko');
+  disc(5.7, 3, 3, 'kurimu');
+  disc(5.7, 4, 4, 'choko');
+  disc(5.9, 5, 5, 'kurimu');
+  disc(3.6, 6, 7, 'purin');
+  disc(3.8, 8, 8, 'kurimu');
+  // クリームの ふちどり・いちご・ろうそく
+  for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; const [x, z] = [Math.round(Math.cos(a) * 5), Math.round(Math.sin(a) * 5)]; p.set(x, 6, z, k % 2 ? 'iro_aka' : 'kurimu'); }
+  for (const [x, z] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) { p.fill(x, x, 9, 10, z, z, 'ame'); p.set(x, 11, z, 'andon'); }
+  p.set(0, 9, 0, 'iro_aka');
+  return p.done();
+}
+
 export const BIG_WORKS: readonly Blueprint[] = [
   { id: 'yukidaruma', name: 'おおきな ゆきだるま', desc: 'バケツの ぼうし', ch: 4, cost: 3, big: true, cells: yukidaruma() },
   { id: 'daruma', name: 'おおだるま', desc: 'ねがいが かなう', ch: 5, cost: 4, big: true, cells: daruma() },
@@ -341,4 +382,6 @@ export const BIG_WORKS: readonly Blueprint[] = [
   { id: 'rocket', name: 'ロケット', desc: 'うちゅうへ いけるかも', ch: 10, cost: 8, big: true, cells: rocket() },
   { id: 'akaito', name: 'あかい とう', desc: 'しまで いちばん たかい', ch: 11, cost: 8, big: true, cells: akaito() },
   { id: 'ryu', name: 'りゅう', desc: 'くもの うえを とぶ', ch: 11, cost: 10, big: true, cells: ryu() },
+  { id: 'keki', name: 'おおきな ケーキ', desc: 'おかしの しまの そざいで できる', ch: 3, cost: 4, big: true, cells: keki() },
+  { id: 'kumoshiro', name: 'くもの おしろ', desc: 'そらの しまの くもで できる', ch: 12, cost: 8, big: true, cells: kumoshiro() },
 ];

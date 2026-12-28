@@ -116,6 +116,8 @@ export class Actors {
   private kois: [number, number, number][] = [];
   private boat = 0;
   private hasBoat = false;
+  /** よその国の人（どうぶつ）の、体の色と顔 */
+  folk: { fur: number; face: TileName } | null = null;
 
   /** 島が変わったとき: 旗の場所を入れかえ、住人の数を合わせる */
   sync(w: World, c: Census, rank: number): void {
@@ -185,6 +187,9 @@ export class Actors {
     }
   }
 
+  /** 粒を消す（島を移ったとき） */
+  clear(): void { this.bits = []; }
+
   update(dt: number, w: World, night: boolean, still: boolean): void {
     this.boat += dt * 0.012;
     for (const b of this.bits) {
@@ -253,14 +258,16 @@ export class Actors {
     return best;
   }
 
-  draw(m: Mesh, w: World, light: LightMap, time: number): void {
+  draw(m: Mesh, w: World, light: LightMap, time: number, eye: readonly number[] | null = null): void {
     for (const a of this.walkers) {
       const [x, y, z] = this.placeOf(a, w);
+      // 目の前に立たれて、画面がふさがらないように
+      if (eye && Math.hypot(x - eye[0], z - eye[2]) < 1.25 && Math.abs(y - eye[1]) < 2.4) continue;
       const i = idx(Math.floor(x), Math.max(0, Math.min(H - 1, Math.floor(y + 0.6))), Math.floor(z));
       const p: Pose = { x, y, z, yaw: a.yaw, sky: light.sky[i] / 15, lamp: light.lamp[i] / 15 };
       const swing = a.t < 1 ? Math.sin(a.t * Math.PI * 2) * 0.7 : 0;
       if (a.kind === 'cat') this.cat(m, p, swing, time + a.k);
-      else drawPerson(m, p, a.k, swing, a.talk > 0 ? -2.6 + Math.sin(a.talk * 14) * 0.35 : null);
+      else drawPerson(m, p, a.k, swing, a.talk > 0 ? -2.6 + Math.sin(a.talk * 14) * 0.35 : null, this.folk);
     }
     for (const b of this.bits) {
       const s = b.size;
@@ -362,9 +369,10 @@ export class Actors {
 export type { Walker };
 
 /** 住人を1人。arm は右うでの角度（null なら歩くふりに合わせる） */
-export function drawPerson(m: Mesh, p: Pose, k: number, swing: number, arm: number | null = null): void {
+export function drawPerson(m: Mesh, p: Pose, k: number, swing: number, arm: number | null = null, folk: Actors['folk'] = null): void {
   const cloth = KIMONO[k % KIMONO.length];
   const face = (['face_a', 'face_b', 'face_c'] as const)[k % 3];
+  if (folk) { drawFolk(m, p, k, swing, arm, folk.fur, folk.face); return; }
   const hair = k % 3 === 2 ? 15 : k % 3 === 1 ? 17 : 1;
   part(m, p, [-0.2, 0, -0.1], [-0.02, 0.5, 0.1], 12, { rx: swing, py: 0.5 });
   part(m, p, [0.02, 0, -0.1], [0.2, 0.5, 0.1], 12, { rx: -swing, py: 0.5 });
@@ -376,4 +384,22 @@ export function drawPerson(m: Mesh, p: Pose, k: number, swing: number, arm: numb
   if (k % 3 === 1) part(m, p, [-0.1, 1.46, -0.24], [0.1, 1.64, -0.02], 17);
   // 笠をかぶる人
   if (k % 4 === 0) { part(m, p, [-0.36, 1.46, -0.36], [0.36, 1.54, 0.36], 5); part(m, p, [-0.2, 1.54, -0.2], [0.2, 1.64, 0.2], 9); }
+}
+
+/** 服をきた どうぶつの国の人。人より すこし小さく、頭が大きい */
+function drawFolk(m: Mesh, p0: Pose, k: number, swing: number, arm: number | null, fur: number, face: TileName): void {
+  const p = { ...p0, size: 0.86 };
+  const cloth = KIMONO[(k * 3 + 1) % KIMONO.length];
+  part(m, p, [-0.2, 0, -0.11], [-0.02, 0.36, 0.13], fur, { rx: swing, py: 0.36 });
+  part(m, p, [0.02, 0, -0.11], [0.2, 0.36, 0.13], fur, { rx: -swing, py: 0.36 });
+  part(m, p, [-0.26, 0.3, -0.17], [0.26, 0.92, 0.17], cloth);
+  part(m, p, [-0.12, 0.34, 0.15], [0.12, 0.86, 0.19], 31);
+  part(m, p, [-0.4, 0.42, -0.09], [-0.26, 0.9, 0.09], fur, { rx: -swing, py: 0.88 });
+  part(m, p, [0.26, 0.42, -0.09], [0.4, 0.9, 0.09], fur, { rx: arm ?? swing, py: 0.88 });
+  part(m, p, [-0.31, 0.9, -0.27], [0.31, 1.44, 0.29], fur, undefined, face);
+  if (face === 'face_usagi') for (const x of [-0.13, 0.13]) part(m, p, [x - 0.06, 1.42, -0.06], [x + 0.06, 1.86, 0.03], fur, { rx: swing * 0.2, py: 1.42 });
+  else if (face === 'face_pengin') { part(m, p, [-0.09, 1.08, 0.28], [0.09, 1.18, 0.44], 26); part(m, p, [-0.2, 0, 0.02], [0.2, 0.06, 0.26], 26); }
+  else if (face === 'face_kani') for (const x of [-1, 1]) { part(m, p, [x * 0.46 - 0.14, 0.84, -0.12], [x * 0.46 + 0.14, 1.12, 0.14], fur, { rx: arm ?? swing * 0.4, py: 0.7 }); part(m, p, [x * 0.14 - 0.04, 1.42, 0], [x * 0.14 + 0.04, 1.62, 0.08], fur); }
+  else if (face === 'face_kappa') { part(m, p, [-0.35, 1.4, -0.31], [0.35, 1.47, 0.33], 12); part(m, p, [-0.19, 1.47, -0.16], [0.19, 1.52, 0.18], 18); part(m, p, [-0.13, 1.02, 0.28], [0.13, 1.12, 0.4], 26); }
+  else { for (const x of [-0.2, 0.2]) part(m, p, [x - 0.09, 1.42, -0.06], [x + 0.09, 1.6, 0.04], fur); part(m, p, [-0.05, 0.34, -0.5], [0.05, 0.46, -0.16], fur, { rx: 0.5 + swing * 0.3, py: 0.4 }); }
 }

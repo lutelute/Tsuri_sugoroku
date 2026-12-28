@@ -53,8 +53,9 @@ layout(location=1) in vec3 aUv;
 layout(location=2) in vec3 aLight;
 uniform mat4 uVP;
 uniform vec3 uEye;
+uniform vec3 uOff;   // 島の ずれ（となりの島・せり上がる島）
 out vec3 vUv; out vec3 vLight; out float vDist;
-void main(){ gl_Position = uVP * vec4(aPos, 1.0); vUv = aUv; vLight = aLight; vDist = distance(aPos, uEye); }`;
+void main(){ vec3 p = aPos + uOff; gl_Position = uVP * vec4(p, 1.0); vUv = aUv; vLight = aLight; vDist = distance(p, uEye); }`;
 
 const BLOCK_FS = `#version 300 es
 ${COMMON}
@@ -67,6 +68,8 @@ uniform float uAlpha;
 uniform vec4 uFog;    // 水の中: rgb と、見える遠さ（0 なら使わない）
 uniform float uHand;  // 手に持った あかりの強さ
 uniform vec3 uGlow;   // あかりの色（地下の場所ごとに変わる）
+uniform float uDim;   // あかりの無い所の明るさ（あなの中は、まっくらにしない）
+uniform vec2 uHaze;   // かすみ始める遠さと、かすみきる遠さ
 out vec4 o;
 void main(){
   // 層が負のもの（単色の箱）は、となりの色が混ざらないように縮めない絵から読む
@@ -76,13 +79,13 @@ void main(){
   vec3 skyC = mix(vec3(.29,.37,.60), vec3(1.04,1.0,.94), uDay);
   float hand = lamp > 1.5 ? 0.0 : uHand * clamp(1.06 - vDist / 12.0, 0.0, 1.0);
   // 空の光が届かない所（ほらあな）は、昼でも暗い
-  vec3 l = skyC * (pow(sky, 1.5) * .96) + vec3(.075,.08,.10);
+  vec3 l = skyC * (pow(sky, 1.5) * .96) + vec3(.075,.08,.10) + uGlow * uDim;
   vec3 b = max(uGlow * pow(min(lamp, 1.0), 1.35), vec3(1.16,.82,.48) * pow(hand, 1.5)) * 1.15;
   vec3 lit = l + b * (1.0 - .75 * clamp(max(l.r, l.g), 0., 1.));
   vec3 c = lamp > 1.5 ? t.rgb * 1.08 : t.rgb * lit * vLight.x;
   c = mix(c, uTint.rgb, uTint.a);
   if (uFog.a > 0.0) c = mix(uFog.rgb, c, exp(-vDist / uFog.a));
-  else c = mix(c, horizon(uDay), smoothstep(90.0, 260.0, vDist) * .85 * step(.02, sky));
+  else c = mix(c, horizon(uDay), smoothstep(uHaze.x, uHaze.y, vDist) * .85 * step(.02, sky));
   o = vec4(c, uAlpha);
 }`;
 
@@ -149,21 +152,26 @@ const SEA_VS = `#version 300 es
 precision highp float;
 uniform mat4 uVP; uniform float uY; uniform vec2 uC;
 out vec3 vP;
-void main(){ vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0; vP = vec3(uC.x + q.x * 520.0, uY, uC.y + q.y * 520.0); gl_Position = uVP * vec4(vP, 1.0); }`;
+void main(){ vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0; vP = vec3(uC.x + q.x * 1800.0, uY, uC.y + q.y * 1800.0); gl_Position = uVP * vec4(vP, 1.0); }`;
 
 const SEA_FS = `#version 300 es
 ${COMMON}
 in vec3 vP;
-uniform vec3 uEye; uniform float uDay, uT; uniform sampler2D uFloor; uniform vec2 uSize; uniform vec4 uFog;
+uniform vec3 uEye; uniform float uDay, uT; uniform sampler2D uFloor; uniform vec2 uSize; uniform vec4 uFog; uniform vec2 uHaze;
 out vec4 o;
 void main(){
   float dist = distance(vP, uEye);
-  vec2 fl = texture(uFloor, vP.xz / uSize).rg;   // r: 水の深さ g: あかりの光
-  // 島の箱の外は深い海。境目が見えないように、はしの手前からなじませる
-  float edge = min(min(vP.x, uSize.x - vP.x), min(vP.z, uSize.y - vP.z));
+  // 表は、いまいる島をまんなかにした 3×3 の島の分
+  vec2 at = vP.xz + uSize;
+  vec2 fl = texture(uFloor, at / (uSize * 3.0)).rg;   // r: 水の深さ g: あかりの光
+  // 表の外は深い海。境目が見えないように、はしの手前からなじませる
+  float edge = min(min(at.x, uSize.x * 3.0 - at.x), min(at.y, uSize.y * 3.0 - at.y));
   // 水のない所（海より低くほった穴や、ほらあな）には水面を出さない
-  if (edge > 0.0 && texelFetch(uFloor, ivec2(vP.xz), 0).b < .5) discard;
-  float dp = mix(1.0, fl.r, smoothstep(-.5, 5.0, edge));
+  if (edge > 0.0 && texelFetch(uFloor, ivec2(at), 0).b < .5) discard;
+  // 島ごとの箱の へりも、浅瀬が まっすぐ切れて見えないように深くする
+  vec2 cell = abs(fract(at / uSize) - .5) * uSize;
+  float rim = min(uSize.x * .5 - cell.x, uSize.y * .5 - cell.y);
+  float dp = mix(1.0, fl.r, smoothstep(-.5, 5.0, edge) * smoothstep(.5, 7.0, rim));
   vec2 g = floor(vP.xz * 4.0) / 4.0;
   float w = sin(g.x * 1.1 + uT * .9) + sin(g.y * 1.4 - uT * .7) + sin((g.x + g.y) * .7 + uT * .5) + .6 * sin(g.x * 3.1 - g.y * 2.3 + uT * 1.3);
   float near = smoothstep(95.0, 25.0, dist);
@@ -175,7 +183,7 @@ void main(){
   c *= mix(vec3(.30,.40,.62), vec3(1.0), uDay);
   c += vec3(1.0,.62,.28) * pow(fl.g, 1.5) * .7 * (1.0 - uDay * .8);
   if (uFog.a > 0.0) { o = vec4(mix(uFog.rgb, c * 1.15, exp(-dist / (uFog.a * 1.6))), .8); return; }
-  c = mix(c, horizon(uDay), smoothstep(90.0, 480.0, dist));
+  c = mix(c, horizon(uDay), smoothstep(uHaze.x, uHaze.y * 1.8, dist));
   o = vec4(c, mix(mix(.60, .965, smoothstep(.0, .75, dp)), 1.0, foam * .6));
 }`;
 
@@ -208,6 +216,7 @@ export class Kit {
   private indexQuads = 0;
   private tex: WebGLTexture;
   private floor: WebGLTexture;
+  private floorReady = false;
   readonly gl: WebGL2RenderingContext;
   constructor(gl: WebGL2RenderingContext) {
     this.gl = gl;
@@ -232,18 +241,35 @@ export class Kit {
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, LAYER.flag, TILE, TILE, 1, gl.RGBA, gl.UNSIGNED_BYTE, drawFlag(flag));
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   }
+  /** まぜブロックの絵を入れる */
+  setTiles(list: readonly { layer: number; d: Uint8Array }[]): void {
+    const { gl } = this;
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
+    for (const t of list) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, t.layer, TILE, TILE, 1, gl.RGBA, gl.UNSIGNED_BYTE, t.d);
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  }
   /** ほっているときの ひび */
   setCrack(step: number): void {
     const { gl } = this;
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, LAYER.hibi, TILE, TILE, 1, gl.RGBA, gl.UNSIGNED_BYTE, drawCrack(step));
   }
-  /** 海の底の深さ・水の上に落ちるあかり・水があるか（RGBA で w*d） */
-  setFloor(data: Uint8Array, w: number, d: number): void {
+  /** 海の底の深さ・水の上に落ちるあかり・水があるか（RGBA で w*d）。gx, gz は、いまいる島から見た島の場所（-1〜1） */
+  setFloor(data: Uint8Array, w: number, d: number, gx = 0, gz = 0): void {
     const { gl } = this;
+    if (!this.floorReady) this.clearFloor(w, d);
     gl.bindTexture(gl.TEXTURE_2D, this.floor);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, d, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, (gx + 1) * w, (gz + 1) * d, w, d, gl.RGBA, gl.UNSIGNED_BYTE, data);
+  }
+  /** 3×3 の島の分を、ぜんぶ深い海にする */
+  clearFloor(w: number, d: number): void {
+    const { gl } = this;
+    const deep = new Uint8Array(w * d * 9 * 4);
+    for (let k = 0; k < deep.length; k += 4) { deep[k] = 255; deep[k + 2] = 255; }
+    gl.bindTexture(gl.TEXTURE_2D, this.floor);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w * 3, d * 3, 0, gl.RGBA, gl.UNSIGNED_BYTE, deep);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    this.floorReady = true;
   }
   bindTextures(): void {
     const { gl } = this;

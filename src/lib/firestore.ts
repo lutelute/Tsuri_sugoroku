@@ -1,6 +1,7 @@
 // 名簿（usernames・profiles）と番付（rankings）はだれでも読める。書くのと、users/{uid} の読み書きは本人だけ（firestore.rules）。
 // 本人として書くために、uid を受け取る関数は dbOf(uid) を使う。
-import { doc, setDoc, getDoc, collection, query, where, getDocs, orderBy, limit as firestoreLimit, addDoc, runTransaction } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, query, where, getDocs, orderBy, limit as firestoreLimit, addDoc, runTransaction, increment } from 'firebase/firestore';
+import type { Firestore } from 'firebase/firestore';
 import { db } from './firebase';
 import { dbOf } from './seats';
 import type { RankingEntry, UserInfo } from '../game/types';
@@ -118,17 +119,48 @@ export async function loadUserKuni(uid: string): Promise<KuniDoc | null> {
   return typeof d.rev === 'number' && typeof d.data === 'string' ? { rev: d.rev, data: d.data } : null;
 }
 
-/** baseRev から変わっていなければ書いて、新しい番号を返す。別の端末が先に書いていたら、書かずに null */
-export async function saveUserKuni(uid: string, data: string, baseRev: number): Promise<number | null> {
+/** 島の中身（家の島のほか）。島1つに1つの文書。tag は、本体の一覧と合わせる印 */
+export interface KuniIsleDoc { id: string; tag: string; data: string }
+const isleRef = (own: Firestore, uid: string, id: string) => doc(own, 'users', uid, 'data', `kuniIsle-${id}`);
+export async function loadUserIsle(uid: string, id: string): Promise<KuniIsleDoc | null> {
+  const snap = await getDoc(isleRef(await dbOf(uid), uid, id));
+  if (!snap.exists()) return null;
+  const d = snap.data() as Partial<KuniIsleDoc>;
+  return typeof d.tag === 'string' && typeof d.data === 'string' ? { id, tag: d.tag, data: d.data } : null;
+}
+
+/**
+ * baseRev から変わっていなければ、本体と、変わった島の中身を **ひとまとめに** 書いて、新しい番号を返す（途中で切れても、片方だけにはならない）。
+ * 別の端末が先に書いていたら、どれも書かずに null
+ */
+export async function saveUserKuni(uid: string, data: string, baseRev: number, isles: readonly KuniIsleDoc[] = []): Promise<number | null> {
   const own = await dbOf(uid);
   const ref = doc(own, 'users', uid, 'data', 'kuni');
   return runTransaction(own, async tx => {
     const snap = await tx.get(ref);
     const rev = snap.exists() ? ((snap.data() as Partial<KuniDoc>).rev ?? 0) : 0;
     if (rev !== baseRev) return null;
-    tx.set(ref, { rev: rev + 1, data });
+    tx.set(ref, { rev: rev + 1, data, at: new Date().toISOString() });
+    for (const q of isles) tx.set(isleRef(own, uid, q.id), { tag: q.tag, data: q.data });
     return rev + 1;
   });
+}
+
+/**
+ * すごろくで拾った物の袋（累計）。ほかの人の端末で遊んだ分も、その人のアカウントへ足していく。
+ * 島は「受け取り済みの数」を覚えていて、累計との差だけを受け取る（二重に受け取らず、なくならない）。
+ */
+export async function addKuniPocket(uid: string, items: Record<string, number>, ticks: number): Promise<void> {
+  const add = Object.fromEntries(Object.entries(items).map(([k, n]) => [k, increment(n)]));
+  await setDoc(doc(await dbOf(uid), 'users', uid, 'data', 'kuniPocket'), { items: add, ticks: increment(ticks) }, { merge: true });
+}
+
+export async function loadKuniPocket(uid: string): Promise<{ items: Record<string, number>; ticks: number } | null> {
+  const snap = await getDoc(doc(await dbOf(uid), 'users', uid, 'data', 'kuniPocket'));
+  if (!snap.exists()) return null;
+  const d = snap.data() as { items?: Record<string, unknown>; ticks?: unknown };
+  const items = Object.fromEntries(Object.entries(d.items ?? {}).filter((e): e is [string, number] => typeof e[1] === 'number' && e[1] > 0));
+  return { items, ticks: typeof d.ticks === 'number' ? d.ticks : 0 };
 }
 
 // ===== プロフィール =====

@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { BLOCKS, BLOCK_BY_KEY, FOODS, FOOD_BY_KEY, MATERIALS, RECIPES, RECIPE_BY_OUT, TOOL_KEYS, TOOL_KINDS, bestTier, countOf, itemName, maxCraft, planCraft, toolKey } from '../../game/kuni/blocks';
 import type { Items, Recipe } from '../../game/kuni/blocks';
+import { bigNum } from '../../game/kuni/mugen';
 import { BLUEPRINTS, blueprintCost } from '../../game/kuni/blueprints';
 import type { Blueprint } from '../../game/kuni/blueprints';
 import { RANKS, TOP_RANK } from '../../game/kuni/nation';
@@ -9,6 +10,9 @@ import { NAME_MAX } from '../../game/kuni/save';
 import { bpOpen, gateOpen } from '../../game/kuni/story';
 import { canMake, useKuniStore } from '../../store/useKuniStore';
 import { useGuideStore } from '../../store/useGuideStore';
+import { useAuthStore } from '../../store/useAuthStore';
+import { kuniUid, useKuniPocket } from '../../store/useKuniPocket';
+import type { KuniPerson } from '../../store/useKuniPocket';
 import { playBad, playBuild, playGood } from '../../utils/sound';
 import BottomSheet from '../fx/BottomSheet';
 import Icon from '../shared/Icon';
@@ -16,6 +20,8 @@ import FlagEditor from './FlagEditor';
 import FlagPic from './FlagPic';
 import { blueprintPicture, itemIcon } from './engine/icons';
 import KuniGlyph from './KuniGlyph';
+import WhoSheet from './KuniWho';
+import { SavePanel } from './KuniSave';
 import { CRAFT_TABS, KUNI_TEXT as T, kuniText } from './kuniText';
 import type { CraftTab } from './kuniText';
 
@@ -29,7 +35,7 @@ function Need({ k, have, need, ok = false }: { k: string; have: number; need: nu
     <span className={`kn-need ${ok || have >= need ? '' : 'is-short'}`}>
       <ItemPic k={k} size={22} />
       <span>{itemName(k)}</span>
-      <b>{have}/{need}</b>
+      <b>{bigNum(have)}/{need}</b>
     </span>
   );
 }
@@ -99,7 +105,7 @@ export function CraftSheet({ onClose, onMade, want }: { onClose: () => void; onM
             <li key={r.out} className={`kn-row ${max ? '' : 'is-off'}`}>
               <ItemPic k={r.out} size={46} />
               <div className="kn-row-body">
-                <p className="kn-row-title">{itemName(r.out)}{r.n > 1 && <small>×{r.n}</small>}<em>{countOf(items, r.out)}</em></p>
+                <p className="kn-row-title">{itemName(r.out)}{r.n > 1 && <small>×{r.n}</small>}<em>{bigNum(countOf(items, r.out))}</em></p>
                 {lock && <p className="kn-row-lock"><KuniGlyph name="lock" size={14} />{lock}</p>}
                 <span className="kn-needs">{Object.entries(r.in).map(([k, n]) => <Need key={k} k={k} have={countOf(items, k)} need={n} ok={max > 0} />)}</span>
               </div>
@@ -175,11 +181,11 @@ export function BagSheet({ onClose, onPick, slot, onSlot }: { onClose: () => voi
   const mats = MATERIALS.filter(m => countOf(items, m.key) > 0).map(m => m.key as string);
   const foods = FOODS.filter(f => countOf(items, f.key) > 0).map(f => f.key);
   const tools = TOOL_KINDS.map(k => ({ k, t: bestTier(items, k) })).filter(v => v.t > 0).map(v => toolKey(v.k, v.t));
-  const blocks = free ? BLOCKS.filter(b => !b.fixed && !b.hidden && !b.drop).map(b => b.key) : BLOCKS.filter(b => countOf(items, b.key) > 0).map(b => b.key);
+  const blocks = free ? BLOCKS.filter(b => !b.fixed && !b.hidden && !b.drop && (b.cat !== 'maze' || countOf(items, b.key) > 0)).map(b => b.key) : BLOCKS.filter(b => countOf(items, b.key) > 0).map(b => b.key);
   const cell = (k: string, dead: boolean) => (
     <li key={k}>
       <button type="button" className={`kn-bag-item ${bar.includes(k) ? 'is-on' : ''}`} disabled={dead} onClick={() => onPick(k)}>
-        <ItemPic k={k} size={40} />{!TOOL_KEYS.has(k) && <b>{free && !dead ? '∞' : countOf(items, k)}</b>}<span>{itemName(k)}</span>
+        <ItemPic k={k} size={40} />{!TOOL_KEYS.has(k) && <b>{free && !dead ? '∞' : bigNum(countOf(items, k))}</b>}<span>{itemName(k)}</span>
       </button>
     </li>
   );
@@ -201,6 +207,7 @@ export function NationSheet({ onClose }: { onClose: () => void }) {
   const c = useKuniStore(s => s.census);
   const hasBackup = useKuniStore(s => s.hasBackup);
   const [edit, setEdit] = useState(false);
+  const [who, setWho] = useState(false);
   const [name, setName] = useState(nation?.name ?? '');
   const [flag, setFlag] = useState(nation?.flag ?? '');
   if (!nation || !c) return null;
@@ -217,6 +224,8 @@ export function NationSheet({ onClose }: { onClose: () => void }) {
     );
   }
 
+  if (who) return <WhoSheet out={outOf()} before={st.flush} onClose={() => setWho(false)} onDone={onClose} />;
+
   const hints = [
     c.homes > c.food ? T.needFood : null,
     c.food > c.homes ? T.needHome : null,
@@ -227,6 +236,8 @@ export function NationSheet({ onClose }: { onClose: () => void }) {
   return (
     <BottomSheet label={T.nation} onClose={onClose}>
       <SheetHead title={nation.name} onClose={onClose} flag={nation.flag} />
+      <SavePanel onWho={() => setWho(true)} />
+      <button type="button" className="mg-whobtn" onClick={() => setWho(true)}><KuniGlyph name="who" size={20} />{T.who}</button>
       <ol className="kn-ranks">
         {RANKS.map((r, i) => (
           <li key={r.id} className={i === nation.rank ? 'is-now' : i < nation.rank ? 'is-done' : ''} aria-current={i === nation.rank ? 'step' : undefined}><i aria-hidden="true" />{r.name}</li>
@@ -259,6 +270,14 @@ export function NationSheet({ onClose }: { onClose: () => void }) {
       <div className="h-4" />
     </BottomSheet>
   );
+}
+
+/** ログインが切れていて、つなぎなおす人 */
+function outOf(): KuniPerson | null {
+  const { who, people } = useKuniPocket.getState();
+  const uid = kuniUid();
+  if (!uid || useKuniStore.getState().save.state !== 'signedout') return null;
+  return { uid, name: people.find(p => p.uid === uid)?.name ?? (who ? '' : useAuthStore.getState().user?.displayName ?? '') };
 }
 
 /** つぎの段までの目標（進み具合の棒） */

@@ -1,5 +1,5 @@
 // くにづくりの操作の印（線画）。ほかの画面のアイコン（shared/Icon）と同じ太さで描く。
-export type KuniGlyphName = 'undo' | 'moon' | 'sun' | 'view' | 'pick' | 'craft' | 'plan' | 'walk' | 'bird' | 'turn' | 'hand' | 'idea' | 'story' | 'helper' | 'lock' | 'arrow';
+export type KuniGlyphName = 'undo' | 'moon' | 'sun' | 'view' | 'pick' | 'craft' | 'plan' | 'walk' | 'bird' | 'turn' | 'hand' | 'idea' | 'story' | 'helper' | 'lock' | 'arrow' | 'strong' | 'out' | 'who' | 'sea' | 'grow' | 'town' | 'link' | 'train' | 'cloud' | 'alert';
 
 const D: Record<Exclude<KuniGlyphName, 'hand'>, React.ReactNode> = {
   undo: <path d="M9 5 4.5 9.5 9 14M5 9.5h9a5 5 0 0 1 0 10h-3" />,
@@ -16,6 +16,16 @@ const D: Record<Exclude<KuniGlyphName, 'hand'>, React.ReactNode> = {
   idea: <><path d="M12 3a6.5 6.5 0 0 0-3.6 11.9c.7.5 1.1 1.2 1.1 2V18h5v-1.1c0-.8.4-1.5 1.1-2A6.5 6.5 0 0 0 12 3Z" fill="#f6d14a" stroke="#2a2118" /><path d="M9.8 20.5h4.4" stroke="#2a2118" /><path d="M10 10.5 12 12.5l2-2" stroke="#9a6f24" /></>,
   story: <><path d="M5 4.5h11.5a2 2 0 0 1 2 2V19a1.5 1.5 0 0 1-3 0v-1.5H6.5A1.5 1.5 0 0 0 5 19Z" /><path d="M8.5 8.5h6M8.5 12h6" /></>,
   helper: <><path d="M12 20s-7-4.2-7-9.4A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.6C19 15.8 12 20 12 20Z" /><path d="M12 5.5V3M9.5 6 8.5 4M14.5 6l1-2" /></>,
+  strong: <><path d="M12 3.5 18.5 10H15v5H9v-5H5.5Z" /><path d="M9 18h6M9 20.8h6" /></>,
+  out: <><path d="M13 4.5h6.5v15H13" /><path d="M14.5 12H4.5m3.8-4L4.3 12l4 4" /></>,
+  who: <><circle cx="8.5" cy="8.5" r="3" /><path d="M3 19c.3-3.6 2.4-5.4 5.5-5.4S13.700 15.400 14 19" /><circle cx="16.500" cy="9.800" r="2.400" /><path d="M16.500 14.200c2.500 0 4.200 1.400 4.500 4.300" /></>,
+  sea: <><path d="M4 6.5 9 4.500l6 2 5-2v13l-5 2-6-2-5 2Z" /><path d="M9 4.500v13M15 6.500v13" /></>,
+  grow: <><path d="M8 12a4 4 0 0 1 8 0 4 4 0 0 1-8 0Z" /><path d="M12 5.500V2.500m-2 1.700 2-1.700 2 1.700M12 18.500v3m-2-1.700 2 1.700 2-1.700M5.500 12h-3m1.700-2-1.700 2 1.700 2M18.500 12h3m-1.700-2 1.700 2-1.700 2" /></>,
+  town: <><path d="M3 20V11l5-4 5 4v9Z" /><path d="M13 20V7h7v13M6.700 20v-4h2.600v4M16.500 10.500v.1M16.500 14v.1" /></>,
+  link: <><path d="M2.500 15c5-7 14-7 19 0" /><path d="M2.500 15h19M7 15v-3M12 15V9.800M17 15v-3M5 15v3.500M19 15v3.500" /></>,
+  train: <><path d="M4 16.500V8.500A4 4 0 0 1 8 4.500h5c4 0 7 5 7.500 12Z" /><path d="M4 11.500h12.500M8 8.200h4M2.500 19.500h19" /></>,
+  cloud: <path d="M7 18.500a4.500 4.500 0 0 1-.500-9 6 6 0 0 1 11.500 1.300 3.900 3.900 0 0 1-.500 7.700Z" />,
+  alert: <><path d="M12 3.500 21.500 20h-19Z" /><path d="M12 9.500v5M12 17.200v.1" /></>,
   turn: <path d="M19.5 8A8 8 0 1 0 20 13.5M20 4v4.5h-4.5" />,
 };
 

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { AIR, BLOCKS, BLOCK_BY_ID, FOODS, MATERIALS, RECIPES, TIERS, TOOL_KINDS, TOOL_NAMES, addItems, bestTier, bid, craft, digTime, isItemKey, itemName, maxCraft, planCraft, toolKey } from './blocks';
 import { D, GEN, H, PLAZA, SEA, SIZE, W, ZONES, at, createWorld, decodeWorld, encodeWorld, idx, posOf, raycast, topOf } from './world';
 import { computeLight, relight } from './light';
+import { ISLE_KINDS, createIsle } from './isles';
 import { BIG_SAVE, BLUEPRINTS, BP_BY_ID, blueprintCost, findSpot, placeCells, planBuild } from './blueprints';
 import type { Change } from './blueprints';
 import { RANKS, TOP_RANK, goalsMet, growWorld, nextRank, takeCensus } from './nation';
@@ -34,11 +35,13 @@ describe('ブロックと素材', () => {
     expect(new Set(BLOCKS.map(b => b.id)).size).toBe(BLOCKS.length);
     expect(new Set([...BLOCKS, ...MATERIALS].map(b => b.key)).size).toBe(BLOCKS.length + MATERIALS.length);
     for (const b of BLOCKS) { expect(b.id).toBeGreaterThan(0); expect(b.id).toBeLessThan(256); }
-    expect(BLOCK_BY_ID[250]).toBeUndefined();
+    expect(BLOCK_BY_ID[150]).toBeUndefined();
   });
 
   it('保存に入る番号は変えない（変えると前の島が化ける）', () => {
-    expect(BLOCKS.map(b => `${b.id}:${b.key}`).join(' ')).toMatchInlineSnapshot(`"1:kusa 2:tsuchi 3:suna 4:ishi 5:maruta 6:happa 23:yuki 24:hana 20:take 19:sakura 34:nae 35:sakura_nae 27:ko_sekitan 28:ko_tetsu 29:ko_kin 36:ko_nendo 44:iwa 47:mizu 48:yogan 49:kuroishi 50:ko_dou 51:ko_ruri 52:ko_hisui 53:ko_kongou 54:ko_hi 55:kokeishi 56:mikage 57:suishou 58:suishou_b 59:kinoko 60:hikari_kinoko 61:kinoko_kasa 62:kinoko_jiku 123:oni_ishi 63:momiji 71:momiji_nae 64:koori 65:himawari 66:ajisai 67:susuki 68:kusamura 69:kabocha 70:suika 7:ita 33:ita_han 8:ishigaki 30:ishidatami 9:kawara 10:kawara_han 11:shirakabe 12:shoji 13:glass 14:renga 21:shuiro 37:tetsu_b 22:kin_b 25:saku 46:saku_aka 74:takeita 75:ishi_renga 76:kuro_renga 77:namako 78:hinoki 79:kuroita 80:mikage_m 81:dou_b 82:dou_yane 83:akagawara 84:aogawara 72:akagawara_han 73:aogawara_han 86:dou_han 85:kayabuki 87:hashira 88:hashigo 89:tobira 90:tobira_ake 91:mado 92:glass_aka 93:glass_ao 94:glass_ki 95:glass_midori 17:futon 16:chochin 18:tanbo 26:ikesu 32:noren 31:hata 15:tatami 38:todai 96:sagyoudai 97:kamado 98:taimatsu 99:takara 101:andon 113:toro 102:hikari_b 107:furo 103:tana 100:hako 104:taru 105:tawara 106:taiko 108:byobu 109:koinobori 111:kadomatsu 112:mochi 115:hanabi 114:trophy 124:ruri_b 125:hisui_b 126:kongou_b 39:iro_aka 40:iro_ao 41:iro_ki 42:iro_midori 43:iro_momo 45:iro_kuro 117:iro_shiro 118:iro_mizu 119:iro_daidai 120:iro_murasaki 121:iro_cha 122:iro_hai"`);
+    // まぜブロックは、160 から番号の所の順に並ぶ
+    expect(BLOCKS.filter(b => b.cat === 'maze').every(b => b.key === `mix${b.id - 160}`)).toBe(true);
+    expect(BLOCKS.filter(b => b.cat !== 'maze').map(b => `${b.id}:${b.key}`).join(' ')).toMatchInlineSnapshot(`"1:kusa 2:tsuchi 3:suna 4:ishi 5:maruta 6:happa 23:yuki 24:hana 20:take 19:sakura 34:nae 35:sakura_nae 27:ko_sekitan 28:ko_tetsu 29:ko_kin 36:ko_nendo 44:iwa 47:mizu 48:yogan 49:kuroishi 50:ko_dou 51:ko_ruri 52:ko_hisui 53:ko_kongou 54:ko_hi 55:kokeishi 56:mikage 57:suishou 58:suishou_b 59:kinoko 60:hikari_kinoko 61:kinoko_kasa 62:kinoko_jiku 123:oni_ishi 63:momiji 71:momiji_nae 64:koori 65:himawari 66:ajisai 67:susuki 68:kusamura 69:kabocha 70:suika 7:ita 33:ita_han 8:ishigaki 30:ishidatami 9:kawara 10:kawara_han 11:shirakabe 12:shoji 13:glass 14:renga 21:shuiro 37:tetsu_b 22:kin_b 25:saku 46:saku_aka 74:takeita 75:ishi_renga 76:kuro_renga 77:namako 78:hinoki 79:kuroita 80:mikage_m 81:dou_b 82:dou_yane 83:akagawara 84:aogawara 72:akagawara_han 73:aogawara_han 86:dou_han 85:kayabuki 87:hashira 88:hashigo 89:tobira 90:tobira_ake 91:mado 92:glass_aka 93:glass_ao 94:glass_ki 95:glass_midori 17:futon 16:chochin 18:tanbo 26:ikesu 32:noren 31:hata 15:tatami 38:todai 96:sagyoudai 97:kamado 98:taimatsu 99:takara 101:andon 113:toro 102:hikari_b 107:furo 103:tana 100:hako 104:taru 105:tawara 106:taiko 108:byobu 109:koinobori 111:kadomatsu 112:mochi 115:hanabi 114:trophy 124:ruri_b 125:hisui_b 126:kongou_b 39:iro_aka 40:iro_ao 41:iro_ki 42:iro_midori 43:iro_momo 45:iro_kuro 117:iro_shiro 118:iro_mizu 119:iro_daidai 120:iro_murasaki 121:iro_cha 122:iro_hai 129:kumo 130:saboten 131:yashi 132:yashi_mi 133:sango 134:kurimu 135:choko 136:kukki 137:ame 138:konpeito 139:purin 140:senro 141:yuki_happa 142:sagan 143:magma 127:hoshi_ishi 128:fuin"`);
   });
 
   it('レシピの材料はすべて実在し、もとの素材までたどれる', () => {
@@ -96,7 +99,9 @@ describe('ブロックと素材', () => {
       for (const r of RECIPES) if ((r.at === 'te' || got.has(r.at === 'dai' ? 'sagyoudai' : 'kamado')) && Object.keys(r.in).every(k => got.has(k))) add(r.out);
     }
     expect(RECIPES.filter(r => !got.has(r.out)).map(r => r.out)).toEqual([]);
-    for (const bp of BLUEPRINTS) expect(Object.keys(blueprintCost(bp)).filter(k => !got.has(k)), bp.id).toEqual([]);
+    // おおものの いくつかは、海の むこうの島の物でつくる
+    const isles = new Set(ISLE_KINDS.flatMap(k => [...new Set(createIsle(k, 1))]).map(b => BLOCK_BY_ID[b]?.key));
+    for (const bp of BLUEPRINTS) expect(Object.keys(blueprintCost(bp)).filter(k => !got.has(k) && !(bp.big && isles.has(k))), bp.id).toEqual([]);
   });
 });
 

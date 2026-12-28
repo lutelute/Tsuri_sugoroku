@@ -1,8 +1,12 @@
 // 遊び方の「くにづくり」の動く図解（320x160 の SVG。HowToDiagrams の表に入れる）。
 // 持ち物の絵は島と同じもの（engine/icons）を使う。動きは index.css の kn-d-。止めたときは、でき上がりの絵になる。
 import type { CSSProperties, ReactNode } from 'react';
-import { itemIcon, blueprintPicture } from './engine/icons';
+import { itemIcon, blueprintPicture, bossFace, facePicture, mixIcon, toolIcon } from './engine/icons';
 import { BLUEPRINTS } from '../../game/kuni/blueprints';
+import { homeBlueprint } from '../../game/kuni/home';
+import { codeOf, ingredient, mix } from '../../game/kuni/mix';
+import { themeOf } from '../../game/kuni/pit';
+import { SEA } from '../../game/kuni/world';
 
 const SANS = '"Zen Kaku Gothic New", "Noto Sans JP", sans-serif';
 const WASHI = '#f4ecd8';
@@ -204,6 +208,169 @@ export function KuniStory() {
       <Arrow x={190} y={80} />
       <image href={blueprintPicture(big)} x={222} y={26} width={88} height={96} preserveAspectRatio="xMidYMax meet" className="kn-d-pop" style={at(1.8)} />
       <Kana x={266} y={144} size={12} fill={KIN}>はつめい！</Kana>
+    </>
+  );
+}
+
+export function KuniForge() {
+  return (
+    <>
+      {[0, 10, 20, 30, 40].map((n, i) => (
+        <g key={n} className={i ? 'kn-d-pop' : undefined} style={i ? at(0.5 + i * 0.6) : undefined}>
+          <image href={toolIcon('tsuru', 3, n)} x={8 + i * 57} y={62 - i * 5} width={46 + i * 3} height={46 + i * 3} />
+          <Kana x={32 + i * 59} y={130} size={13 + i} fill={i ? KIN : WASHI}>+{n}</Kana>
+        </g>
+      ))}
+      {[0, 1, 2].map(i => <Item key={i} k="kakera" x={26 + i * 26} y={34 - (i % 2) * 8} s={24} className="kn-d-fly" style={at(i * 0.15)} />)}
+      <Finger x={34} y={92} delay={0.3} />
+      <path d="M294 122c5-7 14-7 14 0s-9 7-14 0-14-7-14 0 9 7 14 0Z" transform="translate(4 24) scale(.98)" fill="none" stroke={KIN} strokeWidth="3" />
+      <Kana x={150} y={152}>どこまでも</Kana>
+    </>
+  );
+}
+export function KuniRaise() {
+  return (
+    <>
+      {[1, 3, 7, 12].map((lv, i) => (
+        <g key={lv} className={i ? 'kn-d-rise' : undefined} style={i ? at(i * 0.45) : undefined}>
+          <image href={blueprintPicture(homeBlueprint(lv, SEA))} x={4 + i * 74} y={76 - i * 22} width={74 + i * 6} height={54 + i * 22} preserveAspectRatio="xMidYMax meet" />
+        </g>
+      ))}
+      {[0, 1, 2, 3].map(i => <path key={i} className="kn-d-pop" style={at(0.4 + i * 0.4)} d={`M${24 + i * 21} 24c-5-7-12 0-7 6l7 7 7-7c5-6-2-13-7-6Z`} fill="#e34a33" stroke="#fffaf0" strokeWidth="1.5" />)}
+      <Kana x={160} y={150} size={12} fill={KIN}>おおきく おおきく</Kana>
+    </>
+  );
+}
+export function KuniPit() {
+  return (
+    <>
+      <rect width={320} height={160} fill="#0f1626" />
+      {[1, 6, 31].map((f, i) => (
+        <g key={f}>
+          <rect x={0} y={i * 53} width={320} height={40} fill={['#23304a', '#17382f', '#3c1412'][i]} />
+          {Array.from({ length: 14 }, (_, k) => (k === 5 + i * 3 ? null : <image key={k} href={facePicture(themeOf(f).wall, 'side')} x={k * 24 - 4} y={38 + i * 53} width={24} height={16} preserveAspectRatio="xMidYMid slice" style={{ imageRendering: 'pixelated' }} />))}
+          <Kana x={36} y={24 + i * 53} size={12} fill={KIN}>ちか {f}かい</Kana>
+        </g>
+      ))}
+      <image href={bossFace(5)} x={262} y={8} width={30} height={30} />
+      <image href={bossFace(10)} x={96} y={61} width={30} height={30} />
+      <image href={bossFace(35)} x={150} y={114} width={30} height={30} />
+      <g className="kn-d-dive"><Person x={128} y={38} color="#24496e" /></g>
+      <Item k="kakera" x={176} y={24} s={22} className="kn-d-glow" />
+      <Item k="kakera" x={238} y={76} s={26} />
+      <Item k="kakera" x={300} y={128} s={32} />
+    </>
+  );
+}
+export function KuniMix() {
+  const a = ingredient('iro_ao', []);
+  const b = ingredient('suishou', []);
+  const c = ingredient('sakura', []);
+  if (!a || !b || !c) return null;
+  const one = mix(a, b);
+  const row = (y: number, left: ReactNode, k: string, out: string, wait: number) => (
+    <g>
+      {left}
+      <Kana x={84} y={y + 6} size={18} fill={KIN}>+</Kana>
+      <Item k={k} x={122} y={y} s={46} />
+      <Arrow x={156} y={y} w={26} />
+      <g className="kn-d-pop" style={at(wait)}>
+        <image href={mixIcon(out)} x={204} y={y - 28} width={56} height={56} />
+        <Kana x={286} y={y + 6} size={15} fill={KIN}>×4</Kana>
+      </g>
+    </g>
+  );
+  return (
+    <>
+      {row(42, <Item k="iro_ao" x={46} y={42} s={46} />, 'suishou', codeOf(one), 0.7)}
+      {row(116, <g className="kn-d-pop" style={at(1.5)}><image href={mixIcon(codeOf(one))} x={23} y={93} width={46} height={46} /></g>, 'sakura', codeOf(mix(one, c)), 2.3)}
+    </>
+  );
+}
+export function KuniWho() {
+  const all = [[2, '#c63a26'], [5, '#24496e'], [9, '#2f7a4f']] as const;
+  return (
+    <>
+      {all.map(([lv, color], i) => (
+        <g key={lv}>
+          <ellipse cx={56 + i * 104} cy={122} rx={48} ry={13} fill="#6f9a3c" />
+          <image href={blueprintPicture(homeBlueprint(lv, SEA))} x={16 + i * 104} y={20} width={66} height={102} preserveAspectRatio="xMidYMax meet" className="kn-d-rise" style={at(i * 0.4)} />
+          <Person x={88 + i * 104} y={124} color={color} />
+        </g>
+      ))}
+      <Kana x={160} y={152} size={12} fill={KIN}>ひとりずつ じぶんの くに</Kana>
+    </>
+  );
+}
+
+/** 海図の 小さな島（図解用。ブロックを上から見た形） */
+function Isle({ x, y, fill, edge = '#ead9a4', className, style }: { x: number; y: number; fill: string; edge?: string; className?: string; style?: CSSProperties }) {
+  return (
+    <g className={className} style={style}>
+      <g transform={`translate(${x} ${y})`}>
+        <path d="M-20-22h40v6h8v8h6v16h-6v8h-8v6h-40v-6h-8v-8h-6v-16h6v-8h8z" fill="#8fdcd8" opacity="0.75" />
+        <path d="M-16-18h32v6h7v8h5v8h-5v8h-7v6h-32v-6h-7v-8h-5v-8h5v-8h7z" fill={edge} />
+        <path d="M-12-13h24v5h6v14h-6v6h-24v-5h-6v-14h6z" fill={fill} />
+      </g>
+    </g>
+  );
+}
+const Fog = ({ x, y, className, style }: { x: number; y: number; className?: string; style?: CSSProperties }) => (
+  <g className={className} style={style}><g transform={`translate(${x} ${y})`}><path d="M-22-12h12v-8h20v8h14v10h6v12h-60v-12h8z" fill="#fff" /><path d="M-30 4h60v6h-60z" fill="#cfe0ea" /></g></g>
+);
+const SEA_BG = <rect x={0} y={0} width={320} height={160} fill="#2f7fa0" />;
+
+export function KuniSea() {
+  return (
+    <>
+      {SEA_BG}
+      <Isle x={70} y={72} fill="#7cb85a" />
+      <Isle x={170} y={72} fill="#e8f3fb" edge="#c9dcea" className="kn-d-rise" style={at(1.7)} />
+      <Fog x={170} y={72} className="se-d-fog" />
+      <Fog x={262} y={72} />
+      <Finger x={172} y={78} delay={0.7} />
+      <Kana x={70} y={126}>はじめの しま</Kana>
+      <Kana x={170} y={126} className="kn-d-pop" style={at(2.2)}>ゆきの しま</Kana>
+      <Kana x={160} y={151} size={12} fill={KIN}>くもを おすと しまが みつかる</Kana>
+    </>
+  );
+}
+export function KuniGrow() {
+  return (
+    <>
+      {SEA_BG}
+      <Isle x={84} y={74} fill="#7cb85a" />
+      <Arrow x={138} y={74} w={32} />
+      <g transform="translate(236 74) scale(1.62)"><Isle x={0} y={0} fill="#7cb85a" className="kn-d-rise" style={at(0.6)} /></g>
+      {[[214, 66], [250, 60], [232, 92]].map(([x, y], i) => <image key={i} href={blueprintPicture(BLUEPRINTS[0])} x={x - 17} y={y - 22} width={34} height={32} className="kn-d-pop" style={at(1.4 + i * 0.4)} />)}
+      <Kana x={160} y={151} size={12} fill={KIN}>ひろげて、まちを そだてよう</Kana>
+    </>
+  );
+}
+export function KuniLink() {
+  return (
+    <>
+      {SEA_BG}
+      <rect x={76} y={67} width={168} height={12} fill="#b5803e" className="se-d-bridge" />
+      <path d="M76 70h168M76 76h168" stroke="#e8e2d4" strokeWidth="1.500" className="se-d-bridge" />
+      <Isle x={62} y={72} fill="#7cb85a" />
+      <Isle x={258} y={72} fill="#f7b7c4" />
+      <g className="se-d-train"><rect x={0} y={65} width={46} height={15} rx={6} fill="#fffaf0" stroke="#2a2118" strokeWidth="1" /><rect x={3} y={72} width={40} height={3} fill="#24496e" /></g>
+      <Kana x={62} y={126}>わたしの しま</Kana>
+      <Kana x={258} y={126}>うさぎの くに</Kana>
+      <Kana x={160} y={151} size={12} fill={KIN}>はしと しんかんせんで つなごう</Kana>
+    </>
+  );
+}
+export function KuniSave() {
+  const pad = (x: number) => <g transform={`translate(${x} 92)`}><rect x={-34} y={-24} width={68} height={50} rx={6} fill="#2a2118" /><rect x={-29} y={-19} width={58} height={40} rx={2} fill="#2f7fa0" /><g transform="scale(0.62)"><Isle x={0} y={1} fill="#7cb85a" /></g></g>;
+  return (
+    <>
+      {pad(66)}
+      {pad(254)}
+      <g transform="translate(160 40)"><Fog x={0} y={0} /></g>
+      <path d="M100 74C112 56 118 50 128 46M192 46c10 4 16 10 28 28" fill="none" stroke={KIN} strokeWidth="3" strokeDasharray="7 6" className="se-d-flow" />
+      <Kana x={160} y={151} size={12} fill={KIN}>アカウントで どの きかいでも つづき</Kana>
     </>
   );
 }

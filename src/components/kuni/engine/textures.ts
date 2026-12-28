@@ -1,13 +1,14 @@
 // くにづくり: ブロックの絵（16x16 のドット絵）。画像ファイルは使わず、ここで点を打って作る。
 // 色は和モダンの調子（藍・朱・金・和紙）にそろえる。立体の描画（renderer）と、持ち物の小さな絵（icons）の両方で使う。
-import { TILE_NAMES } from '../../../game/kuni/blocks';
-import type { TileName } from '../../../game/kuni/blocks';
+import { MIX_SLOTS, TILE_NAMES, mixKey } from '../../../game/kuni/blocks';
+import type { MixTile, TileName } from '../../../game/kuni/blocks';
+import { HUES, PATTERNS, mixOf } from '../../../game/kuni/mix';
 import { FLAG_COLORS, FLAG_H, FLAG_W } from '../../../game/kuni/basics';
 
 export const TILE = 16;
 
 /** 絵の並び（この順に描画側の層へ入る） */
-export const TILES: readonly TileName[] = TILE_NAMES;
+export const TILES: readonly TileName[] = [...TILE_NAMES, ...Array.from({ length: MIX_SLOTS }, (_, k) => mixKey(k) as MixTile)];
 export const LAYER: Readonly<Record<TileName, number>> = Object.fromEntries(TILES.map((t, i) => [t, i])) as Record<TileName, number>;
 
 /** 'pal' の絵の色（人・ねこ・舟などの単色の箱に使う。番号 = 点の位置） */
@@ -32,14 +33,15 @@ class Px {
     this.s = (this.s * 1103515245 + 12345) & 0x7fffffff;
     return (this.s >> 8) % 1000 / 1000;
   }
-  set(x: number, y: number, c: string | RGB, k = 1, a = 255): void {
-    if (x < 0 || y < 0 || x >= TILE || y >= TILE) return;
+  set(x: number, y: number, c: string | RGB, k = 1, a = 255): this {
+    if (x < 0 || y < 0 || x >= TILE || y >= TILE) return this;
     const [r, g, b] = typeof c === 'string' ? rgb(c) : c;
     const i = (y * TILE + x) * 4;
     this.d[i] = Math.max(0, Math.min(255, r * k));
     this.d[i + 1] = Math.max(0, Math.min(255, g * k));
     this.d[i + 2] = Math.max(0, Math.min(255, b * k));
     this.d[i + 3] = a;
+    return this;
   }
   /** むらのある面 */
   grain(c: string, amt = 0.07, x0 = 0, y0 = 0, x1 = 15, y1 = 15): this {
@@ -145,7 +147,7 @@ const oniFace = (skin: string): ((p: Px) => void) => p => {
   p.rect(6, 12, 9, 12, '#fff7dc');
 };
 
-const DRAW: Record<TileName, (p: Px) => void> = {
+const DRAW: Record<(typeof TILE_NAMES)[number], (p: Px) => void> = {
   grass_top: p => { p.grain('#6fa04a', 0.09).specks(12, ['#86b85a', '#5b8a3c']); },
   grass_side: p => {
     p.grain('#8a6240', 0.1).specks(8, ['#6e4c30', '#a27a54']);
@@ -377,6 +379,26 @@ const DRAW: Record<TileName, (p: Px) => void> = {
     p.art(['................', '................', '................', '.......gg.......', '......gGGg......', '.....gGGwGg.....', '....gGGgGGGg....', '...gGwGGGgGGg...', '....gGgGGGGg....', '.....gGGgGg.....', '......gGGg......', '.......bb.......', '.......bb.......', '.......bb.......', '.......bb.......', '......bbbb......'], { g: '#b83a1e', G: '#e8803a', w: '#f6c25a', b: '#6e4a2b' });
     p.clear('#d5562a');
   },
+  kumo: p => { p.grain('#f4f8fc', 0.025); for (const [x, y, n] of [[1, 3, 6], [8, 6, 7], [3, 10, 6], [9, 13, 5]]) p.rect(x, y, Math.min(15, x + n), y, '#d8e6f2').rect(x + 1, y - 1, Math.min(15, x + n - 1), y - 1, '#ffffff'); },
+  saboten: p => { p.grain('#3f8a4a', 0.05); for (const x of [1, 5, 10, 14]) p.rect(x, 0, x, 15, '#2c6a38'); for (const [x, y] of [[3, 2], [8, 4], [12, 1], [3, 8], [8, 11], [12, 7], [3, 14], [12, 13]]) p.set(x, y, '#fff7dc'); },
+  saboten_top: p => { p.grain('#4f9a56', 0.05).rect(5, 5, 10, 10, '#f2a7b8').rect(7, 7, 8, 8, '#f6d14a'); },
+  yashi: p => { p.grain('#3f9a4a', 0.12); for (let k = 0; k < 16; k++) { p.set(k, k, '#7fc85a'); p.set(15 - k, k, '#2f7a3a'); } p.specks(14, ['#58b368', '#2a6a34']); },
+  yashi_mi: p => { p.grain('#7a4e2a', 0.1); p.set(6, 6, '#3a2412').set(9, 6, '#3a2412'); p.set(8, 9, '#3a2412'); p.specks(16, ['#8f6034', '#5c3b20']); },
+  sango: p => { for (const [x, y0, c] of [[3, 7, '#ef6a7a'], [7, 3, '#f28aa0'], [11, 6, '#ef6a7a']] as const) { p.rect(x, y0, x + 1, 15, c); p.rect(x - 1, y0 + 3, x - 1, y0 + 6, c).rect(x + 2, y0 + 1, x + 2, y0 + 5, c); p.set(x, y0, '#ffd0d8'); } p.clear('#ef6a7a'); },
+  kurimu: p => { p.grain('#fff3e6', 0.03); for (const [x, y] of [[2, 3], [9, 2], [5, 8], [12, 10], [3, 13]]) p.rect(x, y, x + 2, y, '#ffe0d0'); p.specks(9, ['#f28aa0', '#7fc6e8', '#f6d14a']); },
+  kurimu_side: p => { p.grain('#6b4028', 0.06).rect(0, 0, 15, 5, '#fff3e6'); for (const [x, n] of [[1, 9], [5, 7], [9, 10], [13, 8]]) p.rect(x, 5, x + 1, n, '#fff3e6'); p.rect(0, 0, 15, 0, '#ffffff'); },
+  choko: p => { p.rect(0, 0, 15, 15, '#4a2a18'); for (const x of [0, 8]) for (const y of [0, 8]) { p.rect(x + 1, y + 1, x + 6, y + 6, '#6b4028').rect(x + 1, y + 1, x + 6, y + 1, '#8a5a3c').rect(x + 1, y + 1, x + 1, y + 6, '#7a4c30'); } },
+  kukki: p => { p.grain('#d9a066', 0.06); for (const [x, y] of [[2, 2], [10, 3], [6, 7], [12, 11], [3, 12]]) p.rect(x, y, x + 1, y + 1, '#5a3420').set(x, y, '#7a4c30'); p.specks(10, ['#e8b880', '#c08a50']); },
+  ame: p => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) p.set(x, y, (x + y) % 8 < 4 ? '#e8465a' : '#fff7f4', (x + y) % 8 === 0 ? 1.12 : 1); },
+  konpeito: p => { for (const [x, y, c, d] of [[2, 9, '#f28aa0', '#ffd0d8'], [9, 7, '#7fc6e8', '#d8f0ff'], [6, 12, '#f6d14a', '#fff3b0'], [12, 12, '#a0dc8a', '#e0ffd0']] as const) { p.rect(x, y - 1, x + 1, y + 2, c).rect(x - 1, y, x + 2, y + 1, c); p.set(x, y, d); } p.clear('#f28aa0'); },
+  purin_top: p => { p.grain('#7a3a14', 0.05).rect(3, 3, 6, 4, '#a85a28').rect(4, 5, 4, 5, '#c07838'); },
+  purin: p => { p.grain('#f6d06a', 0.03).rect(0, 0, 15, 3, '#7a3a14'); for (const [x, n] of [[2, 6], [7, 5], [12, 7]]) p.rect(x, 3, x + 1, n, '#7a3a14'); p.rect(4, 9, 4, 13, '#ffe6a0'); },
+  yuki_happa: p => { p.grain('#3f7a5a', 0.1); for (let k = 0; k < 46; k++) p.set(Math.floor(p.rnd() * 16), Math.floor(p.rnd() * 11), k % 3 ? '#f4fbff' : '#d4e8f4'); p.specks(10, ['#2c5c44']); },
+  sagan: p => { p.grain('#d9b878', 0.04); for (const y of [4, 9, 14]) p.rect(0, y, 15, y, '#c09a5c'); p.rect(0, 5, 15, 5, '#e8cc92').rect(0, 10, 15, 10, '#e8cc92'); for (const [x, y] of [[4, 0], [11, 5], [6, 10]]) p.rect(x, y, x, y + 3, '#c09a5c'); },
+  magma: p => { p.grain('#3a2a2c', 0.1); for (const [x, y, n] of [[1, 4, 5], [6, 5, 4], [10, 3, 5], [3, 11, 4], [7, 12, 6], [12, 9, 3]]) for (let k = 0; k < n; k++) p.set(x + k, y + (k % 3 === 1 ? 1 : 0), k % 2 ? '#ff8a2a' : '#ffc84a'); p.specks(8, ['#d0402f']); },
+  face_pengin: p => { p.rect(0, 0, 15, 15, '#24344a').rect(3, 5, 12, 15, '#fbf7f2').rect(6, 4, 9, 5, '#24344a'); for (const x of [4, 10]) p.rect(x, 7, x + 1, 9, '#1a1510').set(x, 7, '#ffffff'); p.rect(6, 10, 9, 11, '#f09a2e').rect(6, 11, 9, 11, '#d07a1a'); p.rect(3, 10, 4, 11, '#f2a7b8').rect(11, 10, 12, 11, '#f2a7b8'); },
+  face_kani: p => { p.grain('#d8492e', 0.05).rect(0, 12, 15, 15, '#f2c0a0'); for (const x of [3, 10]) p.rect(x, 3, x + 2, 7, '#fff7dc').rect(x + 1, 4, x + 1, 6, '#1a1510'); p.rect(6, 9, 9, 9, '#7a1f12'); },
+  face_tanuki: p => { p.rect(0, 0, 15, 15, '#a0704a').rect(4, 9, 11, 15, '#f3e2c4').rect(1, 5, 6, 9, '#4a3426').rect(9, 5, 14, 9, '#4a3426'); for (const x of [3, 11]) p.rect(x, 6, x + 1, 8, '#1a1510').set(x, 6, '#ffffff'); p.rect(7, 9, 8, 10, '#1a1510').rect(6, 12, 9, 12, '#7a4a34'); },
   koori: p => { p.grain('#a8d8ee', 0.03); for (const [x, y, n] of [[2, 3, 5], [8, 8, 6], [3, 12, 4]]) for (let k = 0; k < n; k++) p.set(x + k, y + (k >> 1), '#e8f8ff'); for (let k = 0; k < 16; k++) { p.set(k, 15, '#7fb8d4'); p.set(15, k, '#8cc4de'); } },
   himawari: p => {
     p.art(['................', '.....yyyyy......', '....yyyyyyy.....', '...yyybbbyyy....', '...yybbbbbyy....', '...yybbbbbyy....', '...yyybbbyyy....', '....yyyyyyy.....', '.....yygyy......', '.......g........', '..gg...g........', '..ggg..g..gg....', '....g..g.ggg....', '.....gggg.......', '.......g........', '.......g........'], { y: '#f6c62e', b: '#6b3f1c', g: '#4f8a3a' });
@@ -465,6 +487,13 @@ const DRAW: Record<TileName, (p: Px) => void> = {
   face_ooni: p => { oniFace('#8f2a5a')(p); p.rect(6, 3, 9, 4, '#ffe06a'); },
   face_kame: p => { p.grain('#7fa05a', 0.04); for (const x of [3, 10]) p.rect(x, 6, x + 2, 7, '#1a1510'); p.rect(2, 4, 6, 4, '#fbf7ee').rect(9, 4, 13, 4, '#fbf7ee'); p.rect(4, 10, 11, 13, '#fbf7ee').rect(6, 14, 9, 15, '#fbf7ee').rect(6, 10, 9, 10, '#5a3a2a'); },
   hibi: p => { p.clear('#000000'); },
+  // ----- むげんの あな -----
+  hoshi_ishi: p => { p.art(['................', '.......y........', '.......yy.......', '......wyy.......', '......wyyo......', '..y..wwyyo..y...', '..yy.wyyyo.yy...', '..wyywyyyyyyo...', '..wyyyyyyyyyo...', '...wyyyyyyyo....', '...wyyyyyyyo....', '....wyyyyyo.....', '...bwyyyyyob....', '..bbwyyoyyobb...', '.bbbwyoooyobbb..', '.bbbbbbbbbbbbb..'], { y: '#ffe06a', w: '#fffbd8', o: '#e09a2a', b: '#4a4f62' }); p.clear('#ffe06a'); },
+  fuin: p => { p.grain('#2b2150', 0.08); for (let k = 0; k < 16; k++) { p.set(k, 0, '#8a6ae0'); p.set(k, 15, '#8a6ae0'); p.set(0, k, '#8a6ae0'); p.set(15, k, '#8a6ae0'); } for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d > 4.6 && d < 5.8) p.set(x, y, '#d8b8ff'); } p.art(['', '', '', '.......r........', '.....rrrrr......', '.......r........', '....rrrrrrr.....', '.....r.r.r......', '....rr.r.rr.....', '.......r........', '......rrr.......'], { r: '#ffe06a' }); },
+  face_hitodama: p => { p.grain('#7fd0f4', 0.06); p.rect(0, 0, 15, 3, '#c8f0ff').rect(2, 4, 13, 14, '#dff6ff'); for (const x of [4, 10]) p.rect(x, 6, x + 1, 9, '#1a2a44').set(x, 6, '#ffffff'); p.rect(6, 11, 9, 13, '#1a2a44'); },
+  face_kappa: p => { p.grain('#5aa04a', 0.05); p.rect(0, 0, 15, 3, '#2a3a24').rect(3, 0, 12, 1, '#bfe8f4'); for (const x of [2, 11]) p.rect(x, 5, x + 2, 8, '#fff7dc').rect(x + 1, 6, x + 1, 8, '#1a1510'); p.rect(4, 9, 11, 13, '#f2c23a').rect(4, 11, 11, 11, '#a8761a').rect(6, 10, 6, 10, '#a8761a').rect(9, 10, 9, 10, '#a8761a'); },
+  face_kabe: p => { DRAW.ishigaki(p); p.rect(2, 4, 6, 5, '#2a2622').rect(9, 4, 13, 5, '#2a2622'); for (const x of [3, 10]) p.rect(x, 6, x + 2, 8, '#fff7dc').rect(x + 1, 7, x + 1, 8, '#1a1510'); p.rect(4, 11, 11, 12, '#2a2622'); },
+  face_gasha: p => { p.grain('#efe8d8', 0.05); for (const x of [2, 9]) p.rect(x, 4, x + 4, 8, '#160f14').rect(x + 1, 5, x + 2, 7, '#c0301e').set(x + 1, 5, '#ffd34a'); p.rect(7, 9, 8, 10, '#160f14'); p.rect(2, 12, 13, 15, '#160f14'); for (let x = 2; x < 14; x += 2) p.rect(x, 12, x, 15, '#efe8d8'); for (const [x, y] of [[4, 1], [5, 2], [11, 0], [10, 1]]) p.set(x, y, '#a89a84'); },
   flag: p => { p.rect(0, 0, 15, 15, '#f4ecd8'); },
   pal: p => { p.rect(0, 0, 15, 15, '#ff00ff'); PAL.forEach((c, i) => p.set(i % 16, i >> 4, c)); },
 };
@@ -472,7 +501,46 @@ const DRAW: Record<TileName, (p: Px) => void> = {
 /** 絵1枚（RGBA） */
 export function drawTile(name: TileName): Uint8Array {
   const p = new Px(LAYER[name] + 1);
-  DRAW[name](p);
+  // まぜブロックの所は、島を開いたときに drawMix の絵が入る
+  if (name in DRAW) DRAW[name as keyof typeof DRAW](p); else p.rect(0, 0, 15, 15, '#c9b8d8');
+  return p.d;
+}
+
+/** まぜブロックの絵: もよう の式で色を選び、ちから の かざりを重ねる */
+export function drawMix(code: string): Uint8Array {
+  const p = new Px(3 + [...code].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) % 9973);
+  const m = mixOf(code);
+  if (!m) return p.rect(0, 0, 15, 15, '#c9b8d8').d;
+  const at = PATTERNS[m.p][1];
+  const A = HUES[m.c];
+  const B = HUES[m.d];
+  const side = m.c === m.d ? A[3] : B[1];
+  const cols = [A[1], side, m.c === m.d ? A[2] : B[2], A[3]].map(rgb);
+  const rainbow = ['#f0584a', '#f49a2e', '#f2df4a', '#58b368', '#5aa8e8', '#8a6ae0'].map(rgb);
+  const soft = m.e === 3;
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+    const t = at(x, y);
+    let c = cols[t];
+    if (m.e === 7 && t !== 3) { const r = rainbow[Math.floor(((x + y) / 31) * 6) % 6]; c = c.map((v, k) => v * (t ? 0.25 : 0.45) + r[k] * (t ? 0.75 : 0.55)) as RGB; }
+    if (m.e === 11) c = [c[0] * 0.7 + 60, c[1] * 0.55 + 30, c[2] * 0.7 + 90];
+    p.set(x, y, c, 1 + (p.rnd() - 0.5) * (soft ? 0.16 : 0.07));
+  }
+  const frame = (hi: string, mid: string, lo: string) => { for (let k = 0; k < 16; k++) { p.set(k, 0, hi); p.set(0, k, hi); p.set(k, 15, lo); p.set(15, k, lo); } for (let k = 1; k < 15; k++) { p.set(k, 1, mid); p.set(1, k, mid); p.set(k, 14, mid); p.set(14, k, mid); } };
+  const twinkle = (list: readonly (readonly [number, number])[], c: string) => { for (const [x, y] of list) { p.set(x, y, '#ffffff'); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.set(x + a, y + b, c); } };
+  switch (m.e) {
+    case 1: for (let k = 0; k < 7; k++) { p.set(2 + k, 8 - k, '#ffffff'); p.set(3 + k, 8 - k, A[2]); p.set(9 + (k >> 1), 13 - (k >> 1), '#ffffff'); } break;
+    case 2: twinkle([[3, 4], [11, 2], [8, 9], [13, 12], [3, 13]], A[2]); break;
+    case 3: for (let k = 0; k < 26; k++) p.set(Math.floor(p.rnd() * 16), Math.floor(p.rnd() * 16), A[2]); break;
+    case 4: frame('#fff0a8', '#e6b93c', '#a97a1e'); break;
+    case 5: for (const [x, y] of [[4, 4], [11, 11]]) for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (Math.hypot(a, b) < 3.2) p.set(x + a, y + b, Math.hypot(a, b) < 1.6 ? '#ffffff' : '#fff6c0'); break;
+    case 6: frame('#ffffff', '#c8f0ff', '#7fc0e0'); for (const [x, n] of [[3, 4], [6, 6], [9, 3], [12, 5]]) p.rect(x, 2, x, 1 + n, '#e8faff'); break;
+    case 8: for (let x = 0; x < 16; x++) { const n = 4 + ((x * 7) % 5) + (x % 3); for (let k = 0; k < n; k++) p.set(x, 15 - k, k > n - 3 ? '#e0401e' : k > n - 6 ? '#ff9a2e' : '#ffe06a'); } break;
+    case 9: twinkle([[2, 3], [7, 6], [12, 3], [4, 11], [11, 12]], '#ffe06a'); for (let k = 0; k < 9; k++) p.set((k * 5 + 2) % 16, (k * 7 + 1) % 16, '#fff6c0'); break;
+    case 10: frame('#fff0a8', '#e6b93c', '#a97a1e'); p.art(['', '', '', '....g..g..g.....', '....gg.g.gg.....', '....ggggggg.....', '....grgbgrg.....', '....ggggggg.....'], { g: '#ffe06a', r: '#d83428', b: '#2f56c8' }); break;
+    case 11: twinkle([[4, 4], [11, 7], [6, 12]], '#d8a8ff'); break;
+    case 12: frame('#fffbd8', '#ffd34a', '#c0801e'); twinkle([[4, 4], [11, 4], [4, 11], [11, 11]], '#ffe06a'); for (const [x, y] of [[7, 6], [8, 6], [6, 7], [7, 7], [8, 7], [9, 7], [6, 8], [7, 8], [8, 8], [9, 8], [7, 9], [8, 9]]) p.set(x, y, '#e34a33'); break;
+    default:
+  }
   return p.d;
 }
 

@@ -11,7 +11,7 @@ import type { Nation } from './save';
 import type { ZoneId } from './world';
 
 /** 手引きの指が指す所。tree・cave は島の中、ほかは画面の data-kuni の名前 */
-export type HintTarget = 'tree' | 'craft' | 'plan' | 'place' | ZoneId;
+export type HintTarget = 'tree' | 'craft' | 'plan' | 'place' | 'sea' | ZoneId;
 
 export interface Quest {
   id: string;
@@ -139,6 +139,14 @@ export const CHAPTERS: readonly Chapter[] = [
       q('bigs', 'おおものを 6つ たてよう', 'せっけいず → おおもの', 6, 6, n => bigsDone(n), 'plan'),
       q('people24', '24にん すめる しまに しよう', 'まちを ひろげよう', 24, 6, (_, c) => c.people),
       q('asks', 'むらの おねがいを 10かい かなえよう', 'おはなし → むらの おねがい', 10, 6, n => did(n, 'ask')),
+    ],
+  },
+  {
+    id: 'shimajima', name: 'しまじまの くに', tale: 'うみの むこうにも、しまが いくつも あるそうじゃ。はしを かけて、しんかんせんを はしらせて、うみ いちばんの くにに しよう。', gift: { kin: 40, kongou: 8, hikari: 12 },
+    quests: [
+      q('isles', 'しまを 5つ みつけよう', 'うみの ちず → くもを おす', 5, 6, n => did(n, 'isle'), 'sea'),
+      q('links', 'しまと しまを 3かい つなごう', 'うみの ちず → つなぐ', 3, 6, n => did(n, 'link'), 'sea'),
+      q('friend', 'よその くにと なかよしに なろう', 'おねがいを 3つ かなえる', 1, 6, n => did(n, 'friend'), 'sea'),
     ],
   },
 ];

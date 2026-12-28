@@ -59,6 +59,7 @@ describe('おはなし', () => {
       for (const z of ZONES) log[`zone:${z.id}`] = 1;
       log['zone:doukutsu'] = 1;
       for (const b of BLUEPRINTS) log[`bp:${b.id}`] = 1;
+      Object.assign(log, { isle: 5, link: 3, friend: 1 });
       const before = n.idea;
       // 1章ずつ見るため、章の中のおねがいだけを かなった事にする
       const ch = chapterOf(n)!;

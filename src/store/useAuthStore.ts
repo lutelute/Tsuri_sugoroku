@@ -131,7 +131,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   signOut: async () => {
     clearSession();
     // いっしょに遊んでいた人のログインも、この端末から外す
-    releaseSeats().catch(() => {});
+    releaseSeats({ all: true }).catch(() => {});
     await firebaseSignOut(auth);
     set({ user: null, isGuest: false });
   },

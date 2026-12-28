@@ -4,7 +4,7 @@ import type { Items } from './blocks';
 import type { Change } from './blueprints';
 import { D, H, SEA, SIZE, W, at, idx, posOf, treeCells } from './world';
 import type { World } from './world';
-import { computeLight } from './light';
+import { LEAF_KEYS, computeLight } from './light';
 import { RANK_NAMES } from './basics';
 import type { LightMap } from './light';
 
@@ -46,7 +46,7 @@ export interface Census {
 }
 
 const ID = {
-  todai: bid('todai'), happa: bid('happa'), sakura: bid('sakura'), momiji: bid('momiji'),
+  todai: bid('todai'),
   nae: bid('nae'), sakuraNae: bid('sakura_nae'), momijiNae: bid('momiji_nae'), tsuchi: bid('tsuchi'), kusa: bid('kusa'),
 };
 /** 数えるブロックの印（ほとんどのブロックは 0 で、読みとばす） */
@@ -62,7 +62,7 @@ function hasRoof(w: World, x: number, y: number, z: number): boolean {
   for (let k = 1; k <= ROOF_REACH && y + k < H; k++) {
     const b = at(w, x, y + k, z);
     const def = BLOCK_BY_ID[b];
-    if (def && def.solid >= 0.5 && b !== ID.happa && b !== ID.sakura && b !== ID.momiji) return true;
+    if (def && def.solid >= 0.5 && !LEAF_KEYS.has(def.key)) return true;
   }
   return false;
 }

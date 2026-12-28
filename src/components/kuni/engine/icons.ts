@@ -1,8 +1,12 @@
 // くにづくり: 持ち物・せっけいずの小さな絵。島と同じドット絵を、ななめ上から見た立体に組む（canvas で一度だけ描いて使い回す）。
+import { bossOf } from '../../../game/kuni/pit';
 import { AIR, BLOCK_BY_ID, BLOCK_BY_KEY, TOOL_KEYS } from '../../../game/kuni/blocks';
 import type { BlockDef, TileName } from '../../../game/kuni/blocks';
 import type { Blueprint } from '../../../game/kuni/blueprints';
-import { TILE, allTiles, drawFlag } from './textures';
+import { TILE, allTiles, drawFlag, drawMix } from './textures';
+import { D, H, SEA, W, idx } from '../../../game/kuni/world';
+import type { World } from '../../../game/kuni/world';
+import { bandOf } from '../../../game/kuni/mugen';
 
 const SIN = 0.5;
 const COS = 0.866;
@@ -29,7 +33,7 @@ function shaded(name: TileName, k: number): HTMLCanvasElement {
   const key = `${name}|${k}`;
   let c = tiles.get(key);
   if (!c) {
-    c = pixels(allTiles().get(name)!);
+    c = pixels(name.startsWith('mix') ? drawMix(name[3] === ':' ? name.slice(4) : mixes[Number(name.slice(3))] ?? '') : allTiles().get(name)!);
     if (k < 1) {
       const g = c.getContext('2d')!;
       g.globalCompositeOperation = 'source-atop';
@@ -39,6 +43,19 @@ function shaded(name: TileName, k: number): HTMLCanvasElement {
     tiles.set(key, c);
   }
   return c;
+}
+
+/** いまの島の まぜブロックの印（番号の所ごと） */
+let mixes: readonly string[] = [];
+/** 島を開いたとき・まぜブロックがふえたとき */
+export function setMixIcons(slots: readonly string[]): void {
+  if (slots === mixes) return;
+  slots.forEach((code, k) => {
+    if (mixes[k] === code) return;
+    for (const key of [...tiles.keys()]) if (key.startsWith(`mix${k}|`)) tiles.delete(key);
+    cache.delete(`mix${k}`);
+  });
+  mixes = slots;
 }
 
 type Box = readonly [number, number, number, number, number, number];
@@ -120,6 +137,7 @@ Object.assign(MATERIAL_ART, {
   ruri: { rows: JEWEL, map: { a: '#2f56c8', b: '#7f9ef2', c: '#1a3484', w: '#e8eeff', k: '#0e1f52' } },
   hisui: { rows: JEWEL, map: { a: '#38c47a', b: '#a2efc4', c: '#1c7a4a', w: '#f0fff6', k: '#0c3f26' } },
   kongou: { rows: JEWEL, map: { a: '#5fe0e6', b: '#c8f8fa', c: '#2f98a8', w: '#ffffff', k: '#14505c' } },
+  kakera: { map: { a: '#ffe06a', b: '#fffbd8', c: '#e09a2a', k: '#8a5a12', w: '#ffffff' }, rows: ['................', '.......kk.......', '.......kk.......', '......kbak......', '......kbak......', '.kkkkkbbaakkkkk.', '.kbbbbwwaaaaack.', '..kbbwwaaaaack..', '...kbbaaaaack...', '....kbaaaack....', '....kbaaaack....', '...kbaaacaack...', '...kaackkcaack..', '..kackk..kkcck..', '..kkk......kkk..', '................'] },
   tsuno: { map: { a: '#f1d893', b: '#fff7dc', c: '#b8862f', k: '#5c3b20' }, rows: ['................', '...........kk...', '..........kbk...', '.........kbak...', '........kbaak...', '.......kbaack...', '......kbbaack...', '.....kbbaaack...', '....kbbaaacck...', '...kbbaaaacck...', '...kbaaaaacck...', '...kcccccccck...', '....kkkkkkkk....', '................', '................', '................'] },
   kome: { map: { a: '#fbf7ee', b: '#ffffff', c: '#d8cfba', k: '#8a7a64' }, rows: ['................', '................', '......kk........', '.....kbak.kk....', '.....kaakkbak...', '..kk.kackkaak...', '.kbakkkk.kack...', '.kaak.kbkkkk....', '.kackkbak..kk...', '..kk.kaakkkbak..', '..kkkkackbakaak.', '.kbakkkkkaakack.', '.kaak...kackkk..', '.kack....kk.....', '..kk............', '................'] },
   tamago: { map: { a: '#fbf1dc', b: '#ffffff', c: '#e0cda8', k: '#8a7050' }, rows: ['................', '................', '......kkkk......', '.....kbbaak.....', '....kbbaaaak....', '....kbaaaaak....', '...kbbaaaaaak...', '...kbaaaaaaak...', '...kbaaaaaaack..', '...kaaaaaaacck..', '...kaaaaaaacck..', '....kaaaaacck...', '....kcccccck....', '.....kkkkkk.....', '................', '................'] },
@@ -142,6 +160,51 @@ const TOOL_ART: Record<string, string[]> = {
 function toolArt(key: string): { rows: string[]; map: Record<string, string> } {
   const [a, b, c] = HEAD[Number(key.slice(-1))];
   return { rows: TOOL_ART[key.slice(0, -1)], map: { a, b, c, k: '#241a12', h: '#8a5a34', s: '#5c3b20', g: '#d4a843', r: '#a8321f' } };
+}
+
+/** 印から直に描く まぜブロックの絵（ずかん・まぜる前の見本） */
+export function mixIcon(code: string): string {
+  const key = `mix:${code}`;
+  let url = cache.get(key);
+  if (url) return url;
+  const [c, g] = canvas(72, 72);
+  const t = key as TileName;
+  isoBox(g, 0, 0, 0, [0, 0, 0, 16, 16, 16], t, t, 38, 36, 35, [true, true, true]);
+  url = c.toDataURL();
+  cache.set(key, url);
+  return url;
+}
+
+/** きょうかした道具の色（mugen.bandOf の順）: まんなか・明るい・暗い・まわりの光 */
+const BAND: readonly (readonly [string, string, string, string])[] = [
+  ['', '', '', ''],
+  ['#fff0b0', '#ffffff', '#e6b93c', '#ffe06a'], ['#ff8a2e', '#ffe06a', '#c8321a', '#ff6a2e'], ['#a8e4f8', '#ffffff', '#5aa8d8', '#8fdcff'], ['#f6e23a', '#fffbd0', '#d89a1a', '#fff06a'], ['#6cc05a', '#d0f2a0', '#2f7d3a', '#8fe070'],
+  ['#f8a8c0', '#ffe8f0', '#d86a90', '#ffb8d0'], ['#c8c8f0', '#ffffff', '#7a78c0', '#c8c0ff'], ['#ffb03a', '#fff6c0', '#e8501e', '#ffc04a'], ['#ff7a9a', '#ffe06a', '#5a8aea', '#c8a0ff'], ['#5a4ac8', '#c8b8ff', '#241a6a', '#a08aff'],
+];
+/** 道具の絵。段（木・石・鉄・ダイヤ）と きょうか（+N）で色と光が変わる */
+export function toolIcon(kind: string, tier: number, plus: number): string {
+  const band = bandOf(plus);
+  if (!band) return itemIcon(`${kind}${tier}`);
+  const key = `tool:${kind}:${band}`;
+  let url = cache.get(key);
+  if (url) return url;
+  const [a, b, c, glow] = BAND[band];
+  const rows = TOOL_ART[kind];
+  const map: Record<string, string> = { a, b, c, k: '#241a12', h: band === 9 || band === 10 ? '#4a3a7a' : '#8a5a34', s: band === 9 || band === 10 ? '#2a1f52' : '#5c3b20', g: '#ffe06a', r: '#d83428' };
+  const [cv, g] = canvas(72, 72);
+  const dots = (dx: number, dy: number, paint: (ch: string, x: number, y: number) => string | null) => rows.forEach((r, y) => [...r].forEach((ch, x) => { const col = map[ch] ? paint(ch, x, y) : null; if (col) { g.fillStyle = col; g.fillRect(4 + x * 4 + dx, 4 + y * 4 + dy, 4, 4); } }));
+  // 頭のまわりの光
+  g.globalAlpha = 0.5;
+  for (const [dx, dy] of [[-4, 0], [4, 0], [0, -4], [0, 4]]) dots(dx, dy, ch => ('abc'.includes(ch) ? glow : null));
+  g.globalAlpha = 1;
+  // にじいろは、所ごとに色を変える
+  const rainbow = ['#f0584a', '#f49a2e', '#f2df4a', '#58b368', '#5aa8e8', '#a07af0'];
+  dots(0, 0, (ch, x, y) => (band === 9 && 'ac'.includes(ch) ? rainbow[Math.floor((x + y) / 3) % 6] : map[ch]));
+  g.fillStyle = '#ffffff';
+  for (const [x, y] of [[13, 1], [2, 4], [14, 9], [9, 0]].slice(0, 2 + (band % 3))) { g.fillRect(x * 4 + 4, y * 4 + 4, 4, 4); g.globalAlpha = 0.6; for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.fillRect((x + p) * 4 + 4, (y + q) * 4 + 4, 4, 4); g.globalAlpha = 1; }
+  url = cv.toDataURL();
+  cache.set(key, url);
+  return url;
 }
 
 /** 持ち物の絵（data URL） */
@@ -202,4 +265,57 @@ export function tilePicture(name: TileName): string {
   url = c.toDataURL();
   cache.set(key, url);
   return url;
+}
+/** ブロックの その面の絵（面ごとに絵が違うので、ブロックの名前では引かない） */
+export const facePicture = (key: string, side: 'top' | 'side'): string => { const b = BLOCK_BY_KEY.get(key); return b ? tilePicture(b[side]) : ''; };
+/** その かいの ぬし の顔 */
+export const bossFace = (floor: number): string => tilePicture(bossOf(floor) === 'gasha' ? 'face_gasha' : 'face_ooni');
+
+// ===== 海図の 小さな島 =====
+
+let tints: [number, number, number][] | null = null;
+/** ブロックごとの、上から見た色（絵の平均） */
+function tintOf(id: number): [number, number, number] {
+  if (!tints) {
+    tints = BLOCK_BY_ID.map(b => {
+      const d = b && allTiles().get(b.top);
+      if (!d) return [190, 170, 200];
+      const sum = [0, 0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 100) { sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2]; sum[3]++; }
+      const n = Math.max(1, sum[3]);
+      return [sum[0] / n, sum[1] / n, sum[2] / n];
+    });
+  }
+  return tints[id] ?? [190, 170, 200];
+}
+/** 島を真上から見た絵（1マス1ドット）。浅い海は うすい みずいろ、深い海は すける */
+export function landPicture(w: World): string {
+  const [c, g] = canvas(W, D);
+  const im = g.createImageData(W, D);
+  const tops = new Int16Array(W * D);
+  const ids = new Uint8Array(W * D);
+  for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) {
+    let y = H - 1;
+    for (; y > SEA - 5; y--) { const d = BLOCK_BY_ID[w[idx(x, y, z)]]; if (d && d.shape !== 'cross' && d.shape !== 'liquid') break; }
+    tops[z * W + x] = y;
+    ids[z * W + x] = w[idx(x, y, z)];
+  }
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    const k = z * W + x;
+    const y = tops[k];
+    const o = k * 4;
+    if (y < SEA - 1) {
+      const deep = SEA - 1 - y;
+      if (deep > 3) continue;
+      im.data.set([120, 208, 206, 235 - deep * 62], o);
+      continue;
+    }
+    const [r, q, b] = tintOf(ids[k]);
+    // 左上から光: 西と北の となりより高いほど明るい
+    const lift = (y - (x ? tops[k - 1] : y)) + (y - (z ? tops[k - W] : y));
+    const s = Math.max(0.55, Math.min(1.3, 0.96 + lift * 0.07 + (y - SEA) * 0.004));
+    im.data.set([r * s, q * s, b * s, 255], o);
+  }
+  g.putImageData(im, 0, 0);
+  return c.toDataURL();
 }

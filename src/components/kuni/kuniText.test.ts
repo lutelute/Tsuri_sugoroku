@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CRAFT_TABS, KUNI_TEXT, kuniText } from './kuniText';
+import { CRAFT_TABS, KUNI_TEXT, MUGEN_TABS, kuniText } from './kuniText';
 import { foundBetween } from './useKuniGather';
 import { BLOCKS, FOODS, MATERIALS, RECIPES } from '../../game/kuni/blocks';
 import { BLUEPRINTS } from '../../game/kuni/blueprints';
@@ -20,7 +20,8 @@ describe('くにづくりの文', () => {
   it('漢字を使わない（ふりがなの設定によらず、子どもが読める）', () => {
     const c = takeCensus(createWorld(1));
     const texts = [
-      ...Object.values(KUNI_TEXT), ...CRAFT_TABS.map(t => t.name), kuniText.rankUp('まち'), kuniText.noRoof(2), kuniText.dark(2), kuniText.chapter(3), kuniText.fromChapter(3), kuniText.steps(9),
+      ...Object.values(KUNI_TEXT).flat(), ...CRAFT_TABS.map(t => t.name), ...MUGEN_TABS.map(t => t.name), kuniText.floor(12), kuniText.homeLv(3), kuniText.untilPerk(4), kuniText.left(2), kuniText.rankUp('まち'), kuniText.noRoof(2), kuniText.dark(2), kuniText.chapter(3), kuniText.fromChapter(3), kuniText.steps(9),
+      kuniText.isles(3), kuniText.seaNext(2, 'しまぐに'), kuniText.townLv(2), kuniText.built('おみせ'), kuniText.toward('ゆきの しま', 'ふね'), kuniText.folkSay('ようこそ', 'ニャ'), kuniText.ask('さかな', 3), kuniText.savedAt(0), kuniText.savedAt(600000), kuniText.savedAt(9e6),
       kuniText.works(1), kuniText.works(3), kuniText.needTool('tsuru', 1), kuniText.needTool('ono', 4),
       ...BLOCKS.map(b => b.name), ...MATERIALS.map(m => m.name), ...BLUEPRINTS.flatMap(b => [b.name, b.desc]),
       ...RANKS.flatMap(r => [r.name, ...r.goals.map(g => g.text)]), ...Object.values(REGION_GIFT).map(g => g.label),
@@ -88,16 +89,24 @@ describe('すごろくで拾う', () => {
 
   it('人が止まったら拾う。CPU の分と、番が変わっただけのときは拾わない', () => {
     expect(NODE_MAP.has('tokyo')).toBe(true);
-    const got = foundBetween(at('node_action', [player({})]), at('event', [player({})]), 0);
+    const got = foundBetween(at('node_action', [player({})]), at('event', [player({})]), () => 0);
     expect(got).toHaveLength(1);
     expect(got[0].tick).toBe(true);
-    expect(foundBetween(at('node_action', [player({ isCpu: true })]), at('event', [player({ isCpu: true })]), 0)).toEqual([]);
-    expect(foundBetween(at('idle', [player({})]), at('roulette', [player({})]), 0)).toEqual([]);
+    expect(foundBetween(at('node_action', [player({ isCpu: true })]), at('event', [player({ isCpu: true })]), () => 0)).toEqual([]);
+    expect(foundBetween(at('idle', [player({})]), at('roulette', [player({})]), () => 0)).toEqual([]);
+  });
+
+  it('アカウントにつないだ席の人の分は、その人の くにへ とどく', () => {
+    const p = player({ uid: 'u2', name: 'あお' });
+    const asked: unknown[] = [];
+    const got = foundBetween(at('node_action', [p]), at('event', [{ ...p, caughtFish: [fish('nazo')] }]), to => { asked.push(to?.uid); return 0; });
+    expect(got.map(g => g.to)).toEqual([{ uid: 'u2', name: 'あお' }, { uid: 'u2', name: 'あお' }]);
+    expect(asked).toEqual(['u2']);
   });
 
   it('釣れた数だけ魚がとどく', () => {
     const a = player({});
-    const got = foundBetween(at('fishing', [a]), at('fishing', [{ ...a, caughtFish: [fish('nazo'), fish('nazo')] }]), 0);
+    const got = foundBetween(at('fishing', [a]), at('fishing', [{ ...a, caughtFish: [fish('nazo'), fish('nazo')] }]), () => 0);
     expect(got).toEqual([{ items: { sakana: 2 }, label: '', helped: 0, tick: false }]);
   });
 });

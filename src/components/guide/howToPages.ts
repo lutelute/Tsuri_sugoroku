@@ -25,7 +25,7 @@ export type DiagramId =
   | 'dice-move' | 'fork' | 'fishing-flow' | 'rigs' | 'spot' | 'gear' | 'squares' | 'goal-score'
   | 'destination' | 'build-grow' | 'demand' | 'monopoly' | 'cards' | 'specialty' | 'binbo' | 'seasons' | 'yearend'
   | 'recovery' | 'mayor' | 'quest' | 'traits' | 'fish-market' | 'rail' | 'advice' | 'path-advice' | 'cpu' | 'pause-join'
-  | 'kuni-gather' | 'kuni-dig' | 'kuni-craft' | 'kuni-plan' | 'kuni-home' | 'kuni-cave' | 'kuni-yokai' | 'kuni-story';
+  | 'kuni-gather' | 'kuni-dig' | 'kuni-craft' | 'kuni-plan' | 'kuni-home' | 'kuni-cave' | 'kuni-yokai' | 'kuni-story' | 'kuni-forge' | 'kuni-raise' | 'kuni-pit' | 'kuni-mix' | 'kuni-who' | 'kuni-sea' | 'kuni-grow' | 'kuni-link' | 'kuni-save';
 
 export interface HowToPage {
   id: string;
@@ -223,6 +223,42 @@ export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
     {
       id: 'k-story', title: 'おはなしと はつめい', diagram: 'kuni-story',
       lines: ['おねがいを かなえると「ひらめき」が もらえる。ひらめきで あたらしい ものを はつめい！', 'おてつだいの ポイントも、ひらめきに かえられるよ。'],
+    },
+    {
+      id: 'k-forge', title: 'どうぐを どこまでも つよく', diagram: 'kuni-forge',
+      lines: ['「つよく」で、ほしの かけらを つかうと +1、+2、+3… おわりは ないよ。', '+5で 3かける3、+10で いろが かわる。けんも どんどん つよくなる。'],
+    },
+    {
+      id: 'k-raise', title: 'じぶんの いえ', diagram: 'kuni-raise',
+      lines: ['いえを たてると、かけらで どこまでも おおきく なる。ハートも ふえるよ。', 'いない あいだも、いえに かけらが たまる。つぎに くるのが たのしみ！'],
+    },
+    {
+      id: 'k-pit', title: 'むげんの あな', diagram: 'kuni-pit',
+      lines: ['めあてを はたすと、ふういんが とける。あなに とびこんで、もっと したへ！', '5かいごとに ぬしが いる。めを まわしても、ひろった ものは なくならないよ。'],
+    },
+    {
+      id: 'k-mix', title: 'まぜまぜ', diagram: 'kuni-mix',
+      lines: ['ふたつ まぜると、あたらしい ブロックが 4つ。できた ものも また まぜられる。', 'はじめて みつけると、かけらも もらえるよ。'],
+    },
+    {
+      id: 'k-sea', title: 'うみの ちず', diagram: 'kuni-sea',
+      lines: ['「ちず」で くもを おすと、あたらしい しまが みつかる。しまの しゅるいは 12。', 'どうぶつの くにでは、おねがいを 3つ かなえると なかよしに なれるよ。'],
+    },
+    {
+      id: 'k-grow', title: 'しまを ひろげる', diagram: 'kuni-grow',
+      lines: ['かけらで しまが ひろがる。まちを そだてると、しまの めいぶつが まいあさ とどく。', 'しまが ふえるほど、くにの よびなも りっぱに なるよ。'],
+    },
+    {
+      id: 'k-link', title: 'しまと しまを つなぐ', diagram: 'kuni-link',
+      lines: ['となりの しまへ はしを かけて、あるいて わたろう。', 'もういちど つなぐと しんかんせん。おすと のれるよ。'],
+    },
+    {
+      id: 'k-who', title: 'ひとりに ひとつの くに', diagram: 'kuni-who',
+      lines: ['アカウントを つなぐと、ひとりずつ じぶんの しま・いえ・どうぐを もてる。', '「だれの くに？」で かわろう。すごろくで ひろった ものも、その ひとに とどくよ。'],
+    },
+    {
+      id: 'k-save', title: 'どの きかいでも つづきから', diagram: 'kuni-save',
+      lines: ['アカウントに つなぐと、しまは ぜんぶ じどうで ほぞん。ほかの きかいでも つづきが できる。', 'くにの ふだの くもの しるしで、ほぞんの ようすが わかるよ。'],
     },
   ],
 };

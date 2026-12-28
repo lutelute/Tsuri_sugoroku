@@ -574,7 +574,7 @@ export function planBuild(w: World, have: Items, bp: Blueprint, ax: number, ay: 
 export interface Spot { x: number; y: number; z: number; rot: number }
 
 /** 地面になっている自然のブロック（木と草花は、どけて建てられる） */
-const GROUND = new Set(['kusa', 'tsuchi', 'suna', 'ishi', 'yuki', 'ko_nendo', 'ko_sekitan', 'ko_tetsu', 'ko_dou', 'ko_ruri', 'ko_kin', 'iwa', 'kuroishi', 'mikage', 'kokeishi', 'koori'].map(k => BLOCK_BY_KEY.get(k)?.id).filter(n => n !== undefined));
+const GROUND = new Set(['kusa', 'tsuchi', 'suna', 'ishi', 'yuki', 'ko_nendo', 'ko_sekitan', 'ko_tetsu', 'ko_dou', 'ko_ruri', 'ko_kin', 'iwa', 'kuroishi', 'mikage', 'kokeishi', 'koori', 'kumo', 'sagan', 'kurimu', 'kukki', 'magma'].map(k => BLOCK_BY_KEY.get(k)?.id).filter(n => n !== undefined));
 const MIZU = bid('mizu');
 
 /** その柱の地面の高さ（いちばん上の自然のブロック）と、木があるか・人が建てた物があるか */
