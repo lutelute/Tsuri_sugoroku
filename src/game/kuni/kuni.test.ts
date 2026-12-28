@@ -3,11 +3,12 @@ import { AIR, BLOCKS, BLOCK_BY_ID, FOODS, MATERIALS, RECIPES, TIERS, TOOL_KINDS,
 import { D, GEN, H, PLAZA, SEA, SIZE, W, ZONES, at, createWorld, decodeWorld, encodeWorld, idx, posOf, raycast, topOf } from './world';
 import { computeLight, relight } from './light';
 import { ISLE_KINDS, createIsle } from './isles';
-import { BIG_SAVE, BLUEPRINTS, BP_BY_ID, blueprintCost, findSpot, placeCells, planBuild } from './blueprints';
+import { BIG_SAVE, BLUEPRINTS, BP_BY_ID, WORK, blueprintCost, workOf, findSpot, placeCells, planBuild } from './blueprints';
 import type { Change } from './blueprints';
 import { RANKS, TOP_RANK, goalsMet, growWorld, nextRank, takeCensus } from './nation';
 import { BAR, STARTER, createNation, packNation, pickSave, unpackNation } from './save';
 import { gatherAt, gatherFish, REGION_GIFT } from './gather';
+import { CHAPTERS } from './story';
 import { ANIMALS, YOKAI } from './creatures';
 import { BOARD_NODES } from '../../data/boardNodes';
 import { mulberry32 } from '../../utils/random';
@@ -16,6 +17,9 @@ const apply = (w: Uint8Array, cs: Change[]) => { expect(cs.filter(c => w[c.i] !=
 /** 島どうしの見くらべ。toEqual は 70万マスの表を1つずつ見て、ちがうと差を書き出すので遅い */
 const same = (a: Uint8Array | null | undefined, b: Uint8Array) => !!a && a.length === b.length && Buffer.compare(a, b) === 0;
 const LOTS = Object.fromEntries([...BLOCKS, ...MATERIALS].map(b => [b.key, 9999]));
+/** もとの素材だけ（かわらや しっくいは、これから作る） */
+const LOTS_RAW = { maruta: 99, suna: 99, nendo: 99, nuno: 99, take: 99, sekitan: 99, ishi: 99, happa: 99, daiku: 99 };
+const KOYA = BLUEPRINTS.find(b => b.id === 'koya')!;
 /** 1つの島を作るのは重いので、種ごとに1回だけ作って写して使う */
 const made = new Map<number, Uint8Array>();
 const island = (seed: number) => { if (!made.has(seed)) made.set(seed, createWorld(seed)); return made.get(seed)!.slice(); };
@@ -41,7 +45,7 @@ describe('ブロックと素材', () => {
   it('保存に入る番号は変えない（変えると前の島が化ける）', () => {
     // まぜブロックは、160 から番号の所の順に並ぶ
     expect(BLOCKS.filter(b => b.cat === 'maze').every(b => b.key === `mix${b.id - 160}`)).toBe(true);
-    expect(BLOCKS.filter(b => b.cat !== 'maze').map(b => `${b.id}:${b.key}`).join(' ')).toMatchInlineSnapshot(`"1:kusa 2:tsuchi 3:suna 4:ishi 5:maruta 6:happa 23:yuki 24:hana 20:take 19:sakura 34:nae 35:sakura_nae 27:ko_sekitan 28:ko_tetsu 29:ko_kin 36:ko_nendo 44:iwa 47:mizu 48:yogan 49:kuroishi 50:ko_dou 51:ko_ruri 52:ko_hisui 53:ko_kongou 54:ko_hi 55:kokeishi 56:mikage 57:suishou 58:suishou_b 59:kinoko 60:hikari_kinoko 61:kinoko_kasa 62:kinoko_jiku 123:oni_ishi 63:momiji 71:momiji_nae 64:koori 65:himawari 66:ajisai 67:susuki 68:kusamura 69:kabocha 70:suika 7:ita 33:ita_han 8:ishigaki 30:ishidatami 9:kawara 10:kawara_han 11:shirakabe 12:shoji 13:glass 14:renga 21:shuiro 37:tetsu_b 22:kin_b 25:saku 46:saku_aka 74:takeita 75:ishi_renga 76:kuro_renga 77:namako 78:hinoki 79:kuroita 80:mikage_m 81:dou_b 82:dou_yane 83:akagawara 84:aogawara 72:akagawara_han 73:aogawara_han 86:dou_han 85:kayabuki 87:hashira 88:hashigo 89:tobira 90:tobira_ake 91:mado 92:glass_aka 93:glass_ao 94:glass_ki 95:glass_midori 17:futon 16:chochin 18:tanbo 26:ikesu 32:noren 31:hata 15:tatami 38:todai 96:sagyoudai 97:kamado 98:taimatsu 99:takara 101:andon 113:toro 102:hikari_b 107:furo 103:tana 100:hako 104:taru 105:tawara 106:taiko 108:byobu 109:koinobori 111:kadomatsu 112:mochi 115:hanabi 114:trophy 124:ruri_b 125:hisui_b 126:kongou_b 39:iro_aka 40:iro_ao 41:iro_ki 42:iro_midori 43:iro_momo 45:iro_kuro 117:iro_shiro 118:iro_mizu 119:iro_daidai 120:iro_murasaki 121:iro_cha 122:iro_hai 129:kumo 130:saboten 131:yashi 132:yashi_mi 133:sango 134:kurimu 135:choko 136:kukki 137:ame 138:konpeito 139:purin 140:senro 141:yuki_happa 142:sagan 143:magma 127:hoshi_ishi 128:fuin"`);
+    expect(BLOCKS.filter(b => b.cat !== 'maze').map(b => `${b.id}:${b.key}`).join(' ')).toMatchInlineSnapshot(`"1:kusa 2:tsuchi 3:suna 4:ishi 5:maruta 6:happa 23:yuki 24:hana 20:take 19:sakura 34:nae 35:sakura_nae 27:ko_sekitan 28:ko_tetsu 29:ko_kin 36:ko_nendo 44:iwa 47:mizu 48:yogan 49:kuroishi 50:ko_dou 51:ko_ruri 52:ko_hisui 53:ko_kongou 54:ko_hi 55:kokeishi 56:mikage 57:suishou 58:suishou_b 59:kinoko 60:hikari_kinoko 61:kinoko_kasa 62:kinoko_jiku 123:oni_ishi 63:momiji 71:momiji_nae 64:koori 65:himawari 66:ajisai 67:susuki 68:kusamura 69:kabocha 70:suika 7:ita 33:ita_han 8:ishigaki 30:ishidatami 9:kawara 10:kawara_han 11:shirakabe 12:shoji 13:glass 14:renga 21:shuiro 37:tetsu_b 22:kin_b 25:saku 46:saku_aka 74:takeita 75:ishi_renga 76:kuro_renga 77:namako 78:hinoki 79:kuroita 80:mikage_m 81:dou_b 82:dou_yane 83:akagawara 84:aogawara 72:akagawara_han 73:aogawara_han 86:dou_han 85:kayabuki 87:hashira 88:hashigo 89:tobira 90:tobira_ake 91:mado 92:glass_aka 93:glass_ao 94:glass_ki 95:glass_midori 17:futon 16:chochin 18:tanbo 26:ikesu 32:noren 31:hata 15:tatami 38:todai 96:sagyoudai 97:kamado 144:nebukuro 98:taimatsu 99:takara 101:andon 113:toro 102:hikari_b 107:furo 103:tana 100:hako 104:taru 105:tawara 106:taiko 108:byobu 109:koinobori 111:kadomatsu 112:mochi 115:hanabi 114:trophy 124:ruri_b 125:hisui_b 126:kongou_b 39:iro_aka 40:iro_ao 41:iro_ki 42:iro_midori 43:iro_momo 45:iro_kuro 117:iro_shiro 118:iro_mizu 119:iro_daidai 120:iro_murasaki 121:iro_cha 122:iro_hai 129:kumo 130:saboten 131:yashi 132:yashi_mi 133:sango 134:kurimu 135:choko 136:kukki 137:ame 138:konpeito 139:purin 140:senro 141:yuki_happa 142:sagan 143:magma 127:hoshi_ishi 128:fuin"`);
   });
 
   it('レシピの材料はすべて実在し、もとの素材までたどれる', () => {
@@ -101,7 +105,7 @@ describe('ブロックと素材', () => {
     expect(RECIPES.filter(r => !got.has(r.out)).map(r => r.out)).toEqual([]);
     // おおものの いくつかは、海の むこうの島の物でつくる
     const isles = new Set(ISLE_KINDS.flatMap(k => [...new Set(createIsle(k, 1))]).map(b => BLOCK_BY_ID[b]?.key));
-    for (const bp of BLUEPRINTS) expect(Object.keys(blueprintCost(bp)).filter(k => !got.has(k) && !(bp.big && isles.has(k))), bp.id).toEqual([]);
+    for (const bp of BLUEPRINTS) expect(Object.keys(blueprintCost(bp)).filter(k => k !== 'daiku' && !got.has(k) && !(bp.big && isles.has(k))), bp.id).toEqual([]);
   });
 });
 
@@ -217,7 +221,7 @@ describe('せっけいず', () => {
       expect(planBuild(w, LOTS, bp, s!.x, s!.y, s!.z, s!.rot).ok, bp.id).toBe(true);
       if (bp.big) {
         const all = placeCells(bp, 0, 0, 0, 0).filter(c => c.b !== AIR).length;
-        expect(Object.values(blueprintCost(bp)).reduce((a, b) => a + b, 0), bp.id).toBeLessThan(all / BIG_SAVE + 14);
+        expect(Object.values(blueprintCost(bp)).reduce((a, b) => a + b, 0), bp.id).toBeLessThan(all / BIG_SAVE + 14 + WORK.max);
       }
     }
   });
@@ -225,14 +229,19 @@ describe('せっけいず', () => {
   it('材料が足りなければ、いちばん元の素材で足りない数を言う', () => {
     const w = island(5);
     const p = plaza(w);
-    const r = planBuild(w, {}, BLUEPRINTS[0], p.x, p.y, p.z, 0);
+    const r = planBuild(w, {}, KOYA, p.x, p.y, p.z, 0);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(Object.keys(r.missing!)).toEqual(expect.arrayContaining(['maruta', 'nendo']));
+    if (!r.ok) expect(r.missing!).toMatchObject({ maruta: 16, nendo: 25, daiku: workOf(KOYA) });
+    // かまどが無ければ、かわらを「作れない物」として言う
+    const cold = planBuild(w, LOTS_RAW, KOYA, p.x, p.y, p.z, 0, false, q => q.at !== 'kama');
+    if (cold.ok) throw new Error();
+    expect(Object.keys(cold.missing!)).toEqual(['kawara']);
+    expect(planBuild(w, LOTS_RAW, KOYA, p.x, p.y, p.z, 0).ok).toBe(true);
   });
 
   it('使った分だけ減り、置いたとおりに建つ', () => {
     const w = island(5);
-    const bp = BLUEPRINTS[0];
+    const bp = KOYA;
     const s = findSpot(w, bp, 0, PLAZA)!;
     const r = planBuild(w, LOTS, bp, s.x, s.y, s.z, 0);
     if (!r.ok) throw new Error();
@@ -339,14 +348,14 @@ describe('くにの段', () => {
 });
 
 describe('はじまりと保存', () => {
-  it('はじめの持ち物に丸太を足せば、いえ と たんぼ が建って むら になれる', () => {
+  it('はじめの持ち物だけでは、いえは建たない。おくりものと 島の物と だいくさんが そろうと、いえ と たんぼ が建って むら になれる', () => {
     const w = island(9);
-    const [koya, tanbo] = BLUEPRINTS;
-    expect(Object.keys(planCraft(STARTER, blueprintCost(koya)).missing)).toEqual(['maruta']);
-    // 1章で、丸太10こを集めて、さぎょうだいと つるはしを作った残り
-    let items = addItems(STARTER, { maruta: 10 });
-    items = craft(items, 'sagyoudai', 1)!;
-    items = craft(items, 'tsuru1', 1)!;
+    const [tent, koya, tanbo] = ['tent', 'koya', 'tanbo'].map(id => BLUEPRINTS.find(b => b.id === id)!);
+    // テントに足りないのは、木を切れば手に入る物だけ
+    expect(Object.keys(planCraft(STARTER, blueprintCost(tent)).missing).sort()).toEqual(['happa', 'maruta']);
+    expect(planCraft(addItems(STARTER, { maruta: 99, happa: 99 }), blueprintCost(koya)).missing).toMatchObject({ nendo: 25, daiku: 6 });
+    // 2章までの おくりものと、木4本・つち・石を足した物
+    let items = addItems(addItems(addItems(STARTER, CHAPTERS[0].gift), CHAPTERS[1].gift), { maruta: 16, happa: 24, tsuchi: 12, ishi: 2, suna: 2, daiku: 7 });
     for (const bp of [koya, tanbo]) {
       const s = findSpot(w, bp, 0, PLAZA)!;
       const r = planBuild(w, items, bp, s.x, s.y, s.z, 0);
@@ -355,6 +364,7 @@ describe('はじまりと保存', () => {
       items = r.items;
     }
     expect(nextRank(0, takeCensus(w))).toBe(1);
+    expect(items.daiku ?? 0).toBe(0);
   });
 
   it('保存して読み戻せる。知らない物・おかしな値は捨てる', () => {

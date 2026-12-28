@@ -5,6 +5,7 @@ import { addItems, isItemKey } from '../game/kuni/blocks';
 import type { Items } from '../game/kuni/blocks';
 import { getUid } from '../utils/storage';
 import { addKuniPocket } from '../lib/firestore';
+import { CREW, IDEA_KEY, PLAN_KEY, isNews } from '../game/kuni/crew';
 
 /** タイトルとゲーム画面に出す、いまのくにの札 */
 export interface KuniCard {
@@ -14,6 +15,8 @@ export interface KuniCard {
   people: number;
   /** 島の写真（data URL）。撮れなかったら空 */
   photo: string;
+  /** まちづくりで おぼえた せっけいず（crew.TOWN_PLANS の名前） */
+  plans?: string[];
 }
 
 /** すごろくの間に拾った物（島を開いたときにまとめて入れる） */
@@ -30,6 +33,9 @@ export interface GatherNote {
   helped: number;
   /** だれの くにへ とどくか（この端末の人なら空） */
   to: string;
+  /** もらった ひらめき・はじめて おぼえた せっけいずが あるか */
+  idea: number;
+  learnt: boolean;
 }
 
 /** この端末で くにを開いたことのある人（パスワードを確かめた人だけ） */
@@ -72,7 +78,7 @@ function readPeople(): KuniPerson[] {
 function readPocket(uid: string | null): Pocket {
   const p = readJson<Partial<Pocket>>(kuniKey('pocket', uid));
   const items: Items = {};
-  for (const [k, n] of Object.entries(p?.items ?? {})) if (isItemKey(k) && typeof n === 'number' && n > 0) items[k] = n;
+  for (const [k, n] of Object.entries(p?.items ?? {})) if ((isItemKey(k) || isNews(k)) && typeof n === 'number' && n > 0) items[k] = n;
   return { items, ticks: typeof p?.ticks === 'number' ? p.ticks : 0 };
 }
 function putPocket(uid: string | null, items: Items, ticks: number): void {
@@ -134,12 +140,16 @@ export const useKuniPocket = create<KuniPocketState>((set, get) => ({
   },
   receive: (items, label, helped, tick, to) => {
     const other = to && to.uid !== getUid() ? to : null;
+    const owner = other?.uid ?? getUid();
+    const known = [...(readKuniCard(owner)?.plans ?? []).map(k => PLAN_KEY + k), ...Object.keys(readPocket(owner).items)];
+    const learnt = Object.keys(items).some(k => k.startsWith(PLAN_KEY) && !known.includes(k));
     if (other) {
       // ほかの人のアカウントの袋へ。ログインが切れていたら、この端末のその人の袋へ
       addKuniPocket(other.uid, items, tick ? 1 : 0).catch(() => putPocket(other.uid, items, tick ? 1 : 0));
     } else putPocket(getUid(), items, tick ? 1 : 0);
     noteSeq++;
-    set({ note: { seq: noteSeq, items, label, helped, to: other?.name ?? '' } });
+    const seen = Object.fromEntries(Object.entries(items).filter(([k]) => !isNews(k)));
+    set({ note: { seq: noteSeq, items: tick ? { daiku: CREW.stop, ...seen } : seen, label, helped, to: other?.name ?? '', idea: items[IDEA_KEY] ?? 0, learnt } });
   },
   clearNote: seq => { if (get().note?.seq === seq) set({ note: null }); },
   takePocket: () => {
@@ -164,5 +174,6 @@ export function readKuniCard(uid: string | null = kuniUid()): KuniCard | null {
     rank: typeof c.rank === 'number' ? c.rank : 0,
     people: typeof c.people === 'number' ? c.people : 0,
     photo: typeof c.photo === 'string' && c.photo.startsWith('data:image/') ? c.photo : '',
+    plans: Array.isArray(c.plans) ? c.plans.filter(k => typeof k === 'string') : [],
   };
 }

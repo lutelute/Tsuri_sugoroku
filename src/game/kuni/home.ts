@@ -33,6 +33,14 @@ const lookNo = (lv: number): number => Math.floor((Math.max(1, lv) - 1) / 5) % L
 const lapOf = (lv: number): number => Math.floor((Math.max(1, lv) - 1) / (5 * LOOKS.length));
 export const homeName = (lv: number): string => `${LOOKS[lookNo(lv)].name}の いえ`.replace('のの', 'の');
 
+/** 屋根や壁が新しくなる だんで要る、その見た目の素材 */
+const PRIZE: readonly Items[] = [{ happa: 16 }, { nendo: 12 }, { dou: 4 }, { ruri: 6 }, { hisui: 2 }, { kin: 3 }, { kongou: 2 }, { suishou: 6 }];
+/** lv から lv+1 にするのに要る素材と だいくさん（かけらは mugen.homeCost）。5だんごとに見た目が変わるときだけ、とくべつな素材と だいくさんが要る */
+export function homeNeeds(lv: number): Items {
+  if (lv < 1) return { maruta: 12, happa: 16, ishi: 8, daiku: 6 };
+  return lv % 5 === 0 ? { maruta: 10, ishi: 10, ...PRIZE[lookNo(lv + 1)], daiku: 4 } : { maruta: 6, ishi: 8 };
+}
+
 /** かいごとの部屋の置き物 */
 const ROOMS: readonly (readonly [string, string])[] = [['tana', 'hako'], ['tana', 'tana'], ['furo', 'taru'], ['byobu', 'andon'], ['taiko', 'mochi'], ['ikesu', 'ikesu'], ['trophy', 'byobu'], ['hikari_b', 'tana']];
 

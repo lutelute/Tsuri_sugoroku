@@ -30,6 +30,20 @@ export const FLAG_SAMPLES: readonly string[] = [
 /** 段の名前（nation.RANKS と同じ並び） */
 export const RANK_NAMES = ['むじんとう', 'むら', 'まち', 'みやこ', 'くに'] as const;
 
+/** 旗の絵を、横に続く同じ色の帯にまとめる（SVG で描く用） */
+export function flagRuns(flag: string): { x: number; y: number; n: number; c: string }[] {
+  const f = cleanFlag(flag);
+  const runs: { x: number; y: number; n: number; c: string }[] = [];
+  for (let y = 0; y < FLAG_H; y++) for (let x = 0; x < FLAG_W;) {
+    const c = f[y * FLAG_W + x];
+    let n = 1;
+    while (x + n < FLAG_W && f[y * FLAG_W + x + n] === c) n++;
+    runs.push({ x, y, n, c: FLAG_COLORS[Number(c)] });
+    x += n;
+  }
+  return runs;
+}
+
 export function cleanFlag(flag: unknown): string {
   return typeof flag === 'string' && new RegExp(`^[0-${FLAG_COLORS.length - 1}]{${FLAG_W * FLAG_H}}$`).test(flag) ? flag : DEFAULT_FLAG;
 }

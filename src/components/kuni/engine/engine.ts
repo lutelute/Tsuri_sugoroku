@@ -105,7 +105,7 @@ const WARM: V3 = [1.16, 0.82, 0.48];
 /** あなの 空気（色の番号と、のぼる速さ） */
 const PIT_MOTES: Record<string, readonly [number, number]> = { iwa: [31, 0.1], kinoko: [22, 0.5], suishou: [31, 0.2], koori: [31, -0.5], momiji: [14, -0.5], shiro: [16, 0.3], oni: [16, 1.6], hoshi: [16, 0.15] };
 /** 島をはなれている間に とっておく物 */
-interface Isle { world: World; light: LightMap; me: V3; look: { yaw: number; pitch: number }; mobs: Mob[]; walkers: Actors['walkers']; zone: ZoneId | null; census: [Census, number] | null }
+interface Isle { world: World; light: LightMap; me: V3; look: { yaw: number; pitch: number }; mobs: Mob[]; walkers: Actors['walkers']; zone: ZoneId | null; census: [Census, number, number] | null }
 /** 道しるべの行き先 */
 export interface PitGuide { p: V3; steps: number; what: 'foe' | 'stone' | 'exit' }
 const GLOWS: Record<ZoneId, V3> = { doukutsu: WARM, mizuumi: [0.72, 0.98, 1.06], kinoko: [0.52, 1.08, 1.0], suishou: [1.02, 0.72, 1.32], oni: [1.32, 0.58, 0.3] };
@@ -590,10 +590,11 @@ export class KuniEngine {
     return to ? { p: to, steps: near, what } : straight;
   }
 
-  syncPeople(c: Census, rank: number): void {
-    if (this.isle) { this.isle.census = [c, rank]; return; }
+  /** fish は、島のまわりを泳ぐ魚のもと（ずかんの しゅるい） */
+  syncPeople(c: Census, rank: number, fish = 0): void {
+    if (this.isle) { this.isle.census = [c, rank, fish]; return; }
     this.people = c.people;
-    this.actors.sync(this.world, c, rank);
+    this.actors.sync(this.world, c, rank, fish);
   }
 
   /** 島の変わった所を映す。build は、だいくさんが下から順に積んでいく */

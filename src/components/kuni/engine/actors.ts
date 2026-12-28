@@ -106,7 +106,29 @@ function outside(w: World, home: readonly [number, number, number], skip: number
 interface Bit { drag?: boolean; x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; u: number; v: number; layer: number; size: number; sky: number; lamp: number }
 
 const KOI = bid('koinobori');
+const MIZU = bid('mizu');
 const KIMONO = [3, 2, 4, 6, 5, 11, 14, 12];
+
+/** 魚の色（せ・はら） */
+const SCALES = [[23, 13], [11, 21], [26, 31], [4, 13], [12, 21], [16, 31], [6, 10], [22, 31]] as const;
+/** ずかんの数から、泳ぐ魚の数（8しゅるいで1ぴき、16ぴきまで） */
+export const shoalOf = (fish: number): number => Math.min(16, Math.ceil(fish / 8));
+/** 岸の近くの、まわりが水だけの所（魚が輪をかいて泳ぐ中心）。島のまわりに ちらばるように選ぶ */
+export function shallows(w: World): { x: number; z: number; r: number }[] {
+  const wet = (x: number, z: number): boolean => x >= 1 && z >= 1 && x < W - 1 && z < D - 1 && at(w, x, SEA - 1, z) === MIZU && at(w, x, SEA, z) === AIR && at(w, x, SEA + 1, z) === AIR;
+  const out: { x: number; z: number; r: number }[] = [];
+  for (let k = 0; k < 16; k++) {
+    // 広場から外へ進み、はじめて まわりが水だけになった所
+    const a = k * 2.39996;
+    for (let r = 12; r < 46; r++) {
+      const [x, z] = [Math.round(W / 2 + Math.cos(a) * r), Math.round(D / 2 + Math.sin(a) * r)];
+      let open = true;
+      for (let dx = -3; dx <= 3 && open; dx++) for (let dz = -3; dz <= 3 && open; dz++) open = wet(x + dx, z + dz);
+      if (open) { out.push({ x: x + 0.5, z: z + 0.5, r: 1.3 + (k % 3) * 0.45 }); break; }
+    }
+  }
+  return out;
+}
 
 export class Actors {
   walkers: Walker[] = [];
@@ -116,17 +138,22 @@ export class Actors {
   private kois: [number, number, number][] = [];
   private boat = 0;
   private hasBoat = false;
+  /** 島のまわりを泳ぐ魚（ずかんの しゅるいの数だけ、にぎやかになる） */
+  private pond: { x: number; z: number; r: number }[] = [];
+  private shoal = 0;
   /** よその国の人（どうぶつ）の、体の色と顔 */
   folk: { fur: number; face: TileName } | null = null;
 
   /** 島が変わったとき: 旗の場所を入れかえ、住人の数を合わせる */
-  sync(w: World, c: Census, rank: number): void {
+  sync(w: World, c: Census, rank: number, fish = 0): void {
     this.flags = c.flagAt;
     this.towers = c.towerAt;
     this.kois = [];
     for (let i = 0; i < w.length; i++) if (w[i] === KOI) this.kois.push(posOf(i));
     const homes = c.homeAt;
     this.hasBoat = rank >= 2;
+    this.shoal = fish;
+    this.pond = fish > 0 ? shallows(w) : [];
     const want = Math.min(MAX_WALKERS, c.people);
     const cats = homes.length ? Math.min(4, Math.floor(want / 4)) : 0;
     this.fit(w, 'person', want, homes);
@@ -285,6 +312,7 @@ export class Actors {
       [12, 23, 24].forEach((c, k) => this.koi(m, x + 0.56, y + 2.5 - k * 0.72, z + 0.5, 1.7 - k * 0.35, c, time + k * 0.4, light.sky[i] / 15, light.lamp[i] / 15));
     }
     if (this.hasBoat) this.ship(m, time);
+    for (let k = 0; k < Math.min(shoalOf(this.shoal), this.pond.length); k++) this.fish(m, this.pond[k], k, time);
   }
 
   /** 灯台のあかりの帯（夜だけ。ゆっくり回る） */
@@ -351,6 +379,28 @@ export class Actors {
       part(m, p, [0, -r, -0.1], [long / n + 0.02, r, 0.1], k === 0 ? 31 : k % 2 ? color : 13);
       if (k === 0) for (const s of [-1, 1]) part(m, p, [0.05, -0.04, s * 0.1 - 0.02], [0.15, 0.06, s * 0.1 + 0.02], 1);
     }
+  }
+
+  /** 魚1ぴき: 輪をかいて泳ぎ、ときどき はねる。100しゅるいごとに、大きな ぬしが1ぴき まざる */
+  private fish(m: Mesh, at0: { x: number; z: number; r: number }, k: number, time: number): void {
+    const boss = k < Math.floor(this.shoal / 100);
+    const size = boss ? 2.1 : 0.85 + (k % 4) * 0.14;
+    const speed = (boss ? 0.45 : 0.8) + (k % 3) * 0.15;
+    const a = time * speed * (k % 2 ? 1 : -1) + k * 2.4;
+    const dir = k % 2 ? 1 : -1;
+    // 7〜11びょうに1回、水の上へ
+    const beat = ((time + k * 1.7) % (7 + (k % 5))) / 1.1;
+    const up = beat < 1 ? Math.sin(beat * Math.PI) : 0;
+    const p: Pose = { x: at0.x + Math.cos(a) * at0.r, y: SEA - 0.42 * size + up * (1.1 + size * 0.5), z: at0.z + Math.sin(a) * at0.r, yaw: Math.atan2(-Math.sin(a) * dir, Math.cos(a) * dir), sky: 1, lamp: 0.2, size };
+    const [body, belly] = SCALES[k % SCALES.length];
+    const nod: Bend | undefined = beat < 1 ? { rx: Math.cos(beat * Math.PI) * -0.9, py: 0.2 } : undefined;
+    const wag = Math.sin(time * 9 + k) * 0.07;
+    part(m, p, [-0.13, 0.04, -0.34], [0.13, 0.4, 0.36], body, nod);
+    part(m, p, [-0.135, 0.03, -0.3], [0.135, 0.15, 0.3], belly, nod);
+    part(m, p, [-0.09, 0.1, 0.36], [0.09, 0.32, 0.48], body, nod);
+    part(m, p, [-0.03, 0.4, -0.16], [0.03, 0.56, 0.14], body, nod);
+    part(m, p, [-0.03 + wag, 0.02, -0.62], [0.03 + wag, 0.44, -0.34], body, nod);
+    for (const s of [-1, 1]) part(m, p, [s * 0.13 - 0.015, 0.25, 0.22], [s * 0.13 + 0.015, 0.32, 0.29], 1, nod);
   }
 
   private ship(m: Mesh, time: number): void {

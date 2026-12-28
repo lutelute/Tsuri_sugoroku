@@ -3,6 +3,7 @@
 import type { BoardNode, FishRarity, NodeType, Region, RouteTheme } from '../types';
 import type { Items } from './blocks';
 import { addItems } from './blocks';
+import { CREW, PLAN_KEY, TOWN_PLANS } from './crew';
 
 /** 地方の名物（土地の素材） */
 export const REGION_GIFT: Record<Region, { items: Items; label: string }> = {
@@ -53,6 +54,13 @@ export function gatherAt(node: Pick<BoardNode, 'type' | 'region' | 'routeTheme'>
   let items = addItems(base, gift.items);
   for (let k = 0; k < help; k++) items = addItems(items, { [HELP_ORDER[(turn + k) % HELP_ORDER.length]]: 1 });
   return { items, label: gift.label, helped: help };
+}
+
+/** まちづくりの工事の分: だいくさんと、その建物の せっけいずの たね */
+export function gatherTown(kinds: readonly string[]): Items {
+  let items: Items = { daiku: kinds.length * CREW.build };
+  for (const k of kinds) if (k in TOWN_PLANS) items = addItems(items, { [PLAN_KEY + k]: 1 });
+  return items;
 }
 
 /** 釣った魚の分。伝説と幻の魚は、おなかから金が出る */

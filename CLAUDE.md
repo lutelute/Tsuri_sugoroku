@@ -412,3 +412,17 @@ idle → roulette → path_selection(分岐あり) or node_action →
 - 見わたしているとき（`isFar()`）は掘れない。島の名札（`.se-tag`）は `onFrame` で毎コマ動かす。
 - エミュレーターで確かめるビルドは `VITE_FIREBASE_EMULATOR=1`（開発ビルドだけ効く）。2台の端末は Playwright の context を2つ作る。確かめること: 端末だけの くに → アカウントを作って持っていく → 2台めで続き → 両方で進めて止まる → 通信なし → もうひとりの くに → 家族の くに。
 - 確かめ方: DEV を Alt を押しながら右クリックすると、島6つとつながりが一気にできる（`devSea`）。撮影の場面は `kuni-sea`。
+
+
+## v6.3.0 4つの あそびで いえが できる（2026-12-28）
+
+詳細は `CHANGELOG.md`。ユーザーの指示: 「家作れるようになるのが早すぎでは？あと釣りとの関係，町づくりとの関係，お手伝いポイントとの関係」「ゲームバランスも見ながら」。
+
+- つながりの数は `src/game/kuni/crew.ts` に集める: 島＝もの、釣り＝ひと（`speciesFor` / `wishOf`。図鑑の種類の数から）、まちづくり＝かたち（`TOWN_PLANS`）、おてつだい＝て（`CREW`）。だいくさんは持ち物の `daiku` で、`blueprintCost` に入るので `planBuild` / `planCraft` がほかの素材と同じに数える。
+- 住む人 = いえ・たべもの・すみたい ひと（`wishers(n)` = `max(0, base) + wishOf(fish)`）の一番小さい数。`nation.fish` は図鑑の種類、`nation.base` は v6.2 までに住んでいた人（−1 は、まだ数えていない古い保存）。
+- 保存は `SAVE_V`=4。古い保存は `old`（はじめの章の順が前のまま。`chaptersOf(n)` で読む）と `base` で守る。**今までの くにの家・人・章を減らさない**。`useKuniStore.test.ts` に v3 の保存から開くテストがある。
+- かまどが要る物（瓦・ガラス・レンガ）は、置いてあるかを `hasPlace` / `canMake` で見る。
+- まちづくりの知らせは袋の中を `plan_<種類>`・`idea` の名前で通る（`isNews`。素材ではないので持ち物に入れない）。見つけるのは `useKuniGather` の `worksBetween`（人が新しく建てた物・線路だけ。買い取り・CPU の分・罰金の称号は数えない）。
+- 数を変えたら `balance.kuni.sim.test.ts` を必ず通す（遊び方ごとに、何回止まるといえ・人が増えるか。表は `BALANCE_REPORT_DIR=…` で書き出す）。釣りの割合やポイントの数は仮の値。
+- `shallows` / `shoalOf`（`engine/actors.ts`）が島のまわりを泳ぐ魚。駒の旗は `PlayerToken` の `useKuniFlag`（見た目だけ。対局の強さに関わる物を くにから渡さない）。
+- 確かめ方: 撮影の場面 `kuni-first`（テント → かまど待ち → 人が来る → 海の魚）と `kuni-game`（駒の旗）。前の版の保存を新しい版で開く確かめは、前の commit を worktree でビルドし、localStorage を移して行う。

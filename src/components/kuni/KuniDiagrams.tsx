@@ -8,6 +8,7 @@ import { codeOf, ingredient, mix } from '../../game/kuni/mix';
 import { themeOf } from '../../game/kuni/pit';
 import { SEA } from '../../game/kuni/world';
 
+const KOYA = BLUEPRINTS.find(b => b.id === 'koya')!;
 const SANS = '"Zen Kaku Gothic New", "Noto Sans JP", sans-serif';
 const WASHI = '#f4ecd8';
 const KIN = '#f1d893';
@@ -57,8 +58,31 @@ export function KuniGather() {
       <Item k="ishi" x={168} y={92} className="kn-d-fly" style={at(1.15)} />
       <Item k="sakana" x={150} y={116} className="kn-d-fly" style={at(1.4)} />
       <Arrow x={188} y={92} />
-      <image href={blueprintPicture(BLUEPRINTS[0])} x={222} y={40} width={84} height={78} />
+      <image href={blueprintPicture(KOYA)} x={222} y={40} width={84} height={78} />
       <Kana x={264} y={136} fill={KIN}>じぶんの しま</Kana>
+    </>
+  );
+}
+/** 4つの遊びが、いえの ちがう所を受けもつ */
+export function KuniFour() {
+  const corner = (x: number, y: number, k: number, pic: ReactNode, from: string, what: string) => (
+    <g>
+      <rect x={x} y={y} width={96} height={60} rx={9} fill="#24496e" stroke={KIN} strokeWidth="1.5" />
+      <g className="kn-d-fly" style={at(0.3 + k * 0.35)}>{pic}</g>
+      <Kana x={x + 65} y={y + 27} size={14} fill={KIN}>{what}</Kana>
+      <Kana x={x + 48} y={y + 53} size={8.6}>{from}</Kana>
+    </g>
+  );
+  return (
+    <>
+      {corner(6, 12, 0, <Item k="kawara" x={30} y={32} s={36} />, 'しまで ほる・やく', 'もの')}
+      {corner(6, 88, 1, <Item k="daiku" x={30} y={107} s={34} />, 'すごろく・おてつだい', 'て')}
+      {corner(218, 12, 2, <Item k="sakana" x={242} y={32} s={36} />, 'さかなを つる', 'ひと')}
+      {corner(218, 88, 3, <image href={blueprintPicture(BLUEPRINTS.find(b => b.id === 'nagaya')!)} x={221} y={91} width={38} height={36} />, 'まちづくりで たてる', 'かたち')}
+      <g stroke={KIN} strokeWidth="3" strokeLinecap="round" fill="none"><path d="M104 42q14 4 18 18M104 118q14-4 18-14M216 42q-14 4-18 18M216 118q-14-4-18-14" /></g>
+      <image href={blueprintPicture(KOYA)} x={110} y={44} width={100} height={88} className="kn-d-pop" style={at(1.8)} />
+      <Person x={146} y={150} color="#c63a26" className="kn-d-walkin" style={at(2.2)} />
+      <Person x={174} y={150} color="#24496e" className="kn-d-walkin" style={at(2.4)} />
     </>
   );
 }
@@ -106,7 +130,7 @@ export function KuniCraft() {
   );
 }
 export function KuniPlan() {
-  const pic = blueprintPicture(BLUEPRINTS[0]);
+  const pic = blueprintPicture(KOYA);
   return (
     <>
       <image href={pic} x={18} y={20} width={112} height={104} opacity={0.42} />
@@ -190,7 +214,7 @@ export function KuniStory() {
       <path d="M-6 13h12v5h-12Z" fill="#b9bec6" />
     </g>
   );
-  const big = BLUEPRINTS.find(b => b.id === 'daruma') ?? BLUEPRINTS[0];
+  const big = BLUEPRINTS.find(b => b.id === 'daruma') ?? KOYA;
   return (
     <>
       <rect x={10} y={18} width={104} height={52} rx={8} fill="#fffaf0" stroke={KIN} strokeWidth="2" />
@@ -342,7 +366,7 @@ export function KuniGrow() {
       <Isle x={84} y={74} fill="#7cb85a" />
       <Arrow x={138} y={74} w={32} />
       <g transform="translate(236 74) scale(1.62)"><Isle x={0} y={0} fill="#7cb85a" className="kn-d-rise" style={at(0.6)} /></g>
-      {[[214, 66], [250, 60], [232, 92]].map(([x, y], i) => <image key={i} href={blueprintPicture(BLUEPRINTS[0])} x={x - 17} y={y - 22} width={34} height={32} className="kn-d-pop" style={at(1.4 + i * 0.4)} />)}
+      {[[214, 66], [250, 60], [232, 92]].map(([x, y], i) => <image key={i} href={blueprintPicture(KOYA)} x={x - 17} y={y - 22} width={34} height={32} className="kn-d-pop" style={at(1.4 + i * 0.4)} />)}
       <Kana x={160} y={151} size={12} fill={KIN}>ひろげて、まちを そだてよう</Kana>
     </>
   );

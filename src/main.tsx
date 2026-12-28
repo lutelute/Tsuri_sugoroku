@@ -12,6 +12,9 @@ if (import.meta.env.DEV) {
   void import('./store/useGameStore').then(m => {
     (window as unknown as { __tsuri?: unknown }).__tsuri = m.useGameStore;
   });
+  void import('./store/useKuniPocket').then(m => {
+    (window as unknown as { __kuniPocket?: unknown }).__kuniPocket = m.useKuniPocket;
+  });
 }
 
 createRoot(document.getElementById('root')!).render(

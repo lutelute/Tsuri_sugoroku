@@ -1,5 +1,6 @@
 // 遊び方の画面のページ（文章だけ。図解は HowToDiagrams.tsx）。
 // 子どもも読むので文章は短く。漢字はすべてふりがな辞書（data/furigana.ts）で読めるようにする（howToPages.test.ts で確認）。
+import { CREW, speciesFor } from '../../game/kuni/crew';
 import type { HowToMode } from '../../store/useGuideStore';
 import { CITY_ACTIONS_PER_VISIT, CITY_DEFAULT_MONTHS, CITY_ECONOMY, RECOVERY } from '../../game/city';
 import { SPECIALTY_ECONOMY, SPECIALTY_REGIONS, regionSpecialtyIds } from '../../game/citySpecialties';
@@ -25,7 +26,7 @@ export type DiagramId =
   | 'dice-move' | 'fork' | 'fishing-flow' | 'rigs' | 'spot' | 'gear' | 'squares' | 'goal-score'
   | 'destination' | 'build-grow' | 'demand' | 'monopoly' | 'cards' | 'specialty' | 'binbo' | 'seasons' | 'yearend'
   | 'recovery' | 'mayor' | 'quest' | 'traits' | 'fish-market' | 'rail' | 'advice' | 'path-advice' | 'cpu' | 'pause-join'
-  | 'kuni-gather' | 'kuni-dig' | 'kuni-craft' | 'kuni-plan' | 'kuni-home' | 'kuni-cave' | 'kuni-yokai' | 'kuni-story' | 'kuni-forge' | 'kuni-raise' | 'kuni-pit' | 'kuni-mix' | 'kuni-who' | 'kuni-sea' | 'kuni-grow' | 'kuni-link' | 'kuni-save';
+  | 'kuni-gather' | 'kuni-four' | 'kuni-dig' | 'kuni-craft' | 'kuni-plan' | 'kuni-home' | 'kuni-cave' | 'kuni-yokai' | 'kuni-story' | 'kuni-forge' | 'kuni-raise' | 'kuni-pit' | 'kuni-mix' | 'kuni-who' | 'kuni-sea' | 'kuni-grow' | 'kuni-link' | 'kuni-save';
 
 export interface HowToPage {
   id: string;
@@ -197,6 +198,10 @@ export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
       lines: ['すごろくで とまった マスから、そざいが ひろえる。つった さかなも とどくよ。', '左上の「くに」を おすと、いつでも じぶんの しまへ いける。'],
     },
     {
+      id: 'k-four', title: '4つの あそびで いえが できる', diagram: 'kuni-four',
+      lines: [`いしや かわらは しまで。だいくさんは すごろくと おてつだい（1ポイントで ${CREW.point}にん）で くる。`, `さかなを ${speciesFor(2)}しゅるい つると、ひとが すみに くる。まちづくりで たてた ものは、せっけいずに なるよ。`],
+    },
+    {
       id: 'k-dig', title: 'ほる・おく', diagram: 'kuni-dig',
       lines: ['「ほる」で ゆびを おしつづけると、ブロックが とれる。きは まるごと とれるよ。', '「おく」で つみあげる。まちがえたら「もどす」。'],
     },
@@ -210,7 +215,7 @@ export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
     },
     {
       id: 'k-home', title: 'ひとが すむには', diagram: 'kuni-home',
-      lines: [`やねの したの ふとんと、ちかくの ちょうちん（あかるさ ${HOME_LIGHT}）で、いえに なる。`, `たべものも あると ひとが くる。${HELPER_PER}にんごとに、ひろう そざいが 1つ ふえるよ。`],
+      lines: [`やねの したの ふとんと、ちかくの ちょうちん（あかるさ ${HOME_LIGHT}）で、いえに なる。`, `たべものと さかなの ずかんも ふえると、ひとが くる。${HELPER_PER}にんごとに、ひろう そざいが 1つ ふえるよ。`],
     },
     {
       id: 'k-cave', title: 'ちかの せかい', diagram: 'kuni-cave',
@@ -222,7 +227,7 @@ export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
     },
     {
       id: 'k-story', title: 'おはなしと はつめい', diagram: 'kuni-story',
-      lines: ['おねがいを かなえると「ひらめき」が もらえる。ひらめきで あたらしい ものを はつめい！', 'おてつだいの ポイントも、ひらめきに かえられるよ。'],
+      lines: ['おねがいを かなえると「ひらめき」が もらえる。ひらめきで あたらしい ものを はつめい！', `おてつだいの 1ポイントで、ひらめき 1こと だいくさん ${CREW.point}にん。`],
     },
     {
       id: 'k-forge', title: 'どうぐを どこまでも つよく', diagram: 'kuni-forge',
@@ -230,7 +235,7 @@ export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
     },
     {
       id: 'k-raise', title: 'じぶんの いえ', diagram: 'kuni-raise',
-      lines: ['いえを たてると、かけらで どこまでも おおきく なる。ハートも ふえるよ。', 'いない あいだも、いえに かけらが たまる。つぎに くるのが たのしみ！'],
+      lines: ['3つめの おはなしの あとに たてられる。かけらと そざいで、どこまでも おおきく なる。ハートも ふえるよ。', 'いない あいだも、いえに かけらが たまる。つぎに くるのが たのしみ！'],
     },
     {
       id: 'k-pit', title: 'むげんの あな', diagram: 'kuni-pit',

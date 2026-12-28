@@ -42,7 +42,7 @@ describe('おはなし', () => {
   it('指さす物は、その章で使える（作り方はひらめき無し、せっけいずは章までに開く）', () => {
     CHAPTERS.forEach((c, ch) => {
       for (const q of c.quests) {
-        if (q.at === 'plan' && q.pick) expect(bpOpen({ chapter: ch, known: [], free: false }, BLUEPRINTS.find(b => b.id === q.pick)!), q.id).toBe(true);
+        if (q.at === 'plan' && q.pick) expect(bpOpen({ chapter: ch, known: [], plans: [], old: false }, BLUEPRINTS.find(b => b.id === q.pick)!), q.id).toBe(true);
         if (q.at === 'craft' && q.pick) expect(gateOpen({ known: [] }, RECIPES.find(r => r.out === q.pick)!), q.id).toBe(true);
       }
     });
@@ -55,7 +55,7 @@ describe('おはなし', () => {
     expect(advance(n, EMPTY).quests).toEqual([]);
     for (let k = 0; k < LAST_CHAPTER; k++) {
       expect(n.chapter).toBe(k);
-      const log: Record<string, number> = { ...n.log, 'get:maruta': 99, 'get:ishi': 99, 'get:hikari_kinoko': 9, 'get:kongou': 9, 'put:taimatsu': 9, chest: 9, win: 9, 'win:oni': 9, 'win:ooni': 1, ask: 20 };
+      const log: Record<string, number> = { ...n.log, 'get:maruta': 99, 'get:ishi': 99, 'get:hikari_kinoko': 9, 'get:kongou': 9, 'make:kawara': 4, 'put:taimatsu': 9, chest: 9, win: 9, 'win:oni': 9, 'win:ooni': 1, ask: 20 };
       for (const z of ZONES) log[`zone:${z.id}`] = 1;
       log['zone:doukutsu'] = 1;
       for (const b of BLUEPRINTS) log[`bp:${b.id}`] = 1;

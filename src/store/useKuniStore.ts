@@ -3,9 +3,9 @@
 // - 保存は kuniVault（この端末にはすぐ、クラウドには間をおいて）。ここでは「変わった」と伝えるだけ。
 // - nation.world は「いまいる島」の中身。ほかの島は kuniVault の worldOf で取り出し、書きかえたら touchIsle を呼ぶ。
 import { create } from 'zustand';
-import { AIR, BLOCK_BY_ID, BLOCK_BY_KEY, FOOD_BY_KEY, TOOL_KEYS, addItems, bestTier, bid, countOf, craft as craftItems, digTime, isItemKey, mixKey } from '../game/kuni/blocks';
+import { AIR, BLOCK_BY_ID, BLOCK_BY_KEY, FOOD_BY_KEY, TOOL_KEYS, addItems, bestTier, bid, countOf, craft as craftItems, digTime, isItemKey, mixKey, planCraft } from '../game/kuni/blocks';
 import type { Items, Recipe, ToolKind } from '../game/kuni/blocks';
-import { D, H, PLAZA, SEA, W, at, idx, inWorld, posOf } from '../game/kuni/world';
+import { D, H, PLAZA, SEA, W, at, idx, inWorld, posOf, topOf } from '../game/kuni/world';
 import type { ZoneId } from '../game/kuni/world';
 import { LEAF_KEYS, computeLight, relight, touchChunks } from '../game/kuni/light';
 import type { LightMap } from '../game/kuni/light';
@@ -19,17 +19,19 @@ import type { Nation } from '../game/kuni/save';
 import { FOLKS, HOME, LINK_NAMES, NO_TALLY, SEA_CHAPTER, SEA_RANK, SIDES, awayDays, back, bridgeCells, canBuild, clouds, exploreCost, folkAsk, growCost, isFriend, landAt, linkCost, linkKey, nextIsle, seaIncome, tallyOf, townCost, wholeCensus } from '../game/kuni/sea';
 import type { Land, Side } from '../game/kuni/sea';
 import { GROW_LEAST, ISLE_GEN, growLand, isleLoot, landArea, skinned, townPlan } from '../game/kuni/isles';
-import { CHAPTERS, INVENTIONS, LAST_CHAPTER, advance, askOf, askReady, chapterOf, chestLoot, gateOpen, skipCost } from '../game/kuni/story';
+import { INVENTIONS, LAST_CHAPTER, advance, askOf, askReady, chapterOf, chaptersOf, chestLoot, gateOpen, homeOpen, skipCost } from '../game/kuni/story';
 import type { Quest } from '../game/kuni/story';
-import { KAKERA_MAX, boardBonus, boardKakera, clearKakera, digBoost, foeKakera, forgeRun, foundKakera, hasPerk, homeCost, isBossFloor, oreKakera, pointKakera, restGain, stoneKakera, stoneTime, yieldOf } from '../game/kuni/mugen';
+import { KAKERA_MAX, boardBonus, boardKakera, clearKakera, digBoost, foeKakera, forgeRun, foundKakera, hasPerk, homeCost, isBossFloor, oreKakera, restGain, stoneKakera, stoneTime, yieldOf } from '../game/kuni/mugen';
 import type { Home, Mugen } from '../game/kuni/mugen';
-import { homeBed, homeChanges, homeFits } from '../game/kuni/home';
+import { homeBed, homeChanges, homeFits, homeNeeds } from '../game/kuni/home';
+import { CREW, IDEA_KEY, PLAN_KEY, isNews, morningCrew, wishOf } from '../game/kuni/crew';
 import { mixItems, nameMixes, slotFor, usedSlots } from '../game/kuni/mix';
 import { createPit, pitLoot } from '../game/kuni/pit';
 import type { Pit } from '../game/kuni/pit';
 import { YOKAI, isBoss } from '../game/kuni/creatures';
 import type { YokaiKind } from '../game/kuni/creatures';
-import { loadKuniPocket, loadUserKuni } from '../lib/firestore';
+import { loadKuniPocket, loadUserEncyclopedia, loadUserKuni } from '../lib/firestore';
+import { getUid, loadEncyclopedia } from '../utils/storage';
 import { adoptGuest, checkCloud, connectVault, hasBackup, isDirty, isleState, keepWorld, lastOwner, loadVault, readGuest, saveNow, saveSoon, setLastOwner, takeBackup, touchIsle, worldOf } from './kuniVault';
 import type { SaveInfo } from './kuniVault';
 import { useAuthStore } from './useAuthStore';
@@ -90,6 +92,11 @@ interface KuniState {
   rev: number;
   /** もどせる回数 */
   undoCount: number;
+  /** 開いたときに わかった、まちづくりで おぼえた物の名前（crew.TOWN_PLANS）と、ふえた すみたい ひと */
+  learnt: string[];
+  moved: number;
+  /** まえの版からの くにを はじめて開いたとき（だいくさんの紹介を1回だけ出す） */
+  greet: boolean;
   /** 段が上がった合図 */
   rankUp: { seq: number; to: number } | null;
   /** かなった おねがい・章が進んだ合図 */
@@ -158,7 +165,7 @@ interface KuniState {
   skipQuest: (id: string) => boolean;
   /** 村の おねがいの物を わたす */
   giveAsk: () => boolean;
-  /** おてつだいポイントを ひらめきに かえた。同じ印（token）は二重に足さない */
+  /** おてつだいポイントを ひらめきと だいくさんに かえた。同じ印（token）は二重に足さない */
   credit: (token: string, idea: number) => boolean;
   clearRankUp: () => void;
   clearQuestUp: () => void;
@@ -211,6 +218,9 @@ const undos: Undo[] = [];
 let seq = 0;
 /** 読み込んだばかりの、アカウントの袋（累計）。begin で島へ入れる */
 let bag: { items: Record<string, number>; ticks: number } | null = null;
+/** 読み込んだばかりの、その人の さかなの ずかんの しゅるい */
+let fishBook = 0;
+const countFish = (book: Record<string, unknown> | null): number => Object.values(book ?? {}).filter(Boolean).length;
 const MIZU = bid('mizu');
 const DOOR = [bid('tobira'), bid('tobira_ake')] as const;
 
@@ -406,9 +416,15 @@ function digUp(n: Nation, w: Uint8Array, x: number, y: number, z: number, face?:
   return { changes, got, ores, stars };
 }
 
+/** その作り方の 場所（さぎょうだい・かまど）が、島にあるか */
+export const hasPlace = (n: Pick<Nation, 'free'>, c: Census, r: Recipe): boolean => n.free || r.at === 'te' || (r.at === 'dai' ? c.dai : c.kama);
 /** その作り方が、いま使えるか（ひらめき・さぎょうだい・かまど） */
-export function canMake(n: Nation, c: Census, r: Recipe): boolean {
-  return gateOpen(n, r) && (n.free || r.at === 'te' || (r.at === 'dai' ? c.dai : c.kama));
+export const canMake = (n: Nation, c: Census, r: Recipe): boolean => gateOpen(n, r) && hasPlace(n, c, r);
+/** すみたい ひとの数 */
+export const wishers = (n: Pick<Nation, 'fish' | 'base'>): number => Math.max(0, n.base) + wishOf(n.fish);
+/** いえを lv から上げるときに要る物の のこりと、足りない物。むげんの くらなら かけらだけ */
+export function homeBill(n: Nation, c: Census, lv: number): ReturnType<typeof planCraft> {
+  return planCraft(n.items, { ...(n.free ? {} : homeNeeds(lv)), kakera: homeCost(lv) }, r => hasPlace(n, c, r));
 }
 
 export const useKuniStore = create<KuniState>((set, get) => {
@@ -432,7 +448,7 @@ export const useKuniStore = create<KuniState>((set, get) => {
       for (const c of changes) touchChunks(dirty, ...posOf(c.i));
     }
     const here = changes.length || !get().here ? takeCensus(n.world, light) : get().here!;
-    const census = wholeCensus(here, next.lands, next.at);
+    const census = wholeCensus(here, next.lands, next.at, wishers(next));
     const rank = nextRank(n.rank, census);
     let rankUp = get().rankUp;
     if (rank > n.rank) {
@@ -454,12 +470,12 @@ export const useKuniStore = create<KuniState>((set, get) => {
   const mugen = (m: Partial<Mugen>, p: Partial<Nation> = {}) => { const n = get().nation; if (n) patch({ ...p, mugen: { ...n.mugen, ...m } }); };
 
   /** いえを建てる・建てかえる。中の ふとんが、めをさます所になる */
-  function setHome(n: Nation, from: Home | null, to: Home, cost: number): void {
+  function setHome(n: Nation, from: Home | null, to: Home, items: Items): void {
     const { changes, back } = homeChanges(n.world, from, to);
     // 前に置いた物の「もどす」と、いえの建てかえが まざらないように
     undos.length = 0;
     const moved = !from || from.x !== to.x || from.y !== to.y || from.z !== to.z || from.rot !== to.rot;
-    commit(changes, { items: addItems(n.items, { ...back, kakera: -cost }), bed: moved ? homeBed(to) : n.bed, ...(moved ? { bedAt: n.at, homeOn: n.at } : {}), mugen: { ...n.mugen, home: to }, log: tally(n.log, { home: 1 }) }, 'build');
+    commit(changes, { items: addItems(items, back), bed: moved ? homeBed(to) : n.bed, ...(moved ? { bedAt: n.at, homeOn: n.at } : {}), mugen: { ...n.mugen, home: to }, log: tally(n.log, { home: 1 }) }, 'build');
   }
 
   // ----- むげんの あな -----
@@ -518,19 +534,35 @@ export const useKuniStore = create<KuniState>((set, get) => {
     set({ status: 'ready', nation: n, light: null, census: null, here: null, rankUp: null, questUp: null, chapterUp: null, pit: null, ships: null });
     nameMixes(n.mugen.mix);
     const uid = kuniUid();
+    // v6.2 までの くに: いま すんでいる人は、さかなの数に かかわらず そのまま。だいくさんも来てもらう
+    let welcome: Items = {};
+    if (n.base < 0) {
+      const now = wholeCensus(takeCensus(n.world), n.lands, n.at);
+      n = { ...n, base: now.people };
+      welcome = { daiku: CREW.veteran };
+    }
+    const wished = wishers(n);
+    n = { ...n, fish: Math.max(n.fish, fishBook) };
+    const moved = wishers(n) - wished;
     if (uid) setLastOwner({ uid, name: useKuniPocket.getState().people.find(q => q.uid === uid)?.name ?? useAuthStore.getState().user?.displayName ?? '' });
     const p = useKuniPocket.getState().takePocket();
+    p.items = addItems(p.items, welcome);
     // ほかの端末のすごろくで拾った分: 袋の累計と、受け取り済みの数との差
     const cloud = bag;
     bag = null;
     let taken = n.got;
     if (cloud) {
       const fresh: Items = {};
-      for (const [k, v] of Object.entries(cloud.items)) if (isItemKey(k) && v > countOf(n.got, k)) fresh[k] = v - countOf(n.got, k);
+      for (const [k, v] of Object.entries(cloud.items)) if ((isItemKey(k) || isNews(k)) && v > countOf(n.got, k)) fresh[k] = v - countOf(n.got, k);
       p.items = addItems(p.items, fresh);
       p.ticks += Math.max(0, cloud.ticks - countOf(n.got, 'tick'));
       taken = { ...n.got, ...Object.fromEntries(Object.entries(cloud.items).map(([k, v]) => [k, Math.max(v, countOf(n.got, k))])), tick: Math.max(cloud.ticks, countOf(n.got, 'tick')) };
     }
+    // まちづくりから届いた、せっけいずの たねと ひらめき
+    const learnt = Object.keys(p.items).filter(k => k.startsWith(PLAN_KEY)).map(k => k.slice(PLAN_KEY.length)).filter(k => !n.plans.includes(k));
+    const idea = n.idea + countOf(p.items, IDEA_KEY);
+    p.items = Object.fromEntries(Object.entries(p.items).filter(([k]) => !isNews(k)));
+    if (p.ticks) p.items = addItems(p.items, { daiku: p.ticks * CREW.stop });
     const got = Object.values(p.items).reduce((a, b) => a + b, 0);
     // すごろくで止まった分と、るすばんの間の かけら。どうぐが強いほど、拾う素材も ふえる
     const rested = restGain(n.mugen.home?.lv ?? 0, n.mugen.seen, Date.now());
@@ -545,9 +577,9 @@ export const useKuniStore = create<KuniState>((set, get) => {
     const sea = seaIncome(n.lands, n.links, n.mugen.best);
     const ships: Items = days ? addItems({}, { ...sea.items, ...(sea.kakera ? { kakera: sea.kakera } : {}) }, days) : {};
     const shipped = Object.keys(ships).length > 0;
-    commit([], { gathered: n.gathered + got, items: addItems(addItems(n.items, p.items), ships), got: taken }, 'load');
-    set({ arrived: got > 0 || kakera > 0 ? p.items : null, rested, ships: shipped ? ships : null });
-    if (got > 0 || p.ticks > 0 || kakera > 0 || shipped) { saveSoon(); void saveNow(); }
+    commit([], { gathered: n.gathered + got, items: addItems(addItems(n.items, p.items), ships), got: taken, plans: [...n.plans, ...learnt], idea, fish: n.fish, base: n.base }, 'load');
+    set({ learnt, moved, greet: Object.keys(welcome).length > 0, arrived: got > 0 || kakera > 0 || learnt.length > 0 || moved > 0 ? p.items : null, rested, ships: shipped ? ships : null });
+    if (got > 0 || p.ticks > 0 || kakera > 0 || shipped || learnt.length || moved || n.idea !== idea) { saveSoon(); void saveNow(); }
   }
 
   connectVault({
@@ -570,6 +602,9 @@ export const useKuniStore = create<KuniState>((set, get) => {
     ships: null,
     rev: 0,
     undoCount: 0,
+    learnt: [],
+    moved: 0,
+    greet: false,
     rankUp: null,
     questUp: null,
     chapterUp: null,
@@ -589,11 +624,16 @@ export const useKuniStore = create<KuniState>((set, get) => {
       const last = lastOwner();
       if (!uid && last) { set({ status: 'locked', lockedBy: last }); return; }
       bag = null;
-      const { got, extra } = await loadVault(uid, loadKuniPocket);
+      fishBook = !uid || uid === getUid() ? countFish(loadEncyclopedia()) : 0;
+      const { got, extra } = await loadVault(uid, async u => {
+        const [pocket, book] = await Promise.all([loadKuniPocket(u).catch(() => null), loadUserEncyclopedia(u).catch(() => null)]);
+        return { pocket, fish: countFish(book) };
+      });
       if (got.is === 'changed') { set({ status: 'closed' }); return get().load(); }
       if (got.is === 'locked') { set({ status: 'locked', lockedBy: { uid: uid!, name: people.find(p => p.uid === uid)?.name ?? (who ? '' : useAuthStore.getState().user?.displayName ?? '') } }); return; }
       if (got.is !== 'ok') { set({ status: 'newer' }); return; }
-      bag = extra;
+      bag = extra?.pocket ?? null;
+      fishBook = Math.max(fishBook, extra?.fish ?? 0);
       set({ hasBackup: hasBackup(), notice: got.notice });
       if (!got.nation) {
         // まだ くにが無いアカウントなら、この端末の（ログインしていないときの）くにを写せる
@@ -649,7 +689,8 @@ export const useKuniStore = create<KuniState>((set, get) => {
     build: (bp, x, y, z, rot) => {
       const n = get().nation;
       if (!n || !mayBuild(n)) return 'outside';
-      const r = planBuild(n.world, n.items, bp, x, y, z, rot, n.free);
+      const c = get().census;
+      const r = planBuild(n.world, n.items, bp, x, y, z, rot, n.free, q => !c || hasPlace(n, c, q));
       if (!r.ok) return r.reason;
       commit(r.changes, { items: r.items, log: tally(n.log, { [`bp:${bp.id}`]: 1 }) }, 'build', { undoable: true });
       return 'ok';
@@ -680,22 +721,24 @@ export const useKuniStore = create<KuniState>((set, get) => {
       const was = n.mugen.home;
       const home: Home = { lv: was?.lv ?? 1, x, y, z, rot };
       if (!homeFits(n.world, home)) return 'outside';
-      const cost = was ? 0 : homeCost(0);
-      if (countOf(n.items, 'kakera') < cost) return 'missing';
+      if (!was && !homeOpen(n)) return 'missing';
+      const bill = was ? { ok: true, items: n.items } : homeBill(n, get().census!, 0);
+      if (!bill.ok) return 'missing';
       if (was && n.homeOn !== n.at) {
         // ほかの島からの ひっこし: 前の所を かたづけてから、ここに建てる
         const old = worldOf(n.homeOn);
         if (!old) return 'outside';
         edit(n.homeOn, homeChanges(old, was, null).changes);
-        setHome(n, null, home, 0);
-      } else setHome(n, was, home, cost);
+        setHome(n, null, home, bill.items);
+      } else setHome(n, was, home, bill.items);
       return 'ok';
     },
     raiseHome: () => {
       const n = get().nation;
       const was = n?.mugen.home;
-      if (!n || !was || countOf(n.items, 'kakera') < homeCost(was.lv) || (n.homeOn !== n.at && !get().travel(n.homeOn))) return false;
-      setHome(get().nation!, was, { ...was, lv: was.lv + 1 }, homeCost(was.lv));
+      const bill = n && was ? homeBill(n, get().census!, was.lv) : null;
+      if (!n || !was || !bill?.ok || (n.homeOn !== n.at && !get().travel(n.homeOn))) return false;
+      setHome(get().nation!, was, { ...was, lv: was.lv + 1 }, bill.items);
       return true;
     },
     mixUp: (a, b) => {
@@ -815,6 +858,7 @@ export const useKuniStore = create<KuniState>((set, get) => {
       const got: Items = {};
       if (c.tanbo) got.kome = Math.min(12 + (n.lands.length - 1) * 6, c.tanbo);
       if (c.ikesu) got.sakana = Math.min(6, c.ikesu * 2);
+      got.daiku = morningCrew(c.people);
       const sea = seaIncome(n.lands, n.links, n.mugen.best);
       const ships = sea.kakera ? { ...sea.items, kakera: sea.kakera } : sea.items;
       commit(landOf(n).uid ? [] : growWorld(n.world, Math.random), { items: addItems(addItems(n.items, got), ships) }, 'grow');
@@ -871,7 +915,7 @@ export const useKuniStore = create<KuniState>((set, get) => {
     credit: (token, idea) => {
       const n = get().nation;
       if (!n || n.tokens.includes(token) || idea <= 0) return false;
-      patch({ idea: n.idea + idea, items: addItems(n.items, { kakera: idea * pointKakera(n.mugen) }), tokens: [...n.tokens, token], log: tally(n.log, { point: idea }) });
+      patch({ idea: n.idea + idea, items: addItems(n.items, { daiku: idea * CREW.point }), tokens: [...n.tokens, token], log: tally(n.log, { point: idea }) });
       void saveNow();
       return true;
     },
@@ -897,7 +941,7 @@ export const useKuniStore = create<KuniState>((set, get) => {
     clearRankUp: () => set({ rankUp: null }),
     clearQuestUp: () => set({ questUp: null }),
     clearChapterUp: () => set({ chapterUp: null }),
-    clearArrived: () => set({ arrived: null }),
+    clearArrived: () => set({ arrived: null, greet: false }),
     clearNotice: () => set({ notice: null }),
 
     swapBackup: () => {
@@ -1055,10 +1099,16 @@ export const useKuniStore = create<KuniState>((set, get) => {
       if (!n) return;
       const lots: Items = {};
       for (const b of BLOCK_BY_KEY.values()) if (!b.fixed && !b.drop && !b.hidden && b.cat !== 'maze') lots[b.key] = 200;
-      for (const k of ['nendo', 'sekitan', 'dou', 'tetsu', 'nuno', 'kami', 'kin', 'sakana', 'kome', 'ruri', 'kongou', 'hikari', 'hisui']) lots[k] = 200;
+      for (const k of ['nendo', 'sekitan', 'dou', 'tetsu', 'nuno', 'kami', 'kin', 'sakana', 'kome', 'ruri', 'kongou', 'hikari', 'hisui', 'daiku']) lots[k] = 200;
       patch({ items: addItems(n.items, lots), idea: n.idea + 50 });
     },
     devTown: () => {
+      const s0 = get();
+      if (!s0.nation) return;
+      // ひとが くるように、さかなの ずかんも そろえる。かわらを やく かまども おく
+      patch({ fish: Math.max(s0.nation.fish, 260) });
+      s0.devGive();
+      for (const [k, key] of ['sagyoudai', 'kamado'].entries()) { const [x, z] = [PLAZA[0] + 6 + k * 2, PLAZA[1] + 6]; s0.place(x, topOf(get().nation!.world, x, z) + 1, z, key); }
       for (const id of ['koya', 'tanbo', 'kaya', 'mise', 'tanbo', 'torii', 'hashi', 'nagaya', 'tanbo', 'todai', 'shiro', 'koya', 'onsen', 'daruma', 'goju', 'suisha', 'jinja', 'kanransha', 'kujira', 'tanbo', 'tanbo']) {
         const n = get().nation;
         const bp = BLUEPRINTS.find(b => b.id === id);
@@ -1087,13 +1137,13 @@ export const useKuniStore = create<KuniState>((set, get) => {
     devChapter: () => {
       const n = get().nation;
       if (!n || n.chapter >= LAST_CHAPTER) return;
-      patch({ done: CHAPTERS[n.chapter].quests.map(q => q.id) });
+      patch({ done: chaptersOf(n)[n.chapter].quests.map(q => q.id) });
     },
   };
 });
 
-/** 海へ出られるか（むらになるか、2つめの章がすんだら） */
-export const seaOpen = (n: Nation): boolean => n.rank >= SEA_RANK || n.chapter >= SEA_CHAPTER || n.lands.length > 1;
+/** 海へ出られるか（むらになるか、3つめの章がすんだら） */
+export const seaOpen = (n: Nation): boolean => n.rank >= SEA_RANK || n.chapter >= SEA_CHAPTER || !!(n.old && n.chapter >= 2) || n.lands.length > 1;
 export { isleState, worldOf };
 
 /** 島の中の目印（手引きの指差し・はじめの視点に使う） */

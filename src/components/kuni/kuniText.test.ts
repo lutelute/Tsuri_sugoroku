@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CRAFT_TABS, KUNI_TEXT, MUGEN_TABS, kuniText } from './kuniText';
 import { foundBetween } from './useKuniGather';
+import { shallows, shoalOf } from './engine/actors';
+import { AWARD_IDEA, TOWN_NAMES, TOWN_PLANS } from '../../game/kuni/crew';
+import { AFTER_HOME } from '../../game/kuni/story';
+import type { BuildingKind, CityState, TownState } from '../../game/city';
 import { BLOCKS, FOODS, MATERIALS, RECIPES } from '../../game/kuni/blocks';
 import { BLUEPRINTS } from '../../game/kuni/blueprints';
 import { RANKS, personLine, personName, takeCensus } from '../../game/kuni/nation';
@@ -22,6 +26,7 @@ describe('くにづくりの文', () => {
     const texts = [
       ...Object.values(KUNI_TEXT).flat(), ...CRAFT_TABS.map(t => t.name), ...MUGEN_TABS.map(t => t.name), kuniText.floor(12), kuniText.homeLv(3), kuniText.untilPerk(4), kuniText.left(2), kuniText.rankUp('まち'), kuniText.noRoof(2), kuniText.dark(2), kuniText.chapter(3), kuniText.fromChapter(3), kuniText.steps(9),
       kuniText.isles(3), kuniText.seaNext(2, 'しまぐに'), kuniText.townLv(2), kuniText.built('おみせ'), kuniText.toward('ゆきの しま', 'ふね'), kuniText.folkSay('ようこそ', 'ニャ'), kuniText.ask('さかな', 3), kuniText.savedAt(0), kuniText.savedAt(600000), kuniText.savedAt(9e6),
+      kuniText.crewOf(6), kuniText.moved(2), kuniText.nextWish(12, 16), ...Object.keys(TOWN_PLANS).map(k => kuniText.orTown(k)),
       kuniText.works(1), kuniText.works(3), kuniText.needTool('tsuru', 1), kuniText.needTool('ono', 4),
       ...BLOCKS.map(b => b.name), ...MATERIALS.map(m => m.name), ...BLUEPRINTS.flatMap(b => [b.name, b.desc]),
       ...RANKS.flatMap(r => [r.name, ...r.goals.map(g => g.text)]), ...Object.values(REGION_GIFT).map(g => g.label),
@@ -108,6 +113,45 @@ describe('すごろくで拾う', () => {
     const a = player({});
     const got = foundBetween(at('fishing', [a]), at('fishing', [{ ...a, caughtFish: [fish('nazo'), fish('nazo')] }]), () => 0);
     expect(got).toEqual([{ items: { sakana: 2 }, label: '', helped: 0, tick: false }]);
+  });
+});
+
+describe('まちづくりとの つながり', () => {
+  const town = (kinds: (string | null)[], owner = 0) => ({ plots: kinds.map(k => (k ? { kind: k, level: 1, owner, builtTurn: 1 } : null)) }) as unknown as TownState;
+  const city = (towns: Record<string, TownState>, rails?: Record<string, number>) => ({ towns, rails }) as unknown as CityState;
+  const people = [{ id: 0, name: 'あお', uid: 'u1', isCpu: false, caughtFish: [] }, { id: 1, name: 'CPU', isCpu: true, caughtFish: [] }] as unknown as Player[];
+  const at = (c: CityState, cityYearEnd: unknown = null) => ({ screen: 'game', turnPhase: 'city', players: people, currentPlayerIndex: 0, turn: 3, city: c, cityYearEnd }) as Parameters<typeof foundBetween>[0];
+
+  it('建てた物と しいた線路が、だいくさんと せっけいずの たねになる。CPU の分・買い取り・育っただけの物は数えない', () => {
+    const before = city({ tokyo: town(['com', null, null]), osaka: town(['res'], 1) }, { r1: 1 });
+    const after = city({ tokyo: town(['com', 'res', 'port']), osaka: town(['res', 'ind'], 1) }, { r1: 1, r2: 0 });
+    expect(foundBetween(at(before), at(after), () => 0)).toEqual([{ items: { daiku: 3, plan_res: 1, plan_port: 1, plan_rail: 1 }, label: '', helped: 0, tick: false, to: { uid: 'u1', name: 'あお' } }]);
+    // 持ち主だけが かわった（買い取り）・等級だけが上がった
+    expect(foundBetween(at(before), at(city({ tokyo: town(['com', null, null]), osaka: town(['res'], 0) }, { r1: 1 })), () => 0)).toEqual([]);
+    expect(foundBetween(at(before), at(before), () => 0)).toEqual([]);
+  });
+
+  it('年度末の称号ひとつにつき ひらめき。罰金の称号は数えない', () => {
+    const c = city({});
+    const end = { year: 1, ranking: [], titles: [{ id: 'jinko', playerIndex: 0, prize: 2500 }, { id: 'choja', playerIndex: 0, prize: 0 }, { id: 'kogai', playerIndex: 0, prize: -1500 }, { id: 'kanko', playerIndex: 1, prize: 2000 }] };
+    expect(foundBetween(at(c), at(c, end), () => 0).map(f => f.items)).toEqual([{ idea: 2 * AWARD_IDEA }]);
+  });
+
+  it('まちづくりの どの建物にも せっけいずがあり、どれも実在する', () => {
+    const kinds: BuildingKind[] = ['res', 'com', 'ind', 'park', 'power', 'port', 'tourism'];
+    expect(Object.keys(TOWN_PLANS).sort()).toEqual([...kinds, 'rail'].sort());
+    for (const [k, ids] of Object.entries(TOWN_PLANS)) { expect(TOWN_NAMES[k], k).toBeTruthy(); for (const id of ids) expect(BLUEPRINTS.some(b => b.id === id && b.ch >= AFTER_HOME), id).toBe(true); }
+  });
+});
+
+describe('海を泳ぐ、ずかんの魚', () => {
+  it('どの島でも、魚の泳ぐ所が まわりに ちらばる。数は ずかんで ふえて 16ぴきまで', () => {
+    for (const seed of [1, 9, 123]) {
+      const p = shallows(createWorld(seed));
+      expect(p.length, `${seed}`).toBeGreaterThan(9);
+      expect(new Set(p.map(q => `${q.x > 48}${q.z > 48}`)).size, `${seed}`).toBe(4);
+    }
+    expect([0, 1, 8, 9, 1000].map(shoalOf)).toEqual([0, 1, 1, 2, 16]);
   });
 });
 

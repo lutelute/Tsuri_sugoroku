@@ -1,10 +1,13 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import type { Player } from '../../game/types';
 import { NODE_MAP } from '../../data/boardNodes';
 import BinboFigure from '../city/BinboFigure';
 import { playStep } from '../../utils/sound';
 import { useTempoScale } from '../../store/useSettingsStore';
 import { MOVE_STEP_MS, scaled } from '../../game/tempo';
+import { readKuniCard, useKuniPocket } from '../../store/useKuniPocket';
+import { getUid } from '../../utils/storage';
+import { flagRuns } from '../../game/kuni/basics';
 
 /** 1マス進むのにかける時間（GameScreen の到着演出待ちと共有。CPU は速さの設定で縮む） */
 export { MOVE_STEP_MS };
@@ -28,9 +31,21 @@ interface PlayerTokenProps {
   binbo?: 'normal' | 'great' | null;
 }
 
+/** くにづくりで「むら」になった人の旗（見た目だけ。強さや点には関わらない）。アカウントのない席は、はじめの席だけが この端末の くに */
+function useKuniFlag(player: Player): string | null {
+  const seq = useKuniPocket(s => s.cardSeq);
+  return useMemo(() => {
+    void seq;
+    if (player.isCpu || (!player.uid && player.id !== 0)) return null;
+    const card = readKuniCard(player.uid ?? getUid());
+    return card && card.rank >= 1 ? card.flag : null;
+  }, [seq, player.isCpu, player.uid, player.id]);
+}
+
 function PlayerTokenImpl({ player, index, isCurrent, move, stackIndex, stackSize, binbo }: PlayerTokenProps) {
   // 表示上の現在マス（移動中は経路に沿って1マスずつ進める）
   const [shownNode, setShownNode] = useState(player.currentNode);
+  const flag = useKuniFlag(player);
   const stepMs = scaled(MOVE_STEP_MS, useTempoScale(!!player.isCpu));
   // 貧乏神がとりついた・移ってきた・大貧乏神になった瞬間だけ、人形を落として弾ませる（終わったら外す）
   const binboNow = binbo ?? null;
@@ -105,6 +120,17 @@ function PlayerTokenImpl({ player, index, isCurrent, move, stackIndex, stackSize
           </g>
         );
       })()}
+
+      {/* くにの旗（ピンの うしろに立てる） */}
+      {flag && (
+        <g transform="translate(5.4 -20.5)" className="token-flag">
+          <path d="M0 0v19" stroke="#5c3b20" strokeWidth="1.3" strokeLinecap="round" />
+          <g transform="translate(0.5 0.2) scale(1.02)" shapeRendering="crispEdges">
+            <rect x={-0.4} y={-0.4} width={12.8} height={8.8} fill="#2a2118" />
+            {flagRuns(flag).map(r => <rect key={`${r.x}-${r.y}`} x={r.x} y={r.y} width={r.n + 0.04} height={1.04} fill={r.c} />)}
+          </g>
+        </g>
+      )}
 
       {/* ピン本体（先端がマスを指す） */}
       <path

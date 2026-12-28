@@ -12,6 +12,7 @@ import type { Mugen } from './mugen';
 import { HOME, cleanLands, cleanLinks, homeLand } from './sea';
 import type { Land, Links } from './sea';
 import { ISLE_GEN, createIsle } from './isles';
+import { TOWN_PLANS } from './crew';
 
 export const DEFAULT_NAME = 'さかなの くに';
 export const NAME_MAX = 10;
@@ -19,8 +20,8 @@ export const NAME_MAX = 10;
 export const BAR = 9;
 /** 二重に受け取らないように覚えておく、ポイントの引きかえの印の数 */
 const TOKENS = 60;
-/** 保存の形の番号。これより大きい番号の保存は、この版では開かない（知らない中身を消さないため） */
-export const SAVE_V = 3;
+/** 保存の形の番号。これより大きい番号の保存は、この版では開かない（知らない中身を消さないため）。4 から、章の順と すみたい ひと が入った */
+export const SAVE_V = 4;
 
 export interface Nation {
   name: string;
@@ -61,12 +62,20 @@ export interface Nation {
   tokens: string[];
   /** どうぐの きょうか・じぶんの いえ・むげんの あな・まぜまぜ */
   mugen: Mugen;
+  /** いままでに釣った さかなの しゅるい（ずかんの数。へらない） */
+  fish: number;
+  /** さかなの数に かかわらず すむ ひと（v6.2 までの くにに いた人数。-1 は まだ数えていない） */
+  base: number;
+  /** まちづくりで建てたことのある物（crew.TOWN_PLANS の名前） */
+  plans: string[];
+  /** v6.2 までの章の順で進んでいる（story.chaptersOf） */
+  old: boolean;
   /** ほかの端末のすごろくで拾って、アカウントの袋（累計）から受け取り済みの数 */
   got: Items;
 }
 
-/** はじめに持っている物: 木を2本ほど切れば、ちいさな いえ と たんぼ が建つ（足りないのは丸太だけ。kuni.test.ts で確かめる） */
-export const STARTER: Items = { maruta: 9, nendo: 26, suna: 16, kami: 4, nuno: 3, sekitan: 3, tsuchi: 12, happa: 6, ishi: 3, sakana: 2, onigiri: 3 };
+/** はじめに持っている物: 木を2本切れば、はっぱの テントが建つ。いえは まだ建たない（かわら・だいくさんが要る。kuni.test.ts で確かめる） */
+export const STARTER: Items = { maruta: 2, happa: 4, nuno: 2, sekitan: 2, sakana: 1, onigiri: 3 };
 
 export function createNation(seed: number, name: string, flag: string): Nation {
   return { ...createNationShell(name, flag, seed), items: { ...STARTER }, world: createWorld(seed), bar: ['maruta', 'onigiri', ...Array<string>(BAR - 2).fill('')] };
@@ -154,6 +163,10 @@ export function unpackNation(text: string | null): Nation | null {
       tokens: strs(o.tokens),
       mugen: cleanMugen(o.mugen),
       got: counts(o.got),
+      fish: Math.floor(num(o.fish)),
+      base: num(o.v) < 4 ? -1 : Math.floor(num(o.base)),
+      plans: strs(o.plans).filter(k => k in TOWN_PLANS),
+      old: num(o.v) < 4 ? num(o.chapter) === 1 || num(o.chapter) === 2 : o.old === true,
     };
   } catch {
     return null;
@@ -164,7 +177,7 @@ function createNationShell(name: string, flag: unknown, seed: number): Omit<Nati
 }
 const EMPTY: Nation = {
   name: '', flag: '', seed: 1, rank: 0, items: {}, world: new Uint8Array(0), free: false, gathered: 0, placed: 0,
-  chapter: 0, done: [], idea: 0, known: [], log: {}, bar: Array<string>(BAR).fill(''), bed: null, bedAt: HOME, homeOn: HOME, yokai: true, tokens: [], mugen: newMugen(), got: {},
+  chapter: 0, done: [], idea: 0, known: [], log: {}, bar: Array<string>(BAR).fill(''), bed: null, bedAt: HOME, homeOn: HOME, yokai: true, tokens: [], mugen: newMugen(), got: {}, fish: 0, base: 0, plans: [], old: false,
   lands: [], links: {}, at: HOME,
 };
 

@@ -1,7 +1,7 @@
 // くにづくり: せっけいず（まとめて建てる）。置くときに向きを4つから選べる。
 // 足りない途中のブロックは、持っている素材から一緒に作る（blocks.planCraft）。大物の形は bigWorks.ts。
 import { AIR, BLOCK_BY_ID, BLOCK_BY_KEY, addItems, bid, planCraft } from './blocks';
-import type { Items } from './blocks';
+import type { Items, Recipe } from './blocks';
 import { D, H, SEA, W, at, idx, inWorld } from './world';
 import type { World } from './world';
 import { Plan } from './plan';
@@ -26,6 +26,21 @@ export interface Blueprint {
   big?: boolean;
   /** 海に置く（高さは海面にそろえる） */
   sea?: boolean;
+}
+
+/** はっぱの テント。自分が ねる所で、ひとは すまない（ふとんではなく ねぶくろ） */
+function tent(): Cell[] {
+  const p = new Plan();
+  p.fill(-2, 2, 1, 3, -2, 1, 'air');
+  for (let z = -2; z <= 1; z++) {
+    for (const s of [-1, 1]) { p.set(2 * s, 1, z, 'kayabuki'); p.set(s, 2, z, 'kayabuki'); }
+    p.set(0, 3, z, 'maruta');
+  }
+  p.fill(-1, 1, 1, 1, -2, -2, 'kayabuki');
+  p.set(0, 2, -2, 'kayabuki');
+  p.set(0, 1, -1, 'nebukuro');
+  p.set(2, 1, 2, 'taimatsu');
+  return p.done();
 }
 
 function koya(): Cell[] {
@@ -473,13 +488,14 @@ function eki(): Cell[] {
 }
 
 export const BLUEPRINTS: readonly Blueprint[] = [
-  { id: 'koya', name: 'ちいさな いえ', desc: 'ふたり すめる', ch: 0, cost: 0, cells: koya() },
-  { id: 'tanbo', name: 'たんぼ', desc: 'たべものが そだつ', ch: 0, cost: 0, cells: tanbo() },
-  { id: 'hashi', name: 'あかい はし', desc: 'となりの しまへ', ch: 1, cost: 0, cells: hashi(), float: true },
-  { id: 'ido', name: 'いど', desc: 'きれいな みず', ch: 1, cost: 1, cells: ido() },
-  { id: 'hatake', name: 'やさいばたけ', desc: 'かぼちゃと すいか', ch: 2, cost: 1, cells: hatake() },
-  { id: 'torii', name: 'とりい', desc: 'まちの めじるし', ch: 2, cost: 1, cells: torii() },
-  { id: 'kaya', name: 'かやぶきの いえ', desc: '3にん すめる', ch: 2, cost: 2, cells: kaya() },
+  { id: 'tent', name: 'はっぱの テント', desc: 'じぶんが ねる ところ', ch: 0, cost: 0, cells: tent() },
+  { id: 'koya', name: 'ちいさな いえ', desc: 'ふたり すめる', ch: 2, cost: 0, cells: koya() },
+  { id: 'tanbo', name: 'たんぼ', desc: 'たべものが そだつ', ch: 2, cost: 0, cells: tanbo() },
+  { id: 'hashi', name: 'あかい はし', desc: 'となりの しまへ', ch: 2, cost: 0, cells: hashi(), float: true },
+  { id: 'ido', name: 'いど', desc: 'きれいな みず', ch: 2, cost: 1, cells: ido() },
+  { id: 'hatake', name: 'やさいばたけ', desc: 'かぼちゃと すいか', ch: 3, cost: 1, cells: hatake() },
+  { id: 'torii', name: 'とりい', desc: 'まちの めじるし', ch: 3, cost: 1, cells: torii() },
+  { id: 'kaya', name: 'かやぶきの いえ', desc: '3にん すめる', ch: 3, cost: 2, cells: kaya() },
   { id: 'sanbashi', name: 'ふねの さんばし', desc: 'うみの うえを あるける', ch: 3, cost: 1, cells: sanbashi(), float: true },
   { id: 'yagura', name: 'ひの みやぐら', desc: 'はしごで うえまで いける', ch: 3, cost: 2, cells: yagura() },
   { id: 'mise', name: 'おみせ', desc: 'のれんが 5つ。ひとり すめる', ch: 4, cost: 0, cells: mise() },
@@ -505,7 +521,14 @@ export const BP_BY_ID: ReadonlyMap<string, Blueprint> = new Map(BLUEPRINTS.map(b
 /** 大物は、だいくさんが じょうずに 使うので、見えるブロックの この分の1 の素材で建つ */
 export const BIG_SAVE = 3;
 
-/** 必要なブロックの数 */
+/** 建てるのに要る だいくさんの数（見えるブロックの数から。テントは自分で建てる） */
+export const WORK = { per: 18, max: 30 } as const;
+export function workOf(bp: Blueprint): number {
+  if (bp.id === 'tent') return 0;
+  return Math.max(1, Math.min(WORK.max, Math.round(bp.cells.filter(c => c.b !== AIR).length / WORK.per)));
+}
+
+/** 必要なブロックの数と、だいくさんの数 */
 export function blueprintCost(bp: Blueprint): Items {
   const out: Items = {};
   for (const c of bp.cells) {
@@ -515,6 +538,8 @@ export function blueprintCost(bp: Blueprint): Items {
     if (key && key !== 'mizu') out[key] = (out[key] ?? 0) + 1;
   }
   if (bp.big) for (const k of Object.keys(out)) out[k] = Math.ceil(out[k] / BIG_SAVE);
+  const work = workOf(bp);
+  if (work) out.daiku = work;
   return out;
 }
 
@@ -533,13 +558,13 @@ export type BuildResult =
   | { ok: true; changes: Change[]; items: Items }
   | { ok: false; reason: 'outside' | 'missing'; missing?: Items };
 
-/** せっけいずどおりに建てたときの結果。島は書きかえない */
-export function planBuild(w: World, have: Items, bp: Blueprint, ax: number, ay: number, az: number, rot: number, free = false): BuildResult {
+/** せっけいずどおりに建てたときの結果。島は書きかえない。can は、その作り方が いま使えるか（さぎょうだい・かまどが島にあるか） */
+export function planBuild(w: World, have: Items, bp: Blueprint, ax: number, ay: number, az: number, rot: number, free = false, can: (r: Recipe) => boolean = () => true): BuildResult {
   const cells = placeCells(bp, ax, ay, az, rot);
   if (cells.some(c => !inWorld(c.x, c.y, c.z) || BLOCK_BY_ID[at(w, c.x, c.y, c.z)]?.fixed)) return { ok: false, reason: 'outside' };
   let items = have;
   if (!free) {
-    const plan = planCraft(have, blueprintCost(bp));
+    const plan = planCraft(have, blueprintCost(bp), can);
     if (!plan.ok) return { ok: false, reason: 'missing', missing: plan.missing };
     items = plan.items;
   }

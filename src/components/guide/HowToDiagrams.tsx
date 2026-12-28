@@ -4,7 +4,7 @@
 // - 図の中の文字は SVG なのでふりがなが付けられない。漢字は記号（マスの字・判子）だけにして、ひらがなの札を添える。
 import type { CSSProperties, ReactNode } from 'react';
 import type { DiagramId } from './howToPages';
-import { KuniCave, KuniCraft, KuniDig, KuniForge, KuniGather, KuniGrow, KuniHome, KuniLink, KuniMix, KuniPit, KuniPlan, KuniRaise, KuniSave, KuniSea, KuniStory, KuniWho, KuniYokai } from '../kuni/KuniDiagrams';
+import { KuniCave, KuniCraft, KuniDig, KuniFour, KuniForge, KuniGather, KuniGrow, KuniHome, KuniLink, KuniMix, KuniPit, KuniPlan, KuniRaise, KuniSave, KuniSea, KuniStory, KuniWho, KuniYokai } from '../kuni/KuniDiagrams';
 import { BuildingShapes } from '../city/BuildingGlyph';
 import BinboFigure from '../city/BinboFigure';
 import { HammerShapes } from '../city/RecoveryMark';
@@ -1237,6 +1237,7 @@ const DIAGRAMS: Record<DiagramId, { draw: () => ReactNode; cycle: number }> = {
   cpu: { draw: Cpu, cycle: 6 },
   'pause-join': { draw: PauseJoin, cycle: 6 },
   'kuni-gather': { draw: KuniGather, cycle: 5 },
+  'kuni-four': { draw: KuniFour, cycle: 6 },
   'kuni-dig': { draw: KuniDig, cycle: 5.5 },
   'kuni-craft': { draw: KuniCraft, cycle: 5 },
   'kuni-plan': { draw: KuniPlan, cycle: 4.5 },

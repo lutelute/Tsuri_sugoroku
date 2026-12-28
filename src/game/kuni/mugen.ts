@@ -131,16 +131,15 @@ export const CRIT = { chance: 0.18, mul: 5 } as const;
 export const boardBonus = (m: Mugen): number => Math.min(20, Math.floor(sumPlus(m) / 12));
 /** すごろくで1回止まるたびに もらえる かけら。深くまで行った人ほど多い */
 export const boardKakera = (m: Mugen): number => Math.ceil(3 * floorScale(Math.max(1, m.best)));
-/** 島の こうせき1つ・島の ようかい1ぴき・はじめて見つけた まぜブロック・おてつだい1ポイント分 */
+/** 島の こうせき1つ・島の ようかい1ぴき・はじめて見つけた まぜブロック */
 export const oreKakera = (m: Mugen): number => Math.ceil(floorScale(Math.max(1, m.best)));
 export const foundKakera = (m: Mugen): number => Math.ceil(4 * floorScale(Math.max(1, m.best)));
-export const pointKakera = (m: Mugen): number => Math.ceil(5 * floorScale(Math.max(1, m.best)));
 export const sumPlus = (m: Mugen): number => TOOL_KINDS.reduce((s, k) => s + m.plus[k], 0);
 
 // ===== じぶんの いえ =====
 
-/** lv から lv+1 にするのに要る かけら（いえの 1だんは、2かい分） */
-export const homeCost = (lv: number): number => Math.ceil((lv < 1 ? 5 : 16) * p10((lv * 2) / PER_TEN));
+/** lv から lv+1 にするのに要る かけら（いえの 1だんは、2かい分）。素材と だいくさんは home.homeNeeds */
+export const homeCost = (lv: number): number => Math.ceil((lv < 1 ? 12 : 16) * p10((lv * 2) / PER_TEN));
 /** げんきの上限（ハート1つで 2）。2だんごとに 1つ、10こまで */
 export const HEARTS = { base: 10, max: 20 } as const;
 export const maxHp = (home: number): number => Math.min(HEARTS.max, HEARTS.base + Math.floor(home / 2) * 2);

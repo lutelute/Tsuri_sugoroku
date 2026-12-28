@@ -3,12 +3,13 @@ import { useState } from 'react';
 import { BLOCKS, BLOCK_BY_KEY, FOODS, FOOD_BY_KEY, MATERIALS, RECIPES, RECIPE_BY_OUT, TOOL_KEYS, TOOL_KINDS, bestTier, countOf, itemName, maxCraft, planCraft, toolKey } from '../../game/kuni/blocks';
 import type { Items, Recipe } from '../../game/kuni/blocks';
 import { bigNum } from '../../game/kuni/mugen';
-import { BLUEPRINTS, blueprintCost } from '../../game/kuni/blueprints';
+import { BLUEPRINTS, blueprintCost, workOf } from '../../game/kuni/blueprints';
+import { speciesFor, townFor, wishOf } from '../../game/kuni/crew';
 import type { Blueprint } from '../../game/kuni/blueprints';
 import { RANKS, TOP_RANK } from '../../game/kuni/nation';
 import { NAME_MAX } from '../../game/kuni/save';
-import { bpOpen, gateOpen } from '../../game/kuni/story';
-import { canMake, useKuniStore } from '../../store/useKuniStore';
+import { AFTER_HOME, bpOpen, gateOpen, learned } from '../../game/kuni/story';
+import { canMake, hasPlace, useKuniStore } from '../../store/useKuniStore';
 import { useGuideStore } from '../../store/useGuideStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { kuniUid, useKuniPocket } from '../../store/useKuniPocket';
@@ -30,7 +31,7 @@ export function ItemPic({ k, size = 40 }: { k: string; size?: number }) {
 }
 
 /** 材料の札（足りなければ朱） */
-function Need({ k, have, need, ok = false }: { k: string; have: number; need: number; /** 途中の物も作れば足りる */ ok?: boolean }) {
+export function Need({ k, have, need, ok = false }: { k: string; have: number; need: number; /** 途中の物も作れば足りる */ ok?: boolean }) {
   return (
     <span className={`kn-need ${ok || have >= need ? '' : 'is-short'}`}>
       <ItemPic k={k} size={22} />
@@ -48,6 +49,19 @@ export function LackList({ items }: { items: Items }) {
       ))}
     </span>
   );
+}
+
+/** 足りない物のうち、かまどや さぎょうだいを置けば作れる物があるときの ひとこと */
+export function PlaceHint({ items }: { items: Items }) {
+  const nation = useKuniStore(s => s.nation);
+  const census = useKuniStore(s => s.census);
+  if (!nation || !census) return null;
+  const at = new Set(Object.keys(items).map(k => RECIPE_BY_OUT.get(k)).filter((r): r is Recipe => !!r && !hasPlace(nation, census, r)).map(r => r.at));
+  if (!at.size) return null;
+  return <span className="kn-row-lock"><KuniGlyph name="lock" size={14} />{at.has('kama') ? T.needKama : T.needDai}</span>;
+}
+export function CrewCount({ n }: { n: number }) {
+  return <span className="kn-ideas is-crew" aria-label={kuniText.crewOf(n)}><ItemPic k="daiku" size={24} /><b>{bigNum(n)}</b></span>;
 }
 
 /** つくる物の分け方（できあがる物で決まる） */
@@ -131,16 +145,18 @@ export function PlanSheet({ onClose, onPick, big = false }: { onClose: () => voi
   const [known] = useState(nation?.known ?? []);
   if (!nation || !census) return null;
   const top = (b: Blueprint) => Number(bpOpen({ ...nation, known }, b));
-  const list = BLUEPRINTS.filter(b => !!b.big === (tab === 'big')).map(bp => ({ bp, open: bpOpen(nation, bp), soon: nation.chapter < bp.ch }));
+  const list = BLUEPRINTS.filter(b => !!b.big === (tab === 'big')).map(bp => ({ bp, open: bpOpen(nation, bp), soon: !bpOpen(nation, bp) && nation.chapter < bp.ch }));
   // 使える物を先に、まだ先の章の物は最後に
   list.sort((a, b) => top(b.bp) - top(a.bp) || a.bp.ch - b.bp.ch);
   return (
     <BottomSheet wide label={T.plan} onClose={onClose}>
-      <SheetHead title={T.plan} lead={tab === 'big' ? T.bigLead : T.planLead} onClose={onClose}><IdeaCount n={nation.idea} /></SheetHead>
+      <SheetHead title={T.plan} lead={tab === 'big' ? T.bigLead : T.planLead} onClose={onClose}><CrewCount n={countOf(nation.items, 'daiku')} /><IdeaCount n={nation.idea} /></SheetHead>
       <Tabs tabs={PLAN_TABS} on={tab} onPick={setTab} />
       <ul className="kn-plans">
         {list.map(({ bp, open, soon }) => {
-          const plan = nation.free ? { ok: true, missing: {} } : planCraft(nation.items, blueprintCost(bp));
+          const plan = nation.free ? { ok: true, missing: {} } : planCraft(nation.items, blueprintCost(bp), r => hasPlace(nation, census, r));
+          const work = workOf(bp);
+          const town = townFor(bp.id);
           const built = (nation.log[`bp:${bp.id}`] ?? 0) > 0;
           return (
             <li key={bp.id}>
@@ -154,11 +170,13 @@ export function PlanSheet({ onClose, onPick, big = false }: { onClose: () => voi
                   if (useKuniStore.getState().invent(bp.id)) playGood(); else playBad();
                 }}
               >
-                <span className="kn-plan-pic"><img src={blueprintPicture(bp)} alt="" draggable={false} loading="lazy" />{built && <i aria-hidden="true"><Icon name="check" size={16} strokeWidth={3} /></i>}</span>
+                <span className="kn-plan-pic"><img src={blueprintPicture(bp)} alt="" draggable={false} loading="lazy" />{built && <i aria-hidden="true"><Icon name="check" size={16} strokeWidth={3} /></i>}{open && work > 0 && !nation.free && <em className="kn-plan-crew" aria-label={kuniText.crewOf(work)}><ItemPic k="daiku" size={20} />{work}</em>}</span>
                 <span className="kn-plan-title">{bp.name}</span>
                 <span className="kn-plan-desc">{soon ? kuniText.fromChapter(bp.ch) : bp.desc}</span>
                 {!soon && !open && <span className={`kn-price ${nation.idea >= bp.cost ? '' : 'is-short'}`}><KuniGlyph name="idea" size={18} />{bp.cost}<b>{T.inventGo}</b></span>}
-                {open && !plan.ok && <LackList items={plan.missing} />}
+                {!open && town && nation.chapter >= AFTER_HOME && <span className="kn-plan-town">{kuniText.orTown(town)}</span>}
+                {open && !built && !nation.known.includes(bp.id) && bp.cost > 0 && learned(nation, bp) && <span className="kn-plan-town is-on">{T.learntMark}</span>}
+                {open && !plan.ok && <><LackList items={plan.missing} /><PlaceHint items={plan.missing} /></>}
                 {open && plan.ok && <span className="kn-plan-ok"><Icon name="check" size={14} /> {T.ready}</span>}
               </button>
             </li>
@@ -227,8 +245,9 @@ export function NationSheet({ onClose }: { onClose: () => void }) {
   if (who) return <WhoSheet out={outOf()} before={st.flush} onClose={() => setWho(false)} onDone={onClose} />;
 
   const hints = [
-    c.homes > c.food ? T.needFood : null,
-    c.food > c.homes ? T.needHome : null,
+    c.food <= c.people && c.homes > c.food ? T.needFood : null,
+    c.homes <= c.people && c.food > c.homes ? T.needHome : null,
+    c.wish <= c.people && Math.min(c.homes, c.food) > c.wish ? T.needWish : null,
     c.noRoof ? kuniText.noRoof(c.noRoof) : null,
     c.dark ? kuniText.dark(c.dark) : null,
   ].filter((h): h is string => h !== null);
@@ -249,7 +268,9 @@ export function NationSheet({ onClose }: { onClose: () => void }) {
         <div><dt>{T.people}</dt><dd>{c.people}</dd></div>
         <div><dt>{T.homes}</dt><dd>{c.homes}</dd></div>
         <div><dt>{T.food}</dt><dd>{c.food}</dd></div>
+        <div><dt>{T.wish}</dt><dd>{c.wish}</dd></div>
       </dl>
+      <p className="kn-hint is-quiet"><ItemPic k="sakana" size={20} />{kuniText.nextWish(nation.fish, speciesFor(wishOf(nation.fish) + 1))}</p>
       {hints.map(h => <p key={h} className="kn-hint"><Icon name="info" size={16} />{h}</p>)}
       <p className="kn-hint is-quiet"><Icon name="users" size={16} />{T.helper}</p>
       <button type="button" className={`kn-toggle ${nation.yokai ? 'is-on' : ''}`} aria-pressed={nation.yokai} onClick={() => st.setYokai(!nation.yokai)}>

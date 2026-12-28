@@ -10,6 +10,7 @@ import { computeLight } from './light';
 import { takeCensus } from './nation';
 import { createNation, packNation, unpackNation } from './save';
 
+const KOYA = BLUEPRINTS.find(b => b.id === 'koya')!;
 const worlds = new Map(ISLE_KINDS.map(k => [k, createIsle(k, 4242)]));
 const hash = (w: Uint8Array): number => { let h = 2166136261; for (let i = 0; i < w.length; i++) h = Math.imul(h ^ w[i], 16777619); return h >>> 0; };
 const land = (p: Partial<Land>): Land => ({ ...homeLand(1), id: 'a', gx: 1, no: 1, kind: 'mori', ...p });
@@ -71,8 +72,8 @@ describe('海の むこうの島', () => {
   it('ひろげると陸がふえ、建てた物は そのまま。箱の端は海のまま。家の島も ひろげられる', () => {
     for (const kind of ['home', 'minami', 'okashi'] as const) {
       const w = kind === 'home' ? createWorld(77) : createIsle(kind, 77);
-      const s = findSpot(w, BLUEPRINTS[0], 0, PLAZA)!;
-      const r = planBuild(w, {}, BLUEPRINTS[0], s.x, s.y, s.z, 0, true);
+      const s = findSpot(w, KOYA, 0, PLAZA)!;
+      const r = planBuild(w, {}, KOYA, s.x, s.y, s.z, 0, true);
       if (!r.ok) throw new Error('家が置けない');
       for (const c of r.changes) w[c.i] = c.to;
       // 海の上に、自分で橋を置いておく

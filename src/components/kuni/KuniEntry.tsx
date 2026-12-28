@@ -87,7 +87,7 @@ export function KuniGameButton() {
       </button>
       {note && (
         <button key={note.seq} type="button" onClick={open} className="kn-found-chip">
-          <span className="kn-found-chip-t">{note.to ? kuniText.toWhom(note.to) : T.gathered}{note.helped > 0 && <small>{T.helped} +{note.helped}</small>}</span>
+          <span className="kn-found-chip-t">{note.to ? kuniText.toWhom(note.to) : T.gathered}{note.helped > 0 && <small>{T.helped} +{note.helped}</small>}{note.learnt && <small>{T.learnt}</small>}{note.idea > 0 && <small>{T.idea} +{note.idea}</small>}</span>
           {Object.entries(note.items).slice(0, 5).map(([k, n]) => (
             <span key={k} className="kn-found-chip-i" title={itemName(k)}><img src={itemIcon(k)} width={26} height={26} alt={itemName(k)} draggable={false} />{bigNum(n)}</span>
           ))}

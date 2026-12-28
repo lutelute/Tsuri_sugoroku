@@ -2,8 +2,9 @@
 import { useEffect, useState } from 'react';
 import { itemName } from '../../game/kuni/blocks';
 import type { Items } from '../../game/kuni/blocks';
-import { CHAPTERS, INVENTIONS, LAST_CHAPTER, askOf, askReady, chapterOf, newIn, skipCost } from '../../game/kuni/story';
+import { INVENTIONS, LAST_CHAPTER, askOf, askReady, chapterOf, chaptersOf, newIn, skipCost } from '../../game/kuni/story';
 import type { Quest } from '../../game/kuni/story';
+import { CREW } from '../../game/kuni/crew';
 import { personName } from '../../game/kuni/nation';
 import { useKuniStore } from '../../store/useKuniStore';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -87,7 +88,7 @@ function Tale() {
   return (
     <>
       <ol className="kn-road" aria-label={T.story}>
-        {CHAPTERS.map((c, i) => <li key={c.id} className={i === nation.chapter ? 'is-now' : i < nation.chapter ? 'is-done' : ''} title={i <= nation.chapter ? c.name : undefined} />)}
+        {chaptersOf(nation).map((c, i) => <li key={c.id} className={i === nation.chapter ? 'is-now' : i < nation.chapter ? 'is-done' : ''} title={i <= nation.chapter ? c.name : undefined} />)}
       </ol>
       {ch ? (
         <>
@@ -224,7 +225,7 @@ function Exchange({ link, onCut }: { link: PointLink; onCut: () => void }) {
         <>
           <div className="kn-count">
             {[-10, -1].map(d => <button key={d} type="button" className="kn-btn" disabled={busy || amount <= 1} onClick={() => { setN(Math.max(1, amount + d)); setSure(false); playCardFlip(); }}>{d}</button>)}
-            <p><b>{amount}</b><Icon name="chevron" size={18} className="-rotate-90" /><KuniGlyph name="idea" size={30} /><b>{amount}</b></p>
+            <p><b>{amount}</b><Icon name="chevron" size={18} className="-rotate-90" /><KuniGlyph name="idea" size={30} /><b>{amount}</b><ItemPic k="daiku" size={32} /><b>{amount * CREW.point}</b></p>
             {[1, 10].map(d => <button key={d} type="button" className="kn-btn" disabled={busy || amount >= have} onClick={() => { setN(Math.min(have, amount + d)); setSure(false); playCardFlip(); }}>+{d}</button>)}
           </div>
           {sure ? (
@@ -241,7 +242,7 @@ function Exchange({ link, onCut }: { link: PointLink; onCut: () => void }) {
 
 /** to は、これから始まる章。gift は、いま終わった章の おくりもの */
 export function ChapterCard({ to, gift, onClose }: { to: number; gift: Items | null; onClose: () => void }) {
-  const ch = CHAPTERS[to];
+  const ch = useKuniStore(s => (s.nation ? chaptersOf(s.nation)[to] : undefined));
   const fresh = to > 0 ? newIn(to) : { ready: [], ideas: [] };
   return (
     <div className="kn-over" role="dialog" aria-modal="true" aria-label={ch?.name ?? T.story}>

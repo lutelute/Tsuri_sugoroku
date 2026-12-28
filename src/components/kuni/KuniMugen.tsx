@@ -6,17 +6,18 @@ import type { ToolKind } from '../../game/kuni/blocks';
 import { DAMAGE } from '../../game/kuni/creatures';
 import { PERKS, bigNum, digBoost, foeHp, forgeCost, forgeRun, hasPerk, homeCost, hurtAt, maxHp, nextPerk, power, restRate, starsOf, startFloors, stoneTime, titleOf, yieldOf } from '../../game/kuni/mugen';
 import type { Mugen } from '../../game/kuni/mugen';
-import { homeBlueprint, homeName } from '../../game/kuni/home';
+import { homeBlueprint, homeName, homeNeeds } from '../../game/kuni/home';
+import { homeOpen } from '../../game/kuni/story';
 import { MIX_COUNT, ingredient, mixName, starsOfMix } from '../../game/kuni/mix';
 import { themeOf } from '../../game/kuni/pit';
 import { SEA } from '../../game/kuni/world';
-import { useKuniStore } from '../../store/useKuniStore';
+import { homeBill, useKuniStore } from '../../store/useKuniStore';
 import { playBad, playBuild, playCardFlip, playChime, playFanfare, playGood, playWhack } from '../../utils/sound';
 import BottomSheet from '../fx/BottomSheet';
 import Icon from '../shared/Icon';
 import KuniGlyph from './KuniGlyph';
 import { blueprintPicture, bossFace, facePicture, mixIcon, toolIcon } from './engine/icons';
-import { ItemPic, SheetHead, Tabs } from './KuniSheets';
+import { ItemPic, Need, SheetHead, Tabs } from './KuniSheets';
 import { KUNI_TEXT as T, MUGEN_TABS, kuniText } from './kuniText';
 import type { MugenTab } from './kuniText';
 
@@ -123,14 +124,17 @@ function ForgeCard({ kind }: { kind: ToolKind }) {
 
 function HomeTab({ onSettle }: { onSettle: () => void }) {
   const nation = useKuniStore(s => s.nation);
+  const census = useKuniStore(s => s.census);
   const [up, setUp] = useState(0);
-  if (!nation) return null;
+  if (!nation || !census) return null;
   const have = countOf(nation.items, 'kakera');
   const home = nation.mugen.home;
   const lv = home?.lv ?? 0;
   const cost = homeCost(lv);
   const y = home?.y ?? SEA;
-  const lack = have < cost;
+  const locked = !homeOpen(nation);
+  const bill = homeBill(nation, census, lv);
+  const lack = locked || !bill.ok;
   return (
     <div className="mg-home">
       <div className="mg-home-pics">
@@ -142,11 +146,13 @@ function HomeTab({ onSettle }: { onSettle: () => void }) {
         <Rise name={T.heart} now={`${maxHp(lv) / 2}`} next={`${maxHp(lv + 1) / 2}`} />
         <Rise name={T.resting} now={bigNum(Math.round(restRate(lv) * 60))} next={bigNum(Math.round(restRate(lv + 1) * 60))} />
       </ul>
+      {!nation.free && !locked && <span className="kn-needs mg-home-needs">{Object.entries(homeNeeds(lv)).map(([k, n]) => <Need key={k} k={k} have={countOf(nation.items, k)} need={n} ok={!bill.missing[k]} />)}</span>}
+      {locked && <p className="kn-hint"><KuniGlyph name="lock" size={16} />{T.homeLock}</p>}
       <div className="mg-act">
         <button
           type="button" className="kn-btn is-kin" data-kuni="home-up" disabled={lack}
           onClick={() => { if (!home) { onSettle(); return; } if (useKuniStore.getState().raiseHome()) { playBuild(); playFanfare(); setUp(v => v + 1); } else playBad(); }}
-        >{home ? T.homeUp : T.homeNew}<Kakera n={cost} short={lack} /></button>
+        >{home ? T.homeUp : T.homeNew}<Kakera n={cost} short={have < cost} /></button>
         {home && <button type="button" className="kn-btn" onClick={onSettle}>{T.homeMove}</button>}
       </div>
       <p className="kn-hint is-quiet"><Icon name="info" size={16} />{T.homeHint}</p>

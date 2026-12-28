@@ -20,8 +20,10 @@ export const MAX_WALKERS = 24;
 export const HELPER_PER = 3;
 
 export interface Census {
-  /** 住人の数（住める家と食べ物の少ないほう） */
+  /** 住人の数（住める家・食べ物・すみたい ひとの、いちばん少ないもの） */
   people: number;
+  /** すみたい ひとの数（さかなの ずかんから。島だけを調べたときは かぎりなし） */
+  wish: number;
   futon: number;
   /** 屋根もあかりもあるふとんの数と場所 */
   homes: number;
@@ -69,7 +71,7 @@ function hasRoof(w: World, x: number, y: number, z: number): boolean {
 
 export function takeCensus(w: World, light: LightMap = computeLight(w)): Census {
   const c: Census = {
-    people: 0, futon: 0, homes: 0, homeAt: [], noRoof: 0, dark: 0, food: 0, tanbo: 0, ikesu: 0, lamps: 0, noren: 0, ishigaki: 0, kinB: 0, flag: 0,
+    people: 0, wish: Infinity, futon: 0, homes: 0, homeAt: [], noRoof: 0, dark: 0, food: 0, tanbo: 0, ikesu: 0, lamps: 0, noren: 0, ishigaki: 0, kinB: 0, flag: 0,
     flagAt: [], towerAt: [], dai: false, kama: false,
   };
   for (let i = 0; i < SIZE; i++) {

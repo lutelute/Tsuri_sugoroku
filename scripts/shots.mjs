@@ -1444,6 +1444,56 @@ const SCENES = [
     },
   },
   {
+    name: 'kuni-first', desc: 'くにづくり: はじめの いえまで（テント・かまど待ち・だいくさん待ち・ひとが来る・海の魚）',
+    async run(t) {
+      const calm = () => t.kuni((s, e) => { for (const x of [...e.sites]) e.finish(x); const g = s.getState(); g.clearQuestUp(); g.clearChapterUp(); g.clearRankUp(); });
+      const give = items => t.kuni((s, e, items) => { const n = s.getState().nation; s.setState({ nation: { ...n, items: { ...n.items, ...items } } }); }, items);
+      await t.kuniStart();
+      await give({ maruta: 12, happa: 40 });
+      await t.clickText('せっけいず', { within: '.kn-tools' });
+      await t.wait(700);
+      await t.shot('せっけいず-はじめ');
+      await t.clickText('はっぱの テント', { tags: '.kn-plan' });
+      await t.wait(1500);
+      await t.clickText('たてる', { within: '.kn-ghostbar' });
+      await t.wait(300);
+      await calm();
+      await t.wait(2200);
+      await t.shot('テント');
+      // 3つめの章へ。かまども だいくさんも まだ
+      await t.kuni(s => { const n = s.getState().nation; s.setState({ nation: { ...n, chapter: 2, done: [], items: { ...n.items, maruta: 40, suna: 30, nendo: 40, nuno: 6, kami: 8, sekitan: 6, daiku: 2 } } }); });
+      await t.clickText('せっけいず', { within: '.kn-tools' });
+      await t.wait(600);
+      await t.shot('かまど待ち');
+      await t.page.keyboard.press('Escape');
+      await t.kuni((s, e) => { const g = s.getState(); g.reward([], { kamado: 1, daiku: 9, tsuchi: 20, ishi: 9 }); g.place(56, 41, 56, 'kamado') || g.place(56, 42, 56, 'kamado') || g.place(56, 43, 56, 'kamado'); });
+      await t.kuniPlan('ちいさな いえ');
+      await calm();
+      await t.kuniPlan('たんぼ');
+      await calm();
+      await t.wait(500);
+      await t.clickSel('.kn-plate');
+      await t.wait(400);
+      await t.shot('ようす-ひと待ち');
+      await t.page.keyboard.press('Escape');
+      await t.kuni(s => { const g = s.getState(); const n = g.nation; s.setState({ nation: { ...n, fish: 40 } }); s.getState().reward([], { hana: 1 }); s.setState({ learnt: ['res'], moved: 6, arrived: { daiku: 12, kakera: 9 } }); s.getState().clearRankUp(); s.getState().clearChapterUp(); s.getState().clearQuestUp(); });
+      await t.wait(700);
+      await t.shot('とどいた');
+      await t.clickText('やったね！');
+      await calm();
+      await t.wait(300);
+      await t.kuni((s, e) => { e.setMode('orbit'); e.focus(48, 41, 48, 52); s.getState().clearChapterUp(); s.getState().clearRankUp(); });
+      await t.wait(2500);
+      await t.shot('魚とひと');
+      await t.kuni((s, e) => { const n = s.getState().nation; s.setState({ nation: { ...n, fish: 260 } }); s.getState().reward([], { hana: 1 }); s.getState().clearRankUp(); s.getState().clearQuestUp(); const p = e.actors.pond[0]; e.focus(p.x, 40, p.z, 13); });
+      await t.wait(2600);
+      await t.shot('海の魚');
+      await t.kuni((s, e) => { const q = e.actors.pond[2]; e.focus(q.x, 40, q.z, 26); });
+      await t.wait(2600);
+      await t.shot('海の魚-ひき');
+    },
+  },
+  {
     name: 'kuni-build', desc: 'くにづくり: せっけいず・見本・足場で建てる・つくる・もちもの・くにのようす',
     async run(t) {
       await t.kuniStart();
@@ -1639,6 +1689,16 @@ const SCENES = [
       await t.set({ turnPhase: 'action_choice' });
       await t.wait(700);
       await t.shot('ひろった');
+      // まちづくりで じゅうたくを建てたとき（せっけいずを おぼえた）と、むらの旗が立った駒
+      await t.page.evaluate(() => {
+        localStorage.setItem('tsuri_kuni_card', JSON.stringify({ name: 'てすとの くに', flag: '777777777777777707777777777000777777770020077707722222227000222222222222222222222222222222222222', rank: 1, people: 2, photo: '' }));
+        window.__kuniPocket.setState({ cardSeq: 9 });
+        window.__kuniPocket.getState().receive({ daiku: 1, plan_res: 1 }, '', 0, false);
+      });
+      await t.wait(700);
+      await t.shot('おぼえた');
+      await t.wait(1800);
+      await t.shot('こまの旗');
     },
   },
   {
@@ -1679,7 +1739,7 @@ const SCENES = [
     async run(t) {
       const calm = () => t.kuni((s, e) => { for (const x of [...e.sites]) e.finish(x); const g = s.getState(); g.clearQuestUp(); g.clearChapterUp(); g.clearRankUp(); });
       await t.kuniStart();
-      await t.kuniChapter(2);
+      await t.kuniChapter(3);
       await t.kuni(s => { const n = s.getState().nation; s.setState({ nation: { ...n, items: { ...n.items, kakera: 60, tsuru1: 0, ono1: 0 } } }); });
       await t.wait(600);
       await t.shot('はじめての海');
@@ -1733,15 +1793,15 @@ const SCENES = [
     },
   },
   {
-    name: 'kuni-howto', desc: 'くにづくり: 遊び方の17ページ',
+    name: 'kuni-howto', desc: 'くにづくり: 遊び方の18ページ',
     async run(t) {
       await t.clickText('遊び方');
       await t.wait(600);
       await t.clickText('くにづくり', { tags: '[role=tab]' });
-      for (let i = 0; i < 17; i++) {
+      for (let i = 0; i < 18; i++) {
         await t.wait(2600);
         await t.shot(`p${i + 1}`);
-        if (i < 16) await t.clickText('つぎへ');
+        if (i < 17) await t.clickText('つぎへ');
       }
     },
   },

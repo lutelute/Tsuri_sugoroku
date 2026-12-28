@@ -3463,9 +3463,9 @@ rt {
 .kn-ranks .is-done i { background: #d4a843; }
 .kn-ranks .is-now { color: #a92e1d; font-weight: 700; }
 .kn-ranks .is-now i { background: #c8402a; }
-.kn-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 14px; }
-.kn-stats div { padding: 7px 4px; border-radius: 10px; background: rgba(46, 94, 140, 0.12); text-align: center; }
-.kn-stats dt { font-size: 12px; }
+.kn-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+.kn-stats div { padding: 7px 2px; border-radius: 10px; background: rgba(46, 94, 140, 0.12); text-align: center; }
+.kn-stats dt { font-size: 11.5px; white-space: nowrap; }
 .kn-stats dd { font-size: 22px; font-weight: 700; line-height: 1.15; }
 .kn-hint { display: flex; align-items: flex-start; gap: 6px; margin-top: 8px; font-size: 13.5px; line-height: 1.5; font-weight: 700; color: #a92e1d; }
 .kn-hint svg { flex: none; margin-top: 2px; }
@@ -3493,7 +3493,9 @@ rt {
 /* お祝い・知らせの札 */
 .kn-over { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 26, 44, 0.5); }
 .kn-card { position: relative; width: 100%; max-width: 380px; max-height: 92%; overflow-y: auto; padding: 20px 18px 16px; border-radius: 18px; border: 3px solid #9a6f24; color: #2a2118; text-align: center; animation: kn-pop 0.4s both; touch-action: pan-y; }
-.kn-card h3 { margin-top: 6px; font-size: 32px; line-height: 1.25; }
+.kn-card h3 { margin-top: 6px; font-size: 32px; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+.kn-card > * + h3 { margin-top: 18px; }
+.kn-card > .kn-kame + h3 { margin-top: 6px; }
 .kn-card-p { font-size: 15px; line-height: 1.75; }
 .kn-gift { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
 .kn-gift li { display: flex; flex-direction: column; align-items: center; min-width: 52px; padding: 4px; border-radius: 10px; background: rgba(212, 168, 67, 0.2); font-size: 14px; }
@@ -3565,7 +3567,7 @@ rt {
 .kn-tabs button.is-mark { border: 2px solid #c8402a; color: #a92e1d; }
 .kn-lead { display: flex; align-items: center; gap: 6px; margin: 4px 0 9px; font-size: 13.5px; line-height: 1.6; color: #5b4a36; }
 .kn-lead svg { flex: none; color: #c8402a; }
-.kn-head-side { margin-left: auto; }
+.kn-head-side { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .kn-head-side + .kn-x { margin-left: 0; }
 .kn-row-lock { display: flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: #a92e1d; }
 .kn-price { display: inline-flex; align-items: center; gap: 3px; margin-top: auto; padding: 3px 10px; border-radius: 10px; background: #f1d893; font-size: 15px; font-weight: 700; }
@@ -3998,3 +4000,10 @@ rt {
   .se-d-fog { animation: none; opacity: 0; }
   .se-d-train { animation: none; transform: translateX(140px); }
 }
+
+/* --- くにづくり: だいくさん・まちづくりで おぼえた せっけいず（v6.3） --- */
+.kn-ideas.is-crew { background: #cfe0ee; padding-left: 4px; }
+.kn-plan-pic > em { position: absolute; left: 5px; top: 5px; display: inline-flex; align-items: center; gap: 2px; padding: 1px 8px 1px 3px; border-radius: 10px; background: rgba(255, 250, 240, 0.94); color: #24496e; font-size: 14px; font-weight: 700; font-style: normal; font-variant-numeric: tabular-nums; }
+.kn-plan-town { font-size: 11px; line-height: 1.45; color: #24496e; }
+.kn-plan-town.is-on { padding: 0 8px; border-radius: 8px; background: #cfe0ee; font-weight: 700; }
+.mg-home-needs { justify-content: center; margin-top: 10px; }

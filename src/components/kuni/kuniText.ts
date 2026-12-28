@@ -1,6 +1,7 @@
 // くにづくりの画面の文。子どもがそのまま読めるように、ひらがな・カタカナだけで書く（kuniText.test.ts で確かめる）。
 import { TIERS, TOOL_NAMES } from '../../game/kuni/blocks';
 import type { ToolKind } from '../../game/kuni/blocks';
+import { CREW, TOWN_NAMES } from '../../game/kuni/crew';
 
 export const KUNI_TEXT = {
   title: 'くにづくり',
@@ -35,7 +36,7 @@ export const KUNI_TEXT = {
   jump: 'ジャンプ',
   eat: 'たべる',
   // せっけいず
-  planLead: 'えらんだら、たてたい ばしょを おしてね',
+  planLead: 'だいくさんは、すごろくと おてつだいで くるよ',
   planMove: 'たてたい ばしょを おして うごかせるよ',
   planBig: 'おおもの',
   planUsual: 'いえと まち',
@@ -71,8 +72,8 @@ export const KUNI_TEXT = {
   newIdeas: 'はつめい できるように なった',
   hint: 'どうやるの？',
   // おてつだいポイント
-  pointLead: 'おてつだいで ためた ポイントを、ひらめきに かえられるよ',
-  pointRate: '1ポイントで ひらめき 1こ',
+  pointLead: 'おてつだいで ためた ポイントで、ひらめきと だいくさんが くるよ',
+  pointRate: `1ポイントで ひらめき 1こと、だいくさん ${CREW.point}にん`,
   pointHave: 'のこりの ポイント',
   pointGo: 'かえる',
   pointSure: 'かえた ポイントは もどせないよ。かえて いい？',
@@ -97,6 +98,9 @@ export const KUNI_TEXT = {
   food: 'たべもの',
   needFood: 'たべものが たりないよ。たんぼか いけすを つくろう',
   needHome: 'いえが たりないよ。やねの したに ふとんと ちょうちんを おこう',
+  wish: 'すみたい ひと',
+  crew: 'だいくさん',
+  needWish: 'すみたい ひとが たりないよ。すごろくで あたらしい さかなを つろう',
   helper: 'ひとが ふえると、すごろくで ひろう そざいも、だいくさんも ふえるよ',
   edit: 'なまえと はたを かえる',
   ok: 'きめた！',
@@ -128,6 +132,13 @@ export const KUNI_TEXT = {
   toolsLead: 'いちばん いい どうぐが、かってに つかわれるよ',
   cat: 'にゃーん',
   gathered: 'ひろった！',
+  learnt: 'せっけいずを おぼえた！',
+  idea: 'ひらめき',
+  learntLead: 'まちづくりで たてた ものを、しまでも たてられるよ',
+  learntMark: 'まちづくりで おぼえた',
+  greet: 'だいくさんが きた！',
+  greetHow: 'たてるときに てつだって くれるよ。すごろくで とまるか、おてつだいを すると、また きて くれる。いままでの いえと ひとは そのまま だよ',
+  movedHow: 'つった さかなの うわさを きいて、しまに すみたいんだって。いえを たてて あげよう',
   helped: 'てつだい',
   morning: 'あさに なったよ',
   nightCome: 'よるに なったよ。ふとんで ねると すぐ あさ',
@@ -156,6 +167,7 @@ export const KUNI_TEXT = {
   wideSub: 'こまかく ほりたいときは けしてね',
   heart: 'ハート',
   resting: 'るすばん（1じかんの かけら）',
+  homeLock: '3つめの おはなしが おわると、じぶんの いえを たてられるよ',
   homeNew: 'いえを たてる',
   homeUp: 'おおきく する',
   homeMove: 'ひっこす',
@@ -237,7 +249,7 @@ export const KUNI_TEXT = {
   sea: 'うみの ちず',
   seaShort: 'ちず',
   seaLead: 'しまを みつけて、つないで、おおきな くにに しよう',
-  seaLock: 'むらに なるか、2つめの おはなしが おわると、ふねで うみへ でられるよ',
+  seaLock: 'むらに なるか、3つめの おはなしが おわると、ふねで うみへ でられるよ',
   seaLesson: 'うみの むこうに しまが あるみたい！',
   seaLessonHow: 'ちずで くもを おして みよう',
   seaCloud: 'まだ しらない うみ',
@@ -293,6 +305,11 @@ export type CraftTab = (typeof CRAFT_TABS)[number]['id'];
 
 export const kuniText = {
   rankUp: (name: string) => `${name}に なった！`,
+  crewOf: (n: number) => `だいくさん ${n}にん`,
+  moved: (n: number) => `すみたい ひとが ${n}にん ふえた！`,
+  /** 図鑑の いまの数と、つぎの ひとりが来る数 */
+  nextWish: (fish: number, next: number) => `ずかん ${fish}しゅるい。あと ${next - fish}しゅるいで、もう ひとり きたく なるよ`,
+  orTown: (kind: string) => `まちづくりで「${TOWN_NAMES[kind]}」を たてても ひらくよ`,
   noRoof: (n: number) => `やねの ない ふとんが ${n}つ あるよ`,
   dark: (n: number) => `くらくて すめない ふとんが ${n}つ。ちょうちんを ちかくに おこう`,
   progress: (now: number, need: number) => `${Math.min(now, need)}/${need}`,

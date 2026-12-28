@@ -1,10 +1,12 @@
 // くにづくり: ストーリー（章と おねがい）・ひらめき・はつめい・たからばこの中身・村の おねがい。
-// - おねがいを かなえると「ひらめき」がもらえ、3つ かなえると つぎの章へ進む。章が進むと、作れる物が増える。
-// - ひらめきは「はつめい」（せっけいずと作り方を開く）と、むずかしい おねがいを とばすのに使う。おてつだいポイントからも かえられる。
+// - おねがいを かなえると「ひらめき」がもらえ、その章のを ぜんぶ かなえると つぎの章へ進む。章が進むと、作れる物が増える。
+// - ひらめきは「はつめい」（せっけいずと作り方を開く）と、むずかしい おねがいを とばすのに使う。おてつだいポイントからも もらえる。
+// - いえは3つめの章。もの（しま）・だいくさん（すごろくと おてつだい）・ひと（さかなの ずかん）が そろって、はじめて ひとが すむ。
 // - ひらめきが無くても、ストーリーは最後まで進める（作り方が開くのが遅くなるだけ）。
 import { bestTier, countOf } from './blocks';
 import type { Items, Recipe } from './blocks';
 import { BIG_COUNT, BLUEPRINTS } from './blueprints';
+import { TOWN_PLANS } from './crew';
 import type { Blueprint } from './blueprints';
 import type { Census } from './nation';
 import type { Nation } from './save';
@@ -44,34 +46,41 @@ const has = (v: boolean): number => (v ? 1 : 0);
 /** いままでに建てた大物の種類 */
 export const bigsDone = (n: Nation): number => BLUEPRINTS.filter(b => b.big && did(n, `bp:${b.id}`) > 0).length;
 
+/** はじめての いえと ひと。さかなの ずかんが 10しゅるいで、ふたり やって くる（crew.speciesFor） */
+const FIRST_HOME: readonly Quest[] = [
+  q('koya', 'ちいさな いえを たてよう', 'せっけいず → ちいさな いえ', 2, 2, (_, c) => c.homes, 'plan', 'koya'),
+  q('tanbo', 'たんぼを つくろう', 'せっけいず → たんぼ', 3, 2, (_, c) => c.tanbo, 'plan', 'tanbo'),
+  q('people', 'ふたり すむ しまに しよう', 'いえと たべものと、10しゅるいの さかなで ひとが くる', 2, 1, (_, c) => c.people),
+];
+
 export const CHAPTERS: readonly Chapter[] = [
   {
-    id: 'mujinto', name: 'むじんとう', tale: 'わしは かめじい。この しまに くるのは きみが はじめてじゃ。まずは きを きって、どうぐを つくってみよう。', gift: { onigiri: 3, sekitan: 4 },
+    id: 'mujinto', name: 'むじんとう', tale: 'わしは かめじい。この しまに くるのは きみが はじめてじゃ。まずは きを きって、ねる ところを つくろう。', gift: { onigiri: 3, sekitan: 4, kami: 3 },
     quests: [
       q('logs', 'まるたを 10こ あつめよう', 'きを ゆびで ながおし', 10, 1, n => did(n, 'get:maruta'), 'tree'),
       q('dai', 'さぎょうだいを つくって おこう', 'つくる → さぎょうだい → おく', 1, 1, (_, c) => has(c.dai), 'craft', 'sagyoudai'),
+      q('tent', 'はっぱの テントを たてよう', 'せっけいず → はっぱの テント', 1, 1, (n, c) => Math.max(did(n, 'bp:tent'), c.homes), 'plan', 'tent'),
+    ],
+  },
+  {
+    id: 'ishi', name: 'いしの どうぐ', tale: 'これで あめが ふっても だいじょうぶ。じゃが、いえを たてるには かわらが いる。いしを ほって、かまどを つくろう。', gift: { nendo: 26, suna: 14, nuno: 3, sekitan: 4 },
+    quests: [
       q('tsuru', 'きの つるはしを つくろう', 'さぎょうだいが あると つくれる', 1, 1, n => has(bestTier(n.items, 'tsuru') >= 1), 'craft', 'tsuru1'),
-    ],
-  },
-  {
-    id: 'ie', name: 'はじめの いえ', tale: 'おお、じょうずじゃ。つぎは いえと たんぼを つくろう。すむ ところと たべものが あれば、ひとが やって くるぞ。', gift: { nuno: 3, kami: 4, maruta: 6 },
-    quests: [
-      q('koya', 'ちいさな いえを たてよう', 'せっけいず → ちいさな いえ', 2, 2, (_, c) => c.homes, 'plan', 'koya'),
-      q('tanbo', 'たんぼを つくろう', 'せっけいず → たんぼ', 3, 2, (_, c) => c.tanbo, 'plan', 'tanbo'),
-      q('people', 'ふたり すめる しまに しよう', 'いえと たべものが そろうと、ひとが くる', 2, 1, (_, c) => c.people),
-    ],
-  },
-  {
-    id: 'ishi', name: 'いしの どうぐ', tale: 'きの つるはしが あれば いしが ほれる。いしの どうぐは もっと つよいぞ。やまや あなの なかを ほってごらん。', gift: { nendo: 16, suna: 12, sekitan: 6 },
-    quests: [
       q('stone', 'いしを 20こ ほろう', 'つちを したに ほると いしが でる', 20, 2, n => did(n, 'get:ishi')),
       q('kamado', 'かまどを つくって おこう', 'いし 8こで つくれる', 1, 2, (_, c) => has(c.kama), 'craft', 'kamado'),
-      q('tsuru2', 'いしの つるはしを つくろう', 'つくる → どうぐ', 1, 2, n => has(bestTier(n.items, 'tsuru') >= 2), 'craft', 'tsuru2'),
+    ],
+  },
+  {
+    id: 'ie', name: 'はじめの いえ', tale: 'いよいよ いえじゃ。かわらを やいて、だいくさんを よぼう。きみが つった さかなの うわさを きいて、すみたい ひとも やって くるぞ。', gift: { nuno: 3, kami: 4, maruta: 6 },
+    quests: [
+      q('kawara', 'かわらを やこう', 'ねんどを かまどで やく', 1, 1, n => did(n, 'make:kawara'), 'craft', 'kawara'),
+      ...FIRST_HOME,
     ],
   },
   {
     id: 'doukutsu', name: 'やまの ほらあな', tale: 'やまの ふもとに ほらあなが ある。ちかには たからものが いっぱいじゃ。くらい ところには ようかいも でる。たいまつを わすれずにな。', gift: { taimatsu: 12, onigiri: 4, nuno: 4 },
     quests: [
+      q('tsuru2', 'いしの つるはしを つくろう', 'てつを ほるのに いる', 1, 2, n => has(bestTier(n.items, 'tsuru') >= 2), 'craft', 'tsuru2'),
       q('torch', 'たいまつを 6こ おこう', 'くらい ところを あかるく', 6, 2, n => did(n, 'put:taimatsu'), 'craft', 'taimatsu'),
       q('cave', 'ほらあなに はいろう', 'あかい やじるしの ほうへ あるこう', 1, 2, n => did(n, 'zone:doukutsu'), 'doukutsu'),
       q('tetsu', 'てつの つるはしを つくろう', 'てつの つぶを かまどで やく', 1, 3, n => has(bestTier(n.items, 'tsuru') >= 3), 'craft', 'tsuru3'),
@@ -152,8 +161,23 @@ export const CHAPTERS: readonly Chapter[] = [
 ];
 export const LAST_CHAPTER = CHAPTERS.length;
 
+/**
+ * v6.2 までの順番（いえ → いしの どうぐ）。その途中だった くに（Nation.old）は、2つめと3つめの章だけ この順のまま続ける。
+ * 4つめからは どちらも同じ。
+ */
+const OLD_CHAPTERS: readonly Chapter[] = CHAPTERS.map((c, i) => (
+  i === 1 ? { ...CHAPTERS[2], gift: { nuno: 3, kami: 4, maruta: 6 }, quests: FIRST_HOME }
+    : i === 2 ? {
+      ...CHAPTERS[1], gift: { nendo: 16, suna: 12, sekitan: 6 },
+      quests: [
+        ...CHAPTERS[1].quests.filter(v => v.id !== 'tsuru'),
+        q('tsuru2', 'いしの つるはしを つくろう', 'つくる → どうぐ', 1, 2, n => has(bestTier(n.items, 'tsuru') >= 2), 'craft', 'tsuru2'),
+      ],
+    } : c));
+export const chaptersOf = (n: Pick<Nation, 'old'>): readonly Chapter[] => (n.old ? OLD_CHAPTERS : CHAPTERS);
+
 /** いまの章（ぜんぶ終わっていれば undefined） */
-export const chapterOf = (n: Pick<Nation, 'chapter'>): Chapter | undefined => CHAPTERS[n.chapter];
+export const chapterOf = (n: Pick<Nation, 'chapter' | 'old'>): Chapter | undefined => chaptersOf(n)[n.chapter];
 /** おねがいを とばすのに要る ひらめき */
 export const skipCost = (quest: Quest): number => quest.idea + 2;
 
@@ -198,10 +222,17 @@ export const INVENTIONS: readonly Invention[] = [
   ...RECIPE_GROUPS.map(g => ({ ...g, id: `r:${g.id}` })),
 ].sort((a, b) => a.ch - b.ch || a.cost - b.cost);
 
-/** その せっけいずが使えるか */
-export function bpOpen(n: Pick<Nation, 'chapter' | 'known' | 'free'>, bp: Blueprint): boolean {
-  return n.chapter >= bp.ch && (bp.cost === 0 || n.known.includes(bp.id));
+/** この章まで進むと（はじめの いえが すんだら）、じぶんの いえと、まちづくりで おぼえた せっけいずが使える */
+export const AFTER_HOME = 3;
+/** その せっけいずが使えるか（章で開く・ひらめきで開く・まちづくりで おぼえた） */
+export function bpOpen(n: Pick<Nation, 'chapter' | 'known' | 'plans' | 'old'>, bp: Blueprint): boolean {
+  if (n.known.includes(bp.id) || learned(n, bp)) return true;
+  return bp.cost === 0 && n.chapter >= (n.old && bp.ch < AFTER_HOME ? 0 : bp.ch);
 }
+/** まちづくりで建てたことがあって、つかえる物か */
+export const learned = (n: Pick<Nation, 'chapter' | 'plans'>, bp: Blueprint): boolean => n.chapter >= AFTER_HOME && n.plans.some(k => TOWN_PLANS[k]?.includes(bp.id));
+/** じぶんの いえを建てられるか（前から建てている人は、そのまま） */
+export const homeOpen = (n: Pick<Nation, 'chapter' | 'old' | 'mugen'>): boolean => n.chapter >= AFTER_HOME || !!n.old || !!n.mugen.home;
 /** その作り方が開いているか（置き場所の さぎょうだい・かまど は別に見る） */
 export function gateOpen(n: Pick<Nation, 'known'>, r: Recipe): boolean {
   return !r.gate || n.known.includes(`r:${r.gate}`);

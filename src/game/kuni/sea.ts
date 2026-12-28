@@ -15,7 +15,7 @@ import type { Census } from './nation';
 export const HOME = 'home';
 /** この段（むら）になるか、この章まで進むと、海へ出られる */
 export const SEA_RANK = 1;
-export const SEA_CHAPTER = 2;
+export const SEA_CHAPTER = 3;
 
 /** 島ごとに覚えておく調べ（その島を開いていない間も、国ぜんぶの数に足す） */
 export interface Tally { homes: number; tanbo: number; ikesu: number; lamps: number; noren: number; ishigaki: number; kinB: number; flag: number; dai: boolean; kama: boolean; area: number; /** 使っている まぜブロックの番号の所 */ mix: number[] }
@@ -160,9 +160,9 @@ export const awayDays = (seen: number, now: number): number => (seen > 0 && now 
 export function tallyOf(c: Census, area: number, mix: number[]): Tally {
   return { homes: c.homes, tanbo: c.tanbo, ikesu: c.ikesu, lamps: c.lamps, noren: c.noren, ishigaki: c.ishigaki, kinB: c.kinB, flag: c.flag, dai: c.dai, kama: c.kama, area, mix };
 }
-/** いまいる島の調べ here に、ほかの島の分を足した、国ぜんぶの調べ。場所（homeAt など）は、いまいる島の分だけ */
-export function wholeCensus(here: Census, lands: readonly Land[], at: string): Census {
-  const c: Census = { ...here };
+/** いまいる島の調べ here に、ほかの島の分を足した、国ぜんぶの調べ。場所（homeAt など）は、いまいる島の分だけ。wish は すみたい ひとの数 */
+export function wholeCensus(here: Census, lands: readonly Land[], at: string, wish = Infinity): Census {
+  const c: Census = { ...here, wish };
   for (const l of joined(lands)) {
     if (l.id === at || l.uid) continue;
     const s = l.sum;
@@ -172,7 +172,7 @@ export function wholeCensus(here: Census, lands: readonly Land[], at: string): C
     c.kama ||= s.kama;
   }
   c.food = c.tanbo * FOOD.tanbo + c.ikesu * FOOD.ikesu;
-  c.people = Math.min(c.homes, c.food);
+  c.people = Math.min(c.homes, c.food, wish);
   return c;
 }
 
