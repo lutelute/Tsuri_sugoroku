@@ -246,7 +246,7 @@ function TargetGame({ fish, equipment, headStart = false, onSuccess, onFail }: T
             <div key={f.id} className="absolute w-0 h-0 pointer-events-none" style={{ left: f.x, top: f.y }}>
               <span className="fg-ripple" style={{ width: 96, height: 96, borderColor: 'rgba(247,231,184,0.9)', borderWidth: 3 }} />
               <Splash count={8} distance={44} color="#f7e7b8" />
-              <span className="um-ink absolute -translate-x-1/2 -translate-y-[160%] fg-pop font-brush text-2xl text-kin-300 whitespace-nowrap"><Ruby>当たり</Ruby></span>
+              <span className="um-ink absolute -translate-x-1/2 -translate-y-[160%] fg-pop font-brush text-2xl text-kin-300 whitespace-nowrap"><Ruby>成功</Ruby></span>
             </div>
           ) : (
             <span
@@ -268,10 +268,10 @@ function TargetGame({ fish, equipment, headStart = false, onSuccess, onFail }: T
           />
         </div>
       </div>
-      <p className="relative z-[1] text-xs text-washi/70 mt-2 shrink-0 fg-tall-only"><Ruby>外すと魚が驚いて速くなる</Ruby></p>
+      <p className="relative z-[1] text-xs text-washi/70 mt-2 shrink-0 fg-tall-only"><Ruby>はずすと、魚がびっくりして速くなる</Ruby></p>
 
       {!started && (
-        <MiniGameIntro game="target" bonusText={headStart ? `会心の合わせ: 時間 +${HEAD_START_TIME_S}秒` : undefined} onDone={() => setStarted(true)} />
+        <MiniGameIntro game="target" bonusText={headStart ? `ぴったり！ 時間 +${HEAD_START_TIME_S}秒` : undefined} onDone={() => setStarted(true)} />
       )}
       {finished && <FinishFlash state={finished} fishId={fish.id} rarity={fish.rarity} />}
     </div>

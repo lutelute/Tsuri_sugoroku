@@ -1,16 +1,16 @@
 // 地図の上の町の姿（家並み）の置き場所を決める純粋関数。
 // 既定はマスの左上。そこが地名・ほかのマス（中継マスも）・ほかの町の家並みにかぶるときは、
-// 真上・左・左下の中から、かぶりのいちばん少ない場所を選ぶ（どのマスの町か分かるよう、いつも左か上）。
-// 寄った表示（1.2 倍・寄りの地名）と中くらいの表示（1.5 倍・中の地名）の両方で見て、1つに決める。
+// 真上・左・左下などの中から、かぶりのいちばん少ない場所を選ぶ（どのマスの町か分かるよう、いつも左か上）。
+// 寄った表示（1.05 倍・寄りの地名）と中くらいの表示（1.15 倍・中の地名）の両方で見て、1つに決める。
 // 盤と地名の配置は不変なので障害物は一度だけ作り、町ごとの近くの障害物も覚えておく。
 import { BOARD_NODES, NODE_MAP } from '../../data/boardNodes';
 import type { BoardNode } from '../../game/types';
 import { CITY_SPECIALTIES } from '../../data/citySpecialties';
 import { LABEL_FONT, LABEL_LAYOUT } from './labelLayout';
 import type { LabelLod } from './labelLayout';
-import { nodeRadius } from './mapTheme';
+import { nodePop, nodeRadius } from './mapTheme';
 
-export type TownAnchor = 'ul' | 'uc' | 'l' | 'dl';
+export type TownAnchor = 'ul' | 'uc' | 'l' | 'dl' | 'ull' | 'lu' | 'ld';
 
 export interface Box { x0: number; y0: number; x1: number; y1: number }
 
@@ -27,15 +27,18 @@ export interface TownPlace {
   v: -1 | 1;
 }
 
-/** index.css の .tw-town の倍率と同じにすること（寄り 1.2・中 1.3） */
-export const TOWN_SCALE: Record<Exclude<LabelLod, 'far'>, number> = { near: 1.2, mid: 1.3 };
+/** index.css の .tw-town の倍率と同じにすること（寄り 1.05・中 1.15） */
+export const TOWN_SCALE: Record<Exclude<LabelLod, 'far'>, number> = { near: 1.05, mid: 1.15 };
 
 // 家並みはいつもマスの「左か上」に置く（右上は駒のピン、右は名産の印の場所。どのマスの町か迷わせない）
 const ANCHORS: { anchor: TownAnchor; h: -1 | 0 | 1; v: -1 | 1; pref: number; at: (n: BoardNode, r: number) => [number, number] }[] = [
-  { anchor: 'ul', h: -1, v: -1, pref: 0, at: (n, r) => [n.x - 0.3, n.y - r] },
-  { anchor: 'uc', h: 0, v: -1, pref: 0.25, at: (n, r) => [n.x, n.y - r - 0.8] },
+  { anchor: 'ul', h: -1, v: -1, pref: 0, at: (n, r) => [n.x - r * 0.62, n.y - r * 0.72] },
+  { anchor: 'uc', h: 0, v: -1, pref: 0.25, at: (n, r) => [n.x, n.y - r - nodePop(n) - 0.8] },
   { anchor: 'l', h: -1, v: -1, pref: 0.45, at: (n, r) => [n.x - r - 1.6, n.y + 3.6] },
-  { anchor: 'dl', h: -1, v: 1, pref: 0.9, at: (n, r) => [n.x - 0.3, n.y + r + 0.8] },
+  { anchor: 'ull', h: -1, v: -1, pref: 0.8, at: (n, r) => [n.x - r * 0.2, n.y - r - nodePop(n) - 0.8] },
+  { anchor: 'lu', h: -1, v: -1, pref: 0.8, at: (n, r) => [n.x - r - 1.2, n.y - r * 0.3] },
+  { anchor: 'ld', h: -1, v: -1, pref: 0.8, at: (n, r) => [n.x - r - 1.6, n.y + r + 2] },
+  { anchor: 'dl', h: -1, v: 1, pref: 0.9, at: (n, r) => [n.x - 0.3, n.y + r + 2.8] },
 ];
 
 function overlap(a: Box, b: Box): number {
@@ -89,10 +92,10 @@ const STATIC: Record<'near' | 'mid', Obstacle[]> = (() => {
     for (const l of labelBoxes(lod)) out.push({ box: l.box, weight: LABEL_WEIGHT, owner: l.id });
     for (const n of BOARD_NODES) {
       const r = nodeRadius(n) + (n.type === 'route' ? 1.6 : 1.2);
-      out.push({ box: { x0: n.x - r, y0: n.y - r, x1: n.x + r, y1: n.y + r }, weight: NODE_WEIGHT, owner: n.id });
+      out.push({ box: { x0: n.x - r, y0: n.y - r - nodePop(n), x1: n.x + r, y1: n.y + r }, weight: NODE_WEIGHT, owner: n.id });
       // 名産の印（マスの右）
       if (CITY_SPECIALTIES[n.id]) {
-        const x = n.x + nodeRadius(n) + 2;
+        const x = n.x + nodeRadius(n) + 3.5;
         out.push({ box: { x0: x - 2, y0: n.y - 2, x1: x + 14, y1: n.y + 16 }, weight: 2 });
       }
     }

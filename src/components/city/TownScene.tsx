@@ -367,9 +367,9 @@ export default function TownScene({ city, nodeId, players, turn, selected = null
 
   const labelOf = (s: SlotModel): string => {
     const p = s.plot;
-    if (!p) return `区画${s.index + 1}: 空き地`;
-    const lv = isUpgradable(p.kind) ? ` 等級${p.level}` : '';
-    return `区画${s.index + 1}: ${BUILDING_INFO[p.kind].name}${lv}（${players[p.owner]?.name ?? ''}）${p.vacant ? ' 空き家' : ''}`;
+    if (!p) return `土地${s.index + 1}: 空き地`;
+    const lv = isUpgradable(p.kind) ? ` レベル${p.level}` : '';
+    return `土地${s.index + 1}: ${BUILDING_INFO[p.kind].name}${lv}（${players[p.owner]?.name ?? ''}）${p.vacant ? ' 空き家' : ''}`;
   };
   const onKey = (e: KeyboardEvent<SVGRectElement>, index: number) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -388,7 +388,7 @@ export default function TownScene({ city, nodeId, players, turn, selected = null
 
   return (
     <div className={`tw-scene ${className}`} data-guide={guide ? 'plots' : undefined}>
-      <svg viewBox={`0 0 ${m.W} ${m.H}`} className="tw-svg" role={interactive ? 'group' : 'img'} aria-label={`${m.name}の街並み`}>
+      <svg viewBox={`0 0 ${m.W} ${m.H}`} className="tw-svg" role={interactive ? 'group' : 'img'} aria-label={`${m.name}の町並み`}>
         <defs>
           <filter id={ids.gray} x="-5%" y="-5%" width="110%" height="110%" colorInterpolationFilters="sRGB">
             <feColorMatrix type="matrix" values="0.36 0.36 0.14 0 0.02  0.3 0.42 0.14 0 0.02  0.3 0.36 0.2 0 0.03  0 0 0 1 0" />

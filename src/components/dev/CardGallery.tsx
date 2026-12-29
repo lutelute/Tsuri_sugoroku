@@ -6,11 +6,11 @@ import FishDetail from '../encyclopedia/FishDetail';
 import Ruby from '../shared/Ruby';
 
 const TIERS: { rarity: FishRarity; label: string }[] = [
-  { rarity: 'common', label: 'コモン' },
-  { rarity: 'uncommon', label: 'アンコモン' },
+  { rarity: 'common', label: 'ふつう' },
+  { rarity: 'uncommon', label: 'ややレア' },
   { rarity: 'rare', label: 'レア' },
-  { rarity: 'legendary', label: 'レジェンダリー' },
-  { rarity: 'mythical', label: 'ミシカル' },
+  { rarity: 'legendary', label: '伝説' },
+  { rarity: 'mythical', label: '幻' },
 ];
 const SAMPLES = TIERS.flatMap(tier => {
   const fish = FISH_DATABASE.find(f => f.rarity === tier.rarity);

@@ -19,12 +19,12 @@ const CITY_GOAL_REWARDS = [5000, 3000, 2000, 1000];
 
 /** まちづくり: 中継マスの小さな道中イベント（釣り旅のカードの代わり） */
 const ROAD_EVENTS: { title: string; body: string; amount: number }[] = [
-  { title: '道の駅で名産を売った', body: '旅の途中で仕入れた名産が売れた', amount: 600 },
-  { title: '峠の茶屋でひと休み', body: '団子代を払った', amount: -300 },
+  { title: '道の駅で名物を売った', body: '旅の途中で買ってきた名物が売れた', amount: 600 },
+  { title: '山道のお茶屋でひと休み', body: 'だんごを食べてお金を払った', amount: -300 },
   { title: '落とし物を届けた', body: '持ち主からお礼をもらった', amount: 500 },
   { title: '通行料', body: '有料道路を通った', amount: -400 },
   { title: '観光客を案内した', body: 'ガイド料をもらった', amount: 800 },
-  { title: '渋滞にはまった', body: '燃料代がかさんだ', amount: -500 },
+  { title: '道が混んでいた', body: 'ガソリン代が多くかかった', amount: -500 },
 ];
 
 /** まちづくり: ゴール到着の処理（着順賞金は1人1回。以後は記念のみ） */
@@ -68,7 +68,7 @@ export function executeCityNodeAction(set: GameSet, get: GameGet, nodeId: string
       .sort((a, b) => a.d - b.d || a.i - b.i)
       .map(x => x.pl);
     const lost = player.isCpu ? '' : firstCpuQuote(rivals, 'destination_lost', st.turn);
-    say(`目的地「${node.name}」に一番乗り！`, lost + withCpuLine(player, 'destination', `賞金 ¥${city.destinationReward.toLocaleString()} 獲得。この町に特需が起き、工事が1回多くできる。次の目的地は「${nextName}」（¥${nd.reward.toLocaleString()}）`, st.turn));
+    say(`目的地「${node.name}」に一番乗り！`, lost + withCpuLine(player, 'destination', `賞金 ¥${city.destinationReward.toLocaleString()} をもらった。この町は大にぎわい。工事も1回多くできる。次の目的地は「${nextName}」（¥${nd.reward.toLocaleString()}）`, st.turn));
     nextCity = startBoom({ ...city, destination: nd.nodeId, destinationReward: nd.reward }, nodeId);
     nextCity = tallyFirst(nextCity, currentPlayerIndex); // お題: 一番乗りの回数
     bonusActions += CITY_ECONOMY.destinationBonusActions;
@@ -93,7 +93,7 @@ export function executeCityNodeAction(set: GameSet, get: GameGet, nodeId: string
     // 瓦版は ¥500×物価 以上の買い物だけ（小さな買い物は静かに払う。下の帯の所持金の増減で分かる）
     if (showFeeNotice(fees.total, priceScale(st.turn))) {
       const who = fees.payments.map(x => players[x.owner]?.name).filter(Boolean).join('・');
-      say(`${node.name}で買い物`, `¥${fees.total.toLocaleString()} を${who}の店へ（他人の商業地・観光名所がある町）`);
+      say(`${node.name}で買い物`, `¥${fees.total.toLocaleString()} を${who}のお店へ（ほかの人のお店や観光名所がある町）`);
     }
   }
 
@@ -104,7 +104,7 @@ export function executeCityNodeAction(set: GameSet, get: GameGet, nodeId: string
     // 瓦版は、その対局でその人が初めて視察したときだけ。2回目からは町の画面の「視察済み」の札だけ
     if (showInspectNotice(nextCity.inspectNoticed, currentPlayerIndex)) {
       nextCity = { ...nextCity, inspectNoticed: [...(nextCity.inspectNoticed ?? []), currentPlayerIndex] };
-      say(`${node.name}を視察`, `次の月末、この町の${player.name}の建物は発展しやすくなる。これからは町の画面の「視察済み」の札を見よう`);
+      say(`${node.name}を見回り`, `次の月末、この町の${player.name}の建物は育ちやすくなる。町の画面の「見回りずみ」がその印`);
     }
   }
 
@@ -133,7 +133,7 @@ export function executeCityNodeAction(set: GameSet, get: GameGet, nodeId: string
         const ev = ROAD_EVENTS[Math.floor(random() * ROAD_EVENTS.length)];
         const amount = ev.amount * priceScale(st.turn); // 道中の額も物価で年ごとに上がる
         p.money = Math.max(0, p.money + amount);
-        say(`道中: ${ev.title}`, `${ev.body}（${amount >= 0 ? '+' : '−'}¥${Math.abs(amount).toLocaleString()}）`);
+        say(`旅の途中：${ev.title}`, `${ev.body}（${amount >= 0 ? '+' : '−'}¥${Math.abs(amount).toLocaleString()}）`);
       }
       break;
     }
@@ -145,8 +145,8 @@ export function executeCityNodeAction(set: GameSet, get: GameGet, nodeId: string
       const g = claimCityGoal(st.cityGoalClaims, currentPlayerIndex);
       goalClaims = g.claims;
       p.money += g.reward;
-      if (g.order !== null) say(`南の果てに${g.order + 1}番目に到達！`, `着順賞金 ¥${g.reward.toLocaleString()}（賞金は1人1回）。まちづくりはまだまだ続く`);
-      else say('南の果てに再訪', 'ゴール賞金はもう受け取り済み。町へ戻って稼ごう');
+      if (g.order !== null) say(`南のゴールに${g.order + 1}番目に着いた！`, `ゴールした順の賞金 ¥${g.reward.toLocaleString()}（賞金は1人1回）。まちづくりはまだまだ続く`);
+      else say('南のゴールにまた来た', 'ゴール賞金はもう受け取り済み。町へ戻って稼ごう');
       break;
     }
     case 'start':
@@ -161,7 +161,7 @@ export function executeCityNodeAction(set: GameSet, get: GameGet, nodeId: string
     const card = drawCard();
     const added = addCard(cards, currentPlayerIndex, card);
     cards = added.cs;
-    const extra = added.discarded ? `（手札がいっぱいなので「${CARD_INFO[added.discarded].name}」を捨てた）` : '';
+    const extra = added.discarded ? `（手持ちのカードがいっぱいなので「${CARD_INFO[added.discarded].name}」を捨てた）` : '';
     say(`カード「${CARD_INFO[card].name}」を手に入れた`, `${CARD_INFO[card].desc}${extra}`);
   }
 

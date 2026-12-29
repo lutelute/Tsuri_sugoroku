@@ -27,7 +27,7 @@ export default function CardPlayBurst({ id, onDone }: { id: CityCardId; onDone: 
         <div className="fx-ring" />
         <CardFace id={id} width={84} />
         <span className="absolute -right-5 -bottom-3">
-          <Stamp tone="shu" size={44} delay={180} tilt={-12}>発動</Stamp>
+          <Stamp tone="shu" size={44} delay={180} tilt={-12}>使った！</Stamp>
         </span>
       </div>
     </div>,

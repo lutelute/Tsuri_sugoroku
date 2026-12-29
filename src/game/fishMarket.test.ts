@@ -29,14 +29,14 @@ const stats = (over: Partial<TownStats>): TownStats => ({
 /** 7月の巡（1巡目=4月なので 4・16・28巡目） */
 const JULY = [4, 16, 28];
 
-describe('魚市場: 賑わい（fishMarketMul）', () => {
+describe('魚市場: にぎわい（fishMarketMul）', () => {
   it('何も無い町は 1.0。町でないマスも 1.0', () => {
     const s = createInitialCityState();
     expect(fishMarketMul(s, TOWN)).toBe(1);
     expect(fishMarketMul(s, 'start')).toBe(1);
   });
 
-  it('商業の等級の合計×0.15（上限6）・漁港 +0.5・発展度×0.1 を足す', () => {
+  it('お店のレベルの合計×0.15（上限6）・漁港 +0.5・町レベル×0.1 を足す', () => {
     const s = createInitialCityState();
     expect(fishMarketMul(withPlots(s, TOWN, [plot('com', 2)]), TOWN)).toBeCloseTo(1.3, 5);
     expect(fishMarketMul(withPlots(s, TOWN, [plot('com', 3), plot('com', 1)]), TOWN)).toBeCloseTo(1.6, 5);
@@ -44,21 +44,21 @@ describe('魚市場: 賑わい（fishMarketMul）', () => {
     expect(fishMarketMul(withPlots(s, TOWN, [], 2), TOWN)).toBeCloseTo(1.2, 5);
   });
 
-  it('いちばん賑わっても 2.7（商業は等級6ぶんまで・漁港・発展度参）', () => {
+  it('いちばん賑わっても 2.7（お店はレベル6ぶんまで・漁港・町レベル参）', () => {
     const s = withPlots(createInitialCityState(), TOWN, [plot('com', 3), plot('com', 3), plot('com', 3), plot('port')], 3);
     expect(fishMarketMul(s, TOWN)).toBeCloseTo(2.7, 5);
   });
 
-  it('空き家の商業地は数えない', () => {
+  it('空き家のお店は数えない', () => {
     const s = withPlots(createInitialCityState(), TOWN, [plot('com', 3, { vacant: true }), plot('com', 1)]);
     expect(fishMarketMul(s, TOWN)).toBeCloseTo(1.15, 5);
   });
 });
 
-describe('魚市場: 漁場（fisheryOf）', () => {
+describe('魚市場: 釣り場の状態（fisheryOf）', () => {
   const s = createInitialCityState();
 
-  it('公害3以上で荒れ（売値0.6倍）、6以上でひどく荒れ（コモンだけ・売値0.3倍）', () => {
+  it('公害3以上で荒れ（売値0.6倍）、6以上でひどく荒れ（ふつうだけ・売値0.3倍）', () => {
     const rough = fisheryOf(s, TOWN, stats({ pollution: 3 }));
     expect(rough.level).toBe('rough');
     expect(rough.priceMul).toBe(FISH_MARKET.roughPriceMul);
@@ -83,7 +83,7 @@ describe('魚市場: 漁場（fisheryOf）', () => {
     expect(fisheryOf(s, 'start').level).toBe('normal');
   });
 
-  it('工場を建てると実際に漁場が荒れる（町の統計とつながっている）', () => {
+  it('工場を建てると実際に釣り場の状態が荒れる（町の統計とつながっている）', () => {
     const one = withPlots(createInitialCityState(), TOWN, [plot('ind', 1)]);
     expect(computeAllStats(one).get(TOWN)!.pollution).toBeGreaterThanOrEqual(FISH_MARKET.roughPollution);
     expect(fisheryOf(one, TOWN).level).toBe('rough');
@@ -96,7 +96,7 @@ describe('魚市場: 漁場（fisheryOf）', () => {
 });
 
 describe('魚市場: 売値', () => {
-  it('売値の倍率 = 賑わい × 漁場 × 物価', () => {
+  it('売値の倍率 = にぎわい × 釣り場の状態 × 物価', () => {
     const s = withPlots(createInitialCityState(), TOWN, [plot('com', 2), plot('port')]);
     for (const turn of [1, 13, 25, 37]) {
       const parts = fishPriceParts(s, TOWN, turn);
@@ -111,18 +111,18 @@ describe('魚市場: 売値', () => {
     const plain = createInitialCityState();
     expect(priceBreakdownText(fishPriceParts(plain, TOWN, 1))).toBe('');
     const lively = withPlots(createInitialCityState(), TOWN, [plot('com', 2), plot('port'), plot('ind', 1), plot('park'), plot('park')]);
-    expect(priceBreakdownText(fishPriceParts(lively, TOWN, 13))).toBe('賑わい ×1.8・物価 ×2');
+    expect(priceBreakdownText(fishPriceParts(lively, TOWN, 13))).toBe('にぎわい ×1.8・物価 ×2');
     const dirty = withPlots(createInitialCityState(), TOWN, [plot('com', 1), plot('ind', 1)]);
-    expect(priceBreakdownText(fishPriceParts(dirty, TOWN, 1))).toBe('賑わい ×1.15・漁場 荒れ ×0.6');
+    expect(priceBreakdownText(fishPriceParts(dirty, TOWN, 1))).toBe('にぎわい ×1.15・釣り場の状態 悪い ×0.6');
   });
 
-  it('荒れた漁場は売値が下がる', () => {
+  it('荒れた釣り場の状態は売値が下がる', () => {
     const clean = withPlots(createInitialCityState(), TOWN, [plot('com', 2)]);
     const dirty = withPlots(createInitialCityState(), TOWN, [plot('com', 2), plot('ind', 1)]);
     expect(fishPriceMul(dirty, TOWN, 1)).toBeCloseTo(fishPriceMul(clean, TOWN, 1) * FISH_MARKET.roughPriceMul, 5);
   });
 
-  it('倍率を渡さなければ釣り旅と同じ売値（基本の売値 × 大きさを四捨五入）', () => {
+  it('倍率を渡さなければすごろくと同じ売値（基本の売値 × 大きさを四捨五入）', () => {
     for (const [rarity, base] of Object.entries(FISH_SELL_PRICE)) {
       for (const size of [0.5, 0.83, 1, 1.37, 2.1]) {
         expect(fishSalePrice(rarity as 'common', size)).toBe(Math.round(base * size));
@@ -131,7 +131,7 @@ describe('魚市場: 売値', () => {
     expect(fishSalePrice('rare', 1.2, 3.6)).toBe(Math.round(700 * 1.2 * 3.6));
   });
 
-  it('1匹の見込み（帯の「1匹 約¥◯」）は賑わいと物価で上がり、竿が無ければ 0', () => {
+  it('1匹の見込み（帯の「1匹 約¥◯」）はにぎわいと物価で上がり、釣りざおが無ければ 0', () => {
     const eq = createInitialEquipment();
     const plain = createInitialCityState();
     const lively = withPlots(createInitialCityState(), TOWN, [plot('com', 2), plot('port')]);
@@ -146,7 +146,7 @@ describe('魚市場: 売値', () => {
     expect(expectedTownFishPrice(plain, TOWN, 1, noRod)).toBe(0);
   });
 
-  it('船釣りの代金は、まちづくりでは物価で上がる。釣り旅は定額', () => {
+  it('船釣りの代金は、まちづくりでは物価で上がる。すごろくは定額', () => {
     const s = createInitialCityState();
     expect(boatFishingCost(null, 30)).toBe(BOAT_FISHING_COST);
     expect(boatFishingCost(s, 1)).toBe(BOAT_FISHING_COST);
@@ -162,13 +162,13 @@ describe('魚市場: 大物で町おこし', () => {
     expect(isBoomCatch([])).toBe(false);
   });
 
-  it('startBoom: 月数を渡せる。既定は目的地の特需と同じ月数', () => {
+  it('startBoom: 月数を渡せる。既定は目的地の大にぎわいと同じ月数', () => {
     const s = createInitialCityState();
     expect(startBoom(s, TOWN).booms).toEqual([{ nodeId: TOWN, monthsLeft: CITY_ECONOMY.destinationBoomMonths }]);
     expect(startBoom(s, TOWN, FISH_MARKET.boomMonths).booms).toEqual([{ nodeId: TOWN, monthsLeft: 3 }]);
   });
 
-  it('startBoom: 短い特需で、残りの長い特需を縮めない（長い方が残る）', () => {
+  it('startBoom: 短い大にぎわいで、残りの長い大にぎわいを縮めない（長い方が残る）', () => {
     const long = startBoom(createInitialCityState(), TOWN); // 6か月
     expect(startBoom(long, TOWN, 3).booms).toEqual([{ nodeId: TOWN, monthsLeft: CITY_ECONOMY.destinationBoomMonths }]);
     const short = startBoom(createInitialCityState(), TOWN, 2);
@@ -180,7 +180,7 @@ describe('魚市場: 大物で町おこし', () => {
 });
 
 describe('魚市場: 7月の釣り大会', () => {
-  it('7月は 4・16・28巡目', () => {
+  it('7月は 4・16・28ターン目', () => {
     for (const t of JULY) expect(isDerbyTurn(t)).toBe(true);
     for (const t of [1, 3, 5, 12, 15, 17, 36]) expect(isDerbyTurn(t)).toBe(false);
     expect(calendarLabel(4).month).toBe(FISH_MARKET.derbyMonth);
@@ -188,8 +188,8 @@ describe('魚市場: 7月の釣り大会', () => {
 
   it('季節の札: 7月だけ「釣り大会」と賞金（物価こみ）を返す', () => {
     expect(derbySeasonLabel(3)).toBeNull();
-    expect(derbySeasonLabel(4)).toEqual({ name: '釣り大会', desc: '水揚げ1位に ¥3,000' });
-    expect(derbySeasonLabel(28)).toEqual({ name: '釣り大会', desc: `水揚げ1位に ¥${(3000 * priceScale(28)).toLocaleString()}` });
+    expect(derbySeasonLabel(4)).toEqual({ name: '釣り大会', desc: '魚の売上1位に ¥3,000' });
+    expect(derbySeasonLabel(28)).toEqual({ name: '釣り大会', desc: `魚の売上1位に ¥${(3000 * priceScale(28)).toLocaleString()}` });
   });
 
   it('7月に釣った売値だけを席ごとに数える', () => {
@@ -211,7 +211,7 @@ describe('魚市場: 7月の釣り大会', () => {
     expect(derbyPrize(16)).toBe(FISH_MARKET.derbyPrize * priceScale(16));
   });
 
-  it('月末の精算: 水揚げ1位に ¥3,000×物価。記録は消える', () => {
+  it('月末の精算: 魚の売上1位に ¥3,000×物価。記録は消える', () => {
     let s = createInitialCityState();
     s = recordDerby(s, 0, 400, 16, 3);
     s = recordDerby(s, 2, 1200, 16, 3);
@@ -219,7 +219,7 @@ describe('魚市場: 7月の釣り大会', () => {
     expect(r.winners).toEqual([2]);
     expect(r.prize).toBe(3000 * priceScale(16));
     expect(r.top).toBe(1200);
-    expect(r.headline).toBe(`${DERBY_HEADLINE_PREFIX}: うが優勝（水揚げ ¥1,200）賞金 ¥${(3000 * priceScale(16)).toLocaleString()}`);
+    expect(r.headline).toBe(`${DERBY_HEADLINE_PREFIX}: うが優勝（魚の売上 ¥1,200）賞金 ¥${(3000 * priceScale(16)).toLocaleString()}`);
     expect(r.state.derby).toBeUndefined();
     expect('derby' in r.state).toBe(false);
   });
@@ -254,12 +254,12 @@ describe('魚市場: 7月の釣り大会', () => {
 describe('魚市場: CPU が釣る回数', () => {
   const eq = createInitialEquipment();
 
-  it('釣り場の町で、竿があり、まだ釣っていなければ決まった回数', () => {
+  it('釣り場の町で、釣りざおがあり、まだ釣っていなければ決まった回数', () => {
     expect(cpuTownCasts('fishing', eq, 0)).toBe(FISH_MARKET.cpuCastsPerVisit);
     expect(cpuTownCasts('fishing_special', eq, 0)).toBe(FISH_MARKET.cpuCastsPerVisit);
   });
 
-  it('釣り場でない・もう釣った・竿が無いときは釣らない', () => {
+  it('釣り場でない・もう釣った・釣りざおが無いときは釣らない', () => {
     expect(cpuTownCasts('capital', eq, 0)).toBe(0);
     expect(cpuTownCasts(undefined, eq, 0)).toBe(0);
     expect(cpuTownCasts('fishing', eq, 1)).toBe(0);

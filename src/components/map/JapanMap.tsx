@@ -12,6 +12,7 @@ import NodeInfoOverlay from './NodeInfoOverlay';
 import { REGION_ACCENT, REGION_LAND, REGION_NAME, MAP_BOUNDS } from './mapTheme';
 import type { GeoRegion } from '../../data/japanGeo';
 import { useMapCamera } from './useMapCamera';
+import { useMapKeys } from './useMapKeys';
 import { LABEL_LAYOUT } from './labelLayout';
 import { CityDataLayer, CitySkyline, DestinationMarker, SpecialtyMarks } from './CityLayer';
 import { RailLines, RailNetworkMap } from './RailLayer';
@@ -25,6 +26,7 @@ import Ruby from '../shared/Ruby';
 import GuideMapLayer from './GuideMapLayer';
 import { PathAdvicePanel, PathAdviceRings } from './PathAdvice';
 import { usePathAdvice } from './usePathAdvice';
+import Mark from '../shared/Mark';
 
 const PAN_BOUNDS: Bounds = { ...MAP_BOUNDS };
 
@@ -240,6 +242,8 @@ function JapanMapImpl() {
     setInteracted(false);
   };
 
+  useMapKeys(svgRef, { panBy: camera.panBy, zoomBy: camera.zoomBy, focusCurrent, showAll });
+
   // 同じマスにいる駒の並び
   const stackInfo = useMemo(() => {
     const byNode = new Map<string, number[]>();
@@ -303,7 +307,7 @@ function JapanMapImpl() {
       {/* 地図操作ボタン */}
       <div className="absolute top-2 right-2 z-10 flex flex-col items-end gap-1.5">
         <MapButton onClick={() => setShowLegend(v => !v)} label="地方の色" active={showLegend}>
-          {showLegend ? '×' : '凡'}
+          {showLegend ? '×' : <Mark name="palette" size={18} cut="#12283f" />}
         </MapButton>
         {showLegend && (
           <div className="bg-ai-900/90 backdrop-blur-sm border border-kin-500/30 rounded-md shadow-lg py-1.5 pl-1.5 pr-2 space-y-0.5">
@@ -321,10 +325,10 @@ function JapanMapImpl() {
             {dataMap !== 'none' && <DataMapLegend mode={dataMap} players={players} />}
             <MapButton
               onClick={() => setDataMap(m => DATA_MAP_ORDER[(DATA_MAP_ORDER.indexOf(m) + 1) % DATA_MAP_ORDER.length])}
-              label="データマップ切替（人口/電力網/公害/幸福度/地価/鉄道網）"
+              label="地図の見かたを変える（人口・電気・公害・幸福度・土地の値段・線路）"
               active={dataMap !== 'none'}
             >
-              図
+              <Mark name="layers" size={18} />
             </MapButton>
           </div>
         )}
@@ -336,11 +340,11 @@ function JapanMapImpl() {
             }}
             label="目的地を見る"
           >
-            目
+            <Mark name="flag" size={18} />
           </MapButton>
         )}
         <MapButton onClick={focusCurrent} label="現在地へ">◎</MapButton>
-        <MapButton onClick={showAll} label="日本全体を表示">全</MapButton>
+        <MapButton onClick={showAll} label="日本全体を表示"><Mark name="whole" size={16} /></MapButton>
         <MapButton onClick={() => camera.zoomBy(0.7)} label="拡大">＋</MapButton>
         <MapButton onClick={() => camera.zoomBy(1.4)} label="縮小">－</MapButton>
       </div>
@@ -367,7 +371,7 @@ function MapButton({ onClick, label, children, active }: { onClick: () => void; 
       onClick={onClick}
       title={label}
       aria-label={label}
-      className={`w-8 h-8 rounded-full shadow backdrop-blur-sm border text-[13px] font-mincho font-bold flex items-center justify-center transition cursor-pointer ${
+      className={`w-10 h-10 rounded-full shadow backdrop-blur-sm border text-[13px] font-mincho font-bold flex items-center justify-center transition cursor-pointer ${
         active ? 'bg-kin-500/80 text-ai-950 border-kin-300' : 'bg-ai-900/75 hover:bg-ai-700/85 border-kin-500/35 text-washi/90'
       }`}
     >

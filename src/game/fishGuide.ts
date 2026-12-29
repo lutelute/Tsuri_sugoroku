@@ -44,7 +44,7 @@ export function fishGuide(fish: Fish, player?: Pick<Player, 'equipment' | 'curre
   const routes = player ? routesFrom(player.currentNode, railPassSet(city?.rails)) : null;
   const stats = player && city ? computeAllStats(city) : null;
   const levels = player && getEquipmentLevels(player.equipment);
-  const advice = !levels ? '' : !levels.rod ? 'まずは竿を装備しよう'
+  const advice = !levels ? '' : !levels.rod ? 'まずは釣りざおをつけよう'
     : !levels.lure && fish.rarity !== 'common' ? 'ルアーをつけよう'
     : levels.rod + levels.lure + levels.reel < 3 * (fish.minEquipmentLevel - 1)
       ? '道具３つの平均をLv.' + (fish.minEquipmentLevel - 1) + 'まで上げよう' : '';

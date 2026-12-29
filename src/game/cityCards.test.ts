@@ -34,7 +34,7 @@ function ok(r: ReturnType<typeof playCard>) {
 }
 
 describe('カードの表', () => {
-  it('8種類あり、特急と誘致は売っていない', () => {
+  it('8種類あり、特急と無料で1軒は売っていない', () => {
     expect(CARD_IDS).toHaveLength(8);
     expect(CARD_INFO.tokkyu.price).toBeNull();
     expect(CARD_INFO.yuchi.price).toBeNull();
@@ -46,7 +46,7 @@ describe('カードの表', () => {
     expect([...prices].sort((a, b) => a - b)).toEqual(prices);
   });
 
-  it('使える場面: 地上げはどちらでも、工事券・誘致は町の中だけ', () => {
+  it('使える場面: 買い取り割引はどちらでも、工事＋2回・無料で1軒は町の中だけ', () => {
     expect(canUseAt('jiage', 'before_roll')).toBe(true);
     expect(canUseAt('jiage', 'in_town')).toBe(true);
     expect(canUseAt('kojiken', 'before_roll')).toBe(false);
@@ -64,7 +64,7 @@ describe('カードの表', () => {
   });
 });
 
-describe('引く・手札', () => {
+describe('引く・手持ちのカード', () => {
   it('rngValue の端でも表の中のカードを返す', () => {
     expect(drawCard(0)).toBe('kyuko');
     expect(drawCard(0.9999999)).toBe('yuchi');
@@ -73,7 +73,7 @@ describe('引く・手札', () => {
     expect(CARD_IDS).toContain(drawCard(Number.NaN));
   });
 
-  it('非売品（特急・誘致）は急行より出にくい', () => {
+  it('非売品（特急・無料で1軒）は急行より出にくい', () => {
     setRandomSource(mulberry32(7));
     const n: Record<string, number> = {};
     for (let i = 0; i < 5000; i++) {
@@ -85,7 +85,7 @@ describe('引く・手札', () => {
     for (const id of CARD_IDS) expect(n[id]).toBeGreaterThan(0);
   });
 
-  it('手札は4枚まで。5枚目で一番古い札を捨てる', () => {
+  it('手持ちのカードは4枚まで。5枚目で一番古い札を捨てる', () => {
     let cs = createCardState(2);
     const cards: CityCardId[] = ['kyuko', 'hoken', 'gyuho', 'jiage'];
     for (const c of cards) {
@@ -110,7 +110,7 @@ describe('引く・手札', () => {
     expect(removeCard(cs, 5, 0)).toBe(cs);
   });
 
-  it('buyCard: 売値を払って手札に加える。非売品・満杯・お金不足は買えない', () => {
+  it('buyCard: 売値を払って手持ちのカードに加える。非売品・満杯・お金不足は買えない', () => {
     const cs = createCardState(2);
     const r = buyCard(cs, 0, 'kyuko', 2000);
     expect('error' in r).toBe(false);
@@ -121,7 +121,7 @@ describe('引く・手札', () => {
     expect(buyCard(cs, 0, 'tokkyu', 99999)).toEqual({ error: expect.stringContaining('売っていない') });
     expect(buyCard(cs, 0, 'kyuko', 1000)).toEqual({ error: 'お金が足りない' });
     const full = withHand(2, 0, ['hoken', 'hoken', 'hoken', 'hoken']);
-    expect(buyCard(full, 0, 'buttobi', 99999)).toEqual({ error: expect.stringContaining('手札がいっぱい') });
+    expect(buyCard(full, 0, 'buttobi', 99999)).toEqual({ error: expect.stringContaining('手持ちのカードがいっぱい') });
   });
 });
 
@@ -130,7 +130,7 @@ describe('カードを使う', () => {
     expect(useCardEffect).toBe(playCard);
   });
 
-  it('急行・特急: サイコロの個数を返し、札が手札から消える', () => {
+  it('急行・特急: サイコロの個数を返し、札が手持ちのカードから消える', () => {
     const cs = withHand(2, 0, ['kyuko', 'tokkyu']);
     const a = ok(playCard(cs, 0, 0));
     expect(a.effect).toEqual({ kind: 'dice', count: 2 });
@@ -155,12 +155,12 @@ describe('カードを使う', () => {
     expect(ok(playCard(cs, 0, 0, undefined, { timing: 'in_town' })).effect).toEqual({ kind: 'build_bonus', extra: 2 });
   });
 
-  it('手札に無い番号はエラー', () => {
-    expect(playCard(createCardState(2), 0, 0)).toEqual({ error: 'そのカードは手札にない' });
-    expect(playCard(createCardState(2), 7, 0)).toEqual({ error: 'そのカードは手札にない' });
+  it('手持ちのカードに無い番号はエラー', () => {
+    expect(playCard(createCardState(2), 0, 0)).toEqual({ error: 'そのカードは手持ちのカードにない' });
+    expect(playCard(createCardState(2), 7, 0)).toEqual({ error: 'そのカードは手持ちのカードにない' });
   });
 
-  it('ぶっとび: warp を返す。行き先は今いる町以外の町', () => {
+  it('ワープ: warp を返す。行き先は今いる町以外の町', () => {
     expect(ok(playCard(withHand(1, 0, ['buttobi']), 0, 0)).effect).toEqual({ kind: 'warp' });
     for (const v of [0, 0.3, 0.9999]) {
       const to = pickWarpDestination('tokyo', v);
@@ -171,7 +171,7 @@ describe('カードを使う', () => {
     for (let i = 0; i < 50; i++) expect(pickWarpDestination('osaka')).not.toBe('osaka');
   });
 
-  it('牛歩: 相手が必要（自分は不可）。相手の出目の上限が2になり、2ターンで解ける', () => {
+  it('のろのろ: 相手が必要（自分は不可）。相手のサイコロの目の上限が2になり、2ターンで解ける', () => {
     const cs = withHand(3, 0, ['gyuho']);
     expect(playCard(cs, 0, 0)).toEqual({ error: expect.stringContaining('相手') });
     expect(playCard(cs, 0, 0, 0)).toEqual({ error: expect.stringContaining('相手') });
@@ -193,7 +193,7 @@ describe('カードを使う', () => {
     expect(s.slow).toEqual([]);
   });
 
-  it('牛歩を重ねると残りが2ターンに戻る（増えはしない）', () => {
+  it('のろのろを重ねると残りが2ターンに戻る（増えはしない）', () => {
     let cs = withHand(2, 0, ['gyuho', 'gyuho']);
     cs = ok(playCard(cs, 0, 0, 1)).cs;
     cs = tickSlow(cs, 1);
@@ -202,19 +202,19 @@ describe('カードを使う', () => {
     expect(cs.slow).toEqual([{ playerIndex: 1, turnsLeft: SLOW_TURNS }]);
   });
 
-  it('牛歩中は急行・特急を使えない', () => {
+  it('のろのろ中は急行・特急を使えない', () => {
     let cs = withHand(2, 1, ['gyuho']);
     cs = ok(playCard(cs, 1, 0, 0)).cs;
     cs = addCard(cs, 0, 'kyuko').cs;
-    expect(playCard(cs, 0, 0)).toEqual({ error: expect.stringContaining('牛歩中') });
+    expect(playCard(cs, 0, 0)).toEqual({ error: expect.stringContaining('のろのろのとき') });
   });
 
-  it('地上げ: 1回分が有効になり、買収で消費。値段は1.5倍でなく1.1倍', () => {
+  it('買い取り割引: 1回分が有効になり、買い取りで消費。値段は1.5倍でなく1.1倍', () => {
     const cs = withHand(2, 0, ['jiage', 'jiage']);
     const r = ok(playCard(cs, 0, 0, undefined, { timing: 'in_town' }));
     expect(r.effect).toEqual({ kind: 'land_grab' });
     expect(hasLandGrab(r.cs, 0)).toBe(true);
-    expect(playCard(r.cs, 0, 0)).toEqual({ error: expect.stringContaining('地上げ') });
+    expect(playCard(r.cs, 0, 0)).toEqual({ error: expect.stringContaining('買い取り割引') });
     const c = consumeLandGrab(r.cs, 0);
     expect(c.used).toBe(true);
     expect(hasLandGrab(c.cs, 0)).toBe(false);
@@ -239,9 +239,9 @@ describe('カードを使う', () => {
     expect(consumeInsurance(c.cs, 1).used).toBe(false);
   });
 
-  it('誘致: 空き区画が無ければ弾く。ただで等級1が建つ', () => {
+  it('無料で1軒: 空き地が無ければ弾く。ただでレベル1が建つ', () => {
     const cs = withHand(2, 0, ['yuchi']);
-    expect(playCard(cs, 0, 0, undefined, { hasEmptyPlot: false })).toEqual({ error: expect.stringContaining('空き区画') });
+    expect(playCard(cs, 0, 0, undefined, { hasEmptyPlot: false })).toEqual({ error: expect.stringContaining('空き地') });
     expect(ok(playCard(cs, 0, 0, undefined, { hasEmptyPlot: true, timing: 'in_town' })).effect).toEqual({ kind: 'free_build' });
 
     const s = createInitialCityState();
@@ -254,12 +254,12 @@ describe('カードを使う', () => {
     if (b.ok) {
       expect(b.cost).toBe(0);
       expect(b.state.towns.tokyo.plots[idx]).toMatchObject({ kind, level: 1, owner: 0, builtTurn: 3 });
-      expect(b.message).toContain('誘致');
+      expect(b.message).toContain('を建てた');
     }
     expect(emptyPlotIndex(s, 'no_such_town')).toBe(-1);
   });
 
-  it('町が満杯なら空き区画は -1、誘致の建物も選べない', () => {
+  it('町が満杯なら空き地は -1、無料で1軒の建物も選べない', () => {
     let s = createInitialCityState();
     const n = s.towns.tokyo.plots.length;
     for (let i = 0; i < n; i++) s = place(s, 'tokyo', i, 'res', 0);
@@ -297,7 +297,7 @@ describe('保険で災害を防ぐ', () => {
     expect(r.cs.insured).toEqual([2]);
   });
 
-  it('発展度など町の情報を落とさない', () => {
+  it('町レベルなど町の情報を落とさない', () => {
     let before = setup();
     before = { ...before, towns: { ...before.towns, tokyo: { ...before.towns.tokyo, tier: 1, land: 1.1, base: before.towns.tokyo.plots.length } } };
     setRandomSource(() => 0);
@@ -331,7 +331,7 @@ describe('サイコロ', () => {
     expect(clampDiceCount(Number.NaN)).toBe(1);
   });
 
-  it('1個・上限なしは randomInt(1,6) を1回呼ぶのと同じ出目', () => {
+  it('1個・上限なしは randomInt(1,6) を1回呼ぶのと同じサイコロの目', () => {
     setRandomSource(mulberry32(11));
     const expected = Array.from({ length: 20 }, () => randomInt(1, 6));
     setRandomSource(mulberry32(11));
@@ -339,7 +339,7 @@ describe('サイコロ', () => {
     expect(got).toEqual(expected);
   });
 
-  it('複数個は個数ぶんの出目。牛歩の上限は1個ずつに効く', () => {
+  it('複数個は個数ぶんのサイコロの目。のろのろの上限は1個ずつに効く', () => {
     setRandomSource(mulberry32(5));
     for (let i = 0; i < 200; i++) {
       const three = rollDiceFaces(3);
@@ -359,7 +359,7 @@ describe('サイコロ', () => {
 describe('CPU の判断', () => {
   const base = { distToDestination: 10, money: 5000, isInTown: false, opponents: [{ index: 1, distToDestination: 20 }] };
 
-  it('手札が無ければ使わない', () => {
+  it('手持ちのカードが無ければ使わない', () => {
     expect(chooseCpuCard(createCardState(2), 0, base)).toBeNull();
   });
 
@@ -372,7 +372,7 @@ describe('CPU の判断', () => {
     expect(chooseCpuCard(withHand(2, 0, ['kyuko']), 0, { ...base, pendingDice: 2 })).toBeNull();
   });
 
-  it('自分より目的地に近い相手に牛歩', () => {
+  it('自分より目的地に近い相手にのろのろ', () => {
     const cs = withHand(3, 0, ['gyuho']);
     const ctx = { ...base, opponents: [{ index: 1, distToDestination: 15 }, { index: 2, distToDestination: 5 }] };
     expect(chooseCpuCard(cs, 0, ctx)).toEqual({ index: 0, target: 2 });
@@ -381,12 +381,12 @@ describe('CPU の判断', () => {
     expect(chooseCpuCard(slowed, 0, { ...ctx, opponents: [{ index: 2, distToDestination: 5 }] })).toBeNull();
   });
 
-  it('牛歩中は急行を使わない', () => {
+  it('のろのろ中は急行を使わない', () => {
     const cs: CardState = { ...withHand(2, 0, ['kyuko']), slow: [{ playerIndex: 0, turnsLeft: 2 }] };
     expect(chooseCpuCard(cs, 0, base)).toBeNull();
   });
 
-  it('町の中: 誘致 → 地上げ（買いたい物があれば）→ 工事券（お金があれば）', () => {
+  it('町の中: 無料で1軒 → 買い取り割引（買いたい物があれば）→ 工事＋2回（お金があれば）', () => {
     const town = { ...base, isInTown: true };
     expect(chooseCpuCard(withHand(2, 0, ['kyuko', 'yuchi']), 0, town)).toEqual({ index: 1 });
     expect(chooseCpuCard(withHand(2, 0, ['yuchi']), 0, { ...town, hasEmptyPlot: false })).toBeNull();

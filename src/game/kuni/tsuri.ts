@@ -6,8 +6,8 @@ import { FISH_KINDS, GLOWS, GLOW_COUNT, KIND_BY_ID, TOP_LEVEL } from './fishArt'
 import type { FishKind, PlaceId } from './fishArt';
 import type { Items } from './blocks';
 import type { IsleKind } from './isles';
-import { floorScale, hasPerk } from './mugen';
-import type { Mugen } from './mugen';
+import { floorScale, hasPerk, reachOf } from './mugen';
+import type { Reach } from './mugen';
 
 /** 釣った魚 1ぴき。g は GLOWS の番号 */
 export interface Fish { k: string; g: number; cm: number }
@@ -202,14 +202,16 @@ export function fightStep(s: Fight, pull: boolean, dt: number, rnd: () => number
 const RANK_KAKERA = [0, 0.3, 0.5, 0.8, 1.4, 2.7] as const;
 const LEVEL_KAKERA = [1, 1.5, 2, 3.5, 6, 9, 15, 30] as const;
 /** 魚1ぴきで もらえる かけら（あなの深さに合わせて ふえる） */
-export const fishKakera = (f: Pick<Fish, 'k' | 'g'>, m: Pick<Mugen, 'best'>): number =>
-  Math.ceil(RANK_KAKERA[KIND_BY_ID.get(f.k)?.rank ?? 1] * LEVEL_KAKERA[GLOWS[f.g]?.level ?? 0] * floorScale(Math.max(1, m.best)));
+export const fishKakera = (f: Pick<Fish, 'k' | 'g'>, m: Reach): number =>
+  Math.ceil(RANK_KAKERA[KIND_BY_ID.get(f.k)?.rank ?? 1] * LEVEL_KAKERA[GLOWS[f.g]?.level ?? 0] * floorScale(reachOf(m)));
 
 /** ずかんの ごほうび: しゅるいの数ごとに、せっけいず（bp）か ひらめき */
 export interface BookStep { at: number; bp?: string; idea?: number }
 export const BOOK_STEPS: readonly BookStep[] = [
   { at: 3, bp: 'suisou' }, { at: 5, idea: 2 }, { at: 8, bp: 'suizokukan' }, { at: 11, idea: 2 }, { at: 14, bp: 'tonneru' }, { at: 17, idea: 2 }, { at: 20, bp: 'pool' }, { at: 24, idea: 2 },
-  { at: 28, bp: 'oosuisou' }, { at: 34, idea: 3 }, { at: 40, bp: 'kinfun' }, { at: 48, idea: 3 }, { at: 56, idea: 4 }, { at: FISH_KINDS.length, idea: 8 },
+  { at: 28, bp: 'oosuisou' }, { at: 34, idea: 3 }, { at: 40, bp: 'kinfun' }, { at: 48, idea: 3 }, { at: 56, idea: 4 }, { at: 65, idea: 8 },
+  // うみの そこの 魚が ふえた分（v6.5）
+  { at: 72, idea: 4 }, { at: FISH_KINDS.length, idea: 8 },
 ];
 export const stepFor = (bp: string): number | undefined => BOOK_STEPS.find(s => s.bp === bp)?.at;
 export const nextStep = (t: Tsuri): BookStep | undefined => BOOK_STEPS.find(s => s.at > kindsOf(t));
@@ -225,19 +227,22 @@ export interface Landed {
   /** いま ひらいた ごほうび */
   steps: BookStep[];
 }
-/** 魚を ずかんに入れて、もらえる物を数える。n は つれた数（2ひき つれることがある） */
-export function landFish(t: Tsuri, f: Fish, m: Pick<Mugen, 'best'>, n = 1): Landed {
+/** あみで すくった魚の かけらは、つった魚の 4ぶんの1（つぎつぎ すくえるので） */
+export const NET_SHARE = 0.25;
+/** 魚を ずかんに入れて、もらえる物を数える。n は つれた数（2ひき つれることがある）。net は あみで すくったとき */
+export function landFish(t: Tsuri, f: Fish, m: Reach, n = 1, net = false): Landed {
   const old = t.book[f.k];
   const fresh = !old;
   const shine = !hasGlow(t, f.k, f.g);
   const record = !!old && f.cm > old[1];
   const level = GLOWS[f.g].level;
   const book = { ...t.book, [f.k]: [(old?.[0] ?? 0) + n, Math.max(old?.[1] ?? 0, f.cm), (old?.[2] ?? 0) | (1 << f.g)] as [number, number, number] };
-  const next: Tsuri = { ...t, book, n: t.n + 1, dry: level >= 3 ? 0 : t.dry + 1, dull: level >= 5 ? 0 : t.dull + 1 };
+  // つづけて出ないときの おぎない（dry・dull）は、つりざおだけの物
+  const next: Tsuri = net ? { ...t, book } : { ...t, book, n: t.n + 1, dry: level >= 3 ? 0 : t.dry + 1, dull: level >= 5 ? 0 : t.dull + 1 };
   const kinds = kindsOf(next);
   const steps = BOOK_STEPS.filter((s, i) => i >= t.got && s.at <= kinds);
   next.got = t.got + steps.length;
-  const kakera = fishKakera(f, m) * n * (shine ? 2 : 1);
+  const kakera = Math.ceil(fishKakera(f, m) * n * (shine ? 2 : 1) * (net ? NET_SHARE : 1));
   return { t: next, items: { sakana: n * (f.cm >= 100 ? 2 : 1), kakera }, idea: steps.reduce((s, q) => s + (q.idea ?? 0), 0), fresh, shine, record, steps };
 }
 
@@ -269,4 +274,4 @@ export function visitors(t: Tsuri, room: number): number {
   return Math.min(60, display(t, Math.min(room, SHOW_MAX * 2)).reduce((s, f) => s + 1 + Math.floor(GLOWS[f.g].level / 2), 0));
 }
 /** おきゃくさんが 置いていく かけら */
-export const visitKakera = (people: number, m: Pick<Mugen, 'best'>): number => (people <= 0 ? 0 : Math.ceil(people * 0.35 * floorScale(Math.max(1, m.best))));
+export const visitKakera = (people: number, m: Reach): number => (people <= 0 ? 0 : Math.ceil(people * 0.35 * floorScale(reachOf(m))));

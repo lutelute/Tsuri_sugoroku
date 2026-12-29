@@ -12,7 +12,7 @@ import type { GameGet, GameSet } from './types';
 /** お題達成のお知らせ（瓦版）。見出しは「名前：お題達成！」 */
 export function questNotice(a: QuestAward, players: readonly Pick<Player, 'name' | 'isCpu' | 'cpuStyle'>[]): Notice {
   const p = players[a.playerIndex];
-  return { kind: 'city', title: `${p?.name ?? ''}：お題達成！`, body: withCpuLine(p, 'quest', questAwardText(a), a.playerIndex), important: !p?.isCpu };
+  return { kind: 'city', title: `${p?.name ?? ''}：目標達成！`, body: withCpuLine(p, 'quest', questAwardText(a), a.playerIndex), important: !p?.isCpu };
 }
 
 /**

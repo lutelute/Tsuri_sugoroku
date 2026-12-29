@@ -11,7 +11,7 @@ const city = (title: string, body = '本文', important = false): Notice => ({ k
 const binbo: Notice = { kind: 'binbo', reason: 'pass', playerIndex: 1, great: false };
 
 describe('tempo: 速さの倍率', () => {
-  it('人の手番は常に等倍、CPU は設定の倍率、早送り中はさらに速い', () => {
+  it('人の番は常に等倍、CPU は設定の倍率、早送り中はさらに速い', () => {
     expect(tempoScale(false, 'fast', true)).toBe(1);
     expect(tempoScale(true, 'slow', false)).toBe(CPU_SPEED_SCALE.slow);
     expect(tempoScale(true, 'normal', false)).toBe(CPU_SPEED_SCALE.normal);
@@ -45,11 +45,11 @@ describe('tempo: お知らせの順番待ち', () => {
     expect(mergeNoticeBody('A／B ×2', 'A')).toBe('A ×2／B ×2');
     // CPU の人物のせりふ（1訪問の最初の工事だけに付く）は、同じ・違いに数えない
     const line = CPU_LINES.monopoly.build[1];
-    const first = `「${line}」福島に住宅地を建てた`;
-    expect(mergeNoticeBody(first, '福島に住宅地を建てた')).toBe(`${first} ×2`);
-    expect(mergeNoticeBody(first, '福島に商業地を建てた')).toBe(`${first}／福島に商業地を建てた`);
+    const first = `「${line}」福島に住宅を建てた`;
+    expect(mergeNoticeBody(first, '福島に住宅を建てた')).toBe(`${first} ×2`);
+    expect(mergeNoticeBody(first, '福島にお店を建てた')).toBe(`${first}／福島にお店を建てた`);
     // 後から来た方にだけせりふがあれば、それを残す
-    expect(mergeNoticeBody('福島に住宅地を建てた', first)).toBe(`${first} ×2`);
+    expect(mergeNoticeBody('福島に住宅を建てた', first)).toBe(`${first} ×2`);
     // せりふでない「…」（お題の文）は切らないので、別のお題は別の文のまま
     expect(mergeNoticeBody('「今年、建物を5軒建てる」賞金 ¥4,500', '「今年、魚を3種類釣る」賞金 ¥4,500'))
       .toBe('「今年、建物を5軒建てる」賞金 ¥4,500／「今年、魚を3種類釣る」賞金 ¥4,500');
@@ -57,8 +57,8 @@ describe('tempo: お知らせの順番待ち', () => {
     expect(mergeNoticeBody('たろう +¥100 ／ お松 +¥200', '追記')).toBe('たろう +¥100 ／ お松 +¥200／追記');
   });
 
-  it('溢れたら古い瓦版から捨て、貧乏神と大事な瓦版は残す', () => {
-    let q: Notice[] = [binbo, city('大事', '人の手番', true)];
+  it('溢れたら古いお知らせから捨て、貧乏神と大事なお知らせは残す', () => {
+    let q: Notice[] = [binbo, city('大事', '人の番', true)];
     for (let i = 0; i < 6; i++) q = pushNotice(q, city(`CPU${i}`));
     expect(q).toHaveLength(NOTICE_QUEUE_MAX);
     expect(q[0]).toEqual(binbo);
@@ -94,7 +94,7 @@ describe('tempo: 月末の割り込み', () => {
     expect(isNotableMonth({ ...quiet, disasters: [{ damages: [{}] }] }, [0])).toBe(true);
   });
 
-  it('衰退・空き家は人の席のものだけ全画面（CPU だけの対局なら全員を見る）', () => {
+  it('衰退・空き家は人の席のものだけ全画面（CPU だけのゲームなら全員を見る）', () => {
     const cpuDeclined = { disasters: [], players: [{ declined: 0, vacated: 0 }, { declined: 1, vacated: 0 }] };
     const humanVacated = { disasters: [], players: [{ declined: 0, vacated: 1 }, { declined: 0, vacated: 0 }] };
     expect(isNotableMonth(cpuDeclined, [0])).toBe(false);
@@ -103,7 +103,7 @@ describe('tempo: 月末の割り込み', () => {
     expect(isNotableMonth(cpuDeclined, [0, 1])).toBe(true);
   });
 
-  it('貧乏神の寸劇は人がとりつかれた月・大貧乏神に化けた月・CPU だけの対局で見せる', () => {
+  it('貧乏神の寸劇は人がとりつかれた月・大貧乏神に化けた月・CPU だけのゲームで見せる', () => {
     expect(showBinboFullScreen(false, false, true)).toBe(true);
     expect(showBinboFullScreen(true, true, true)).toBe(true);
     expect(showBinboFullScreen(true, false, false)).toBe(true);
@@ -117,15 +117,15 @@ describe('tempo: 行動選択の自動終了', () => {
     expect(hasActionChoices({ isCity: true, inTown: false, fishingNode: false, fishingLeft: false })).toBe(false);
   });
 
-  it('釣り旅は釣り場でまだ釣れるときだけ選べる（店・イベント・休憩所・中継マスの後は自動で終える）', () => {
+  it('すごろくは釣り場でまだ釣れるときだけ選べる（店・イベント・休憩所・道のマスの後は自動で終える）', () => {
     expect(hasActionChoices({ isCity: false, inTown: false, fishingNode: true, fishingLeft: true })).toBe(true);
     expect(hasActionChoices({ isCity: false, inTown: false, fishingNode: true, fishingLeft: false })).toBe(false);
     expect(hasActionChoices({ isCity: false, inTown: false, fishingNode: false, fishingLeft: true })).toBe(false);
   });
 });
 
-describe('tempo: 瓦版を出すかどうか（静かにする）', () => {
-  it('買い物代の瓦版は ¥500×物価 以上のときだけ', () => {
+describe('tempo: お知らせを出すかどうか（静かにする）', () => {
+  it('買い物代のお知らせは ¥500×物価 以上のときだけ', () => {
     expect(showFeeNotice(FEE_NOTICE_MIN - 10, 1)).toBe(false);
     expect(showFeeNotice(FEE_NOTICE_MIN, 1)).toBe(true);
     // 2年目（物価2倍）は ¥1,000 から
@@ -134,7 +134,7 @@ describe('tempo: 瓦版を出すかどうか（静かにする）', () => {
     expect(showFeeNotice(2990, 6)).toBe(false);
   });
 
-  it('視察の瓦版は、その人の初回だけ', () => {
+  it('見回りのお知らせは、その人の初回だけ', () => {
     expect(showInspectNotice(undefined, 0)).toBe(true);
     expect(showInspectNotice([], 2)).toBe(true);
     expect(showInspectNotice([0], 0)).toBe(false);

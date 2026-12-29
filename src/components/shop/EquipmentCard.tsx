@@ -8,7 +8,7 @@ import GearStats, { LevelPips } from './GearStats';
 import { GEAR_COMPARE_LABEL, gearCompare } from './gearStatCalc';
 
 const TYPE_LABELS: Record<EquipmentType, string> = {
-  rod: 'ロッド',
+  rod: '釣りざお',
   reel: 'リール',
   lure: 'ルアー',
 };
@@ -57,7 +57,7 @@ export default function EquipmentCard({ equipment, ownedCount, canAfford, canBuy
             {ownedCount > 0 && (
               <span key={ownedCount} className="fx-pop">
                 <span className="seal text-[10px] rounded-full px-1.5 py-0.5 tabular-nums whitespace-nowrap">
-                  <Ruby>所持</Ruby> x{ownedCount}
+                  <Ruby>持っている数</Ruby> x{ownedCount}
                 </span>
               </span>
             )}
@@ -68,7 +68,7 @@ export default function EquipmentCard({ equipment, ownedCount, canAfford, canBuy
               {TYPE_LABELS[equipment.type]} Lv.{equipment.level}
             </span>
             {equipment.cost === 0 ? (
-              <span className="text-emerald-300 text-xs whitespace-nowrap"><Ruby>初期装備</Ruby></span>
+              <span className="text-emerald-300 text-xs whitespace-nowrap"><Ruby>はじめの道具</Ruby></span>
             ) : (
               <span className="inline-flex items-center gap-1 text-sm text-kin-300 tabular-nums whitespace-nowrap">
                 <Icon name="coin" size={14} className="text-kin-400" />
@@ -94,7 +94,7 @@ export default function EquipmentCard({ equipment, ownedCount, canAfford, canBuy
           disabled={!canAfford}
           className="w-full mt-2.5 min-h-[44px]"
         >
-          <Ruby>{canAfford ? '購入する' : 'お金が足りない'}</Ruby>
+          <Ruby>{canAfford ? '買う' : 'お金が足りない'}</Ruby>
         </Button>
       )}
     </div>

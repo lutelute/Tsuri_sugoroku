@@ -243,9 +243,14 @@ export class Mobs {
     m.phase += Math.max(v, 0.6) * dt * 4;
     if (FLOATS.has(kind)) {
       // ふわふわ飛ぶ
-      const y = (near && me ? me.y + 0.7 : Math.floor(m.b.y) + 0.6) + Math.sin(m.phase) * 0.25;
+      // 高く上がりすぎると 手が とどかなくなる（あなの かいが 終わらない）ので、下の床から はなれすぎない
+      let floor = Math.floor(m.b.y);
+      for (let k = 0; k < 8 && floor > 0 && (BLOCK_BY_ID[at(w, Math.floor(m.b.x), floor - 1, Math.floor(m.b.z))]?.solid ?? 0) < 0.5; k++) floor--;
+      // 人が高い段にいても、ついて上がらない（段の下の壁ぎわで、とどかない高さに止まってしまう）
+      const top = floor + 2.2;
+      const y = Math.min(top, near && me ? me.y + 0.7 : Math.floor(m.b.y) + 0.6) + Math.sin(m.phase) * 0.25;
       // 壁に当たったら上へよける。天井は ぬけない
-      const rise = () => { if (!bumps(w, m.b, m.b.x, m.b.y + dt, m.b.z)) m.b.y += dt; };
+      const rise = () => { if (m.b.y < top && !bumps(w, m.b, m.b.x, m.b.y + dt, m.b.z)) m.b.y += dt; };
       const step = Math.max(-1.6 * dt, Math.min(1.6 * dt, y - m.b.y));
       if (!bumps(w, m.b, m.b.x, m.b.y + step, m.b.z)) m.b.y += step;
       if (!bumps(w, m.b, m.b.x + dx, m.b.y, m.b.z)) m.b.x += dx; else rise();

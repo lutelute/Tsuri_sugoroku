@@ -28,9 +28,9 @@ import { random } from '../utils/random';
 export type CpuStyle = 'steady' | 'monopoly' | 'racer';
 
 export const CPU_STYLE_LABEL: Record<CpuStyle, string> = {
-  steady: '堅実',
+  steady: 'こつこつ',
   monopoly: '独占',
-  racer: '目的地',
+  racer: '一番乗り',
 };
 
 export const CPU_STYLES: CpuStyle[] = ['steady', 'monopoly', 'racer'];

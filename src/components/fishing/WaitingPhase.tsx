@@ -10,6 +10,7 @@ import { playBite, playNibble, playTap } from '../../utils/sound';
 import FishIllustration from '../shared/FishIllustration';
 import FishShadow from './scene/FishShadow';
 import Ruby from '../shared/Ruby';
+import { useTapKey } from './useTapKey';
 
 /** 輪が消えてから「見逃し」にするまでの猶予（正規化時間） */
 const MISS_GRACE_T = 0.06;
@@ -94,7 +95,7 @@ export default function WaitingPhase({ hasBite, fish, strikeLevel, onStrike, onE
     return () => cancelAnimationFrame(raf);
   }, [hasBite, period]);
 
-  const handlePointerDown = (e: React.PointerEvent) => {
+  const handlePointerDown = (e: React.PointerEvent | KeyboardEvent) => {
     e.preventDefault();
     if (doneRef.current) return;
     if (!hasBite) {
@@ -109,6 +110,7 @@ export default function WaitingPhase({ hasBite, fish, strikeLevel, onStrike, onE
     setTappedT(nt);
     onStrike(nt);
   };
+  useTapKey(handlePointerDown);
 
   const shownT = tappedT ?? t;
   const ringR = Math.max(0, RING_R0 * (1 - shownT));
@@ -120,13 +122,13 @@ export default function WaitingPhase({ hasBite, fish, strikeLevel, onStrike, onE
       <div className="um-ink absolute top-[8%] inset-x-0 text-center px-4 pointer-events-none">
         {!hasBite ? (
           <>
-            <p className="font-mincho text-xl sm:text-2xl text-washi"><Ruby>当たりを待とう…</Ruby></p>
-            <p className="text-xs sm:text-sm text-washi/80 mt-1"><Ruby>浮きが沈んだら、輪をよく見てタップ</Ruby></p>
-            {isBig && <p className="text-sm text-kin-300 mt-2 fg-blink" style={{ animationDuration: '1.2s' }}><Ruby>水面がざわついている…</Ruby></p>}
+            <p className="font-mincho text-xl sm:text-2xl text-washi"><Ruby>魚が食いつくのを待とう…</Ruby></p>
+            <p className="text-xs sm:text-sm text-washi/80 mt-1"><Ruby>ウキが沈んだら、輪をよく見てタップ</Ruby></p>
+            {isBig && <p className="text-sm text-kin-300 mt-2 fg-blink" style={{ animationDuration: '1.2s' }}><Ruby>水面がゆれている…</Ruby></p>}
           </>
         ) : (
           <>
-            <p className="fg-pop font-brush text-5xl sm:text-6xl text-shu-400"><Ruby>当たり！</Ruby></p>
+            <p className="fg-pop font-brush text-5xl sm:text-6xl text-shu-400"><Ruby>来た！</Ruby></p>
             <p className="text-sm sm:text-base text-washi mt-2"><Ruby>輪が光ったらタップ！</Ruby></p>
           </>
         )}
@@ -193,7 +195,7 @@ export default function WaitingPhase({ hasBite, fish, strikeLevel, onStrike, onE
       {early && (
         <div key={early.id} className="um-ink absolute left-1/2 top-[30%] -translate-x-1/2 text-center pointer-events-none">
           <p className="fg-pop font-mincho text-2xl font-bold text-shu-400 whitespace-nowrap"><Ruby>まだ早い！</Ruby></p>
-          {early.penalized && <p className="text-xs text-washi/85 mt-1 whitespace-nowrap"><Ruby>魚が警戒した…</Ruby></p>}
+          {early.penalized && <p className="text-xs text-washi/85 mt-1 whitespace-nowrap"><Ruby>魚がびっくりした…</Ruby></p>}
         </div>
       )}
     </div>

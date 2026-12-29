@@ -305,15 +305,15 @@ export interface RigInfo {
  */
 export const RIGS: Record<FishingRig, RigInfo> = {
   kazu: {
-    id: 'kazu', name: '数ねらい', place: '浅場', desc: '小物がすぐかかる。大漁も多い',
+    id: 'kazu', name: '数をねらう', place: '岸の近く', desc: '小さい魚がすぐ食いつく。一度に何匹も釣れやすい',
     select: { maxRarity: 'uncommon' }, biteMul: 0.6, tairyouAdd: 0.15, slots: 1, minRodLevel: 0, escapeWearMul: 1,
   },
   futsu: {
-    id: 'futsu', name: 'ふつう', place: '岸', desc: '何がかかるかは、お楽しみ',
+    id: 'futsu', name: 'おまかせ', place: 'ふつう', desc: '何が釣れるかは、お楽しみ',
     biteMul: 1, tairyouAdd: 0, slots: 1, minRodLevel: 0, escapeWearMul: 1,
   },
   oomono: {
-    id: 'oomono', name: '大物ねらい', place: '深場', desc: '大物が出やすい。当たりは遅い',
+    id: 'oomono', name: '大物をねらう', place: '深い所', desc: 'レアな魚が出やすい。食いつくのは遅い',
     select: { rareMul: 2.5, commonMul: 0.4 }, biteMul: 1.5, tairyouAdd: 0, slots: 2, minRodLevel: 2, escapeWearMul: 2,
   },
 };
@@ -323,9 +323,9 @@ export const RIG_ORDER: FishingRig[] = ['kazu', 'futsu', 'oomono'];
 /** その仕掛けを選べない理由（選べるなら null）。slotsLeft はこの手番で残っている釣りの枠 */
 export function rigBlockReason(rig: FishingRig, equipment: PlayerEquipment, slotsLeft: number): string | null {
   const info = RIGS[rig];
-  if (!getEquippedItem(equipment, 'rod')) return '竿がない';
-  if (info.minRodLevel > 0 && getEquippedLevel(equipment, 'rod') < info.minRodLevel) return `竿 Lv${info.minRodLevel} から`;
-  if (slotsLeft <= 0) return 'この手番はもう釣れない';
+  if (!getEquippedItem(equipment, 'rod')) return '釣りざおがない';
+  if (info.minRodLevel > 0 && getEquippedLevel(equipment, 'rod') < info.minRodLevel) return `釣りざお Lv${info.minRodLevel} から`;
+  if (slotsLeft <= 0) return 'この番はもう釣れない';
   if (slotsLeft < info.slots) return `${info.slots}回ぶん使う（残り${slotsLeft}回）`;
   return null;
 }

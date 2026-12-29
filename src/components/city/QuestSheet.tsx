@@ -21,18 +21,18 @@ export default function QuestSheet({ onClose }: QuestSheetProps) {
   const viewer = questViewer(players.map(p => !!p.isCpu), current);
 
   return (
-    <BottomSheet label="今年度のお題" onClose={onClose}>
+    <BottomSheet label="今年の目標" onClose={onClose}>
       <div className="text-center">
-        <p className="text-[11px] tracking-[0.3em] text-[#7a5a2a] font-mincho">{quests.year}<Ruby>年度</Ruby></p>
-        <h3 className="font-brush text-2xl text-[#2a2118] leading-tight"><Ruby>今年度のお題</Ruby></h3>
+        <p className="text-[11px] tracking-[0.3em] text-[#7a5a2a] font-mincho">{quests.year}<Ruby>年</Ruby></p>
+        <h3 className="font-brush text-2xl text-[#2a2118] leading-tight"><Ruby>今年の目標</Ruby></h3>
       </div>
 
       {/* 今年の舞台 */}
       <div className="mt-2 flex items-center gap-2 rounded-xl border border-kin-600/60 bg-kin-300/25 px-2.5 py-2">
-        <span className="shrink-0 rounded-md bg-kin-600 px-1.5 py-1 text-xs font-bold font-mincho leading-tight text-white"><Ruby>今年の舞台</Ruby></span>
+        <span className="shrink-0 rounded-md bg-kin-600 px-1.5 py-1 text-xs font-bold font-mincho leading-tight text-white"><Ruby>注目の地方</Ruby></span>
         <span className="min-w-0 leading-tight">
           <span className="block font-brush text-xl text-[#2a2118]"><Ruby>{stageLabel(quests.stage)}</Ruby></span>
-          <span className="block text-[11px] text-[#6b5a44]"><Ruby>目的地は舞台の地方に出やすい</Ruby></span>
+          <span className="block text-[11px] text-[#6b5a44]"><Ruby>目的地は、注目の地方に出やすい</Ruby></span>
         </span>
       </div>
 
@@ -40,7 +40,7 @@ export default function QuestSheet({ onClose }: QuestSheetProps) {
         {rows.map(row => (
           <li key={row.item.id} className="rounded-xl border border-[#9a6f24]/30 bg-white/45 px-2.5 py-2">
             <div className="flex items-start gap-2.5">
-              <QuestSeal glyph={row.def.glyph} done={row.item.done.includes(viewer)} size={36} onWashi />
+              <QuestSeal mark={row.def.mark} done={row.item.done.includes(viewer)} size={36} onWashi />
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] tracking-widest text-[#7a5a2a] font-mincho"><Ruby>{QUEST_GROUP_LABEL[row.def.group]}</Ruby></p>
                 <p className="font-mincho font-bold text-[15px] leading-snug text-[#2a2118]"><Ruby>{row.label}</Ruby></p>
@@ -90,7 +90,7 @@ export default function QuestSheet({ onClose }: QuestSheetProps) {
       </ul>
 
       <p className="mt-2 text-[11px] leading-relaxed text-[#6b5a44]">
-        <Ruby>{`誰でも達成できる。最初に達成した人は賞金${QUEST_ECONOMY.firstMul}倍。お題は4月に新しくなる。`}</Ruby>
+        <Ruby>{`誰でも達成できる。最初に達成した人は賞金${QUEST_ECONOMY.firstMul}倍。目標は4月に新しくなる。`}</Ruby>
       </p>
       <button
         type="button"

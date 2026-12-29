@@ -158,7 +158,7 @@ export const createCitySlice: GameSlice<CityActions> = (set, get) => ({
       case 'free_build': {
         const idx = emptyPlotIndex(st.city, player.currentNode);
         const kind = idx >= 0 ? suggestFreeBuildKind(st.city, player.currentNode, idx) : null;
-        if (idx < 0 || !kind) return '空き区画がない';
+        if (idx < 0 || !kind) return '空き地がない';
         const b = freeBuild(st.city, player.currentNode, idx, kind, pi, st.turn);
         if (!b.ok) return b.reason;
         set({ cityCards: r.cs, city: b.state });
@@ -197,7 +197,7 @@ export const createCitySlice: GameSlice<CityActions> = (set, get) => ({
       newPlayers[r.prevOwner] = { ...newPlayers[r.prevOwner], money: newPlayers[r.prevOwner].money + r.cost };
     }
     set({ city: { ...st.city, specialties: { ...r.owners } }, players: newPlayers, cityActionsThisTurn: st.cityActionsThisTurn + 1 });
-    get().announce(r.monopolyFormed ? `${player.name}：地方独占！` : `${player.name}：名産を手に入れた`, r.message);
+    get().announce(r.monopolyFormed ? `${player.name}：地方の名物を独占！` : `${player.name}：名物を手に入れた`, r.message);
     questWork(set, get, pi, player.currentNode); // お題
     return null;
   },
@@ -212,7 +212,7 @@ export const createCitySlice: GameSlice<CityActions> = (set, get) => ({
     const newPlayers = [...st.players];
     newPlayers[pi] = { ...player, money: player.money - r.cost };
     set({ city: r.state, players: newPlayers });
-    get().announce(`${player.name}：町長の条例`, r.message);
+    get().announce(`${player.name}：町の決まり`, r.message);
     questWork(set, get, pi, player.currentNode); // お題
     return null;
   },
@@ -229,7 +229,7 @@ export const createCitySlice: GameSlice<CityActions> = (set, get) => ({
     const newPlayers = [...st.players];
     newPlayers[pi] = { ...player, money: player.money - r.cost };
     set({ city: r.state, players: newPlayers, cityActionsThisTurn: st.cityActionsThisTurn + 1 });
-    get().announce(`${player.name}：鉄道`, r.message);
+    get().announce(`${player.name}：線路`, r.message);
     questWork(set, get, pi, player.currentNode); // お題
     return null;
   },

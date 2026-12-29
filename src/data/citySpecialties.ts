@@ -48,147 +48,147 @@ export const SPECIALTY_REGION_NAME: Record<Region, string> = {
 export const CITY_SPECIALTIES: Record<string, CitySpecialty> = {
   // ===== 北海道（3。函館は県庁ではない） =====
   sapporo: {
-    nodeId: 'sapporo', name: '麦酒工場', short: '麦酒', price: 9000, icon: 'beer',
+    nodeId: 'sapporo', name: 'ビール工場', short: 'ビール', price: 9000, icon: 'beer',
     season: { 6: 1.4, 7: 1.6, 8: 1.5, 10: 0.9, 11: 0.8, 12: 0.7, 1: 0.7, 2: 0.7, 3: 0.8, 4: 0.9 },
-    flavor: '北の大地の大麦で仕込む。夏の大通りはビアガーデンでにぎわう',
+    flavor: '北海道の大麦で作る。夏の大通公園はビアガーデンでにぎわう',
   },
   kushiro: {
-    nodeId: 'kushiro', name: '炉端焼き', short: '炉端', price: 5000, icon: 'robata',
+    nodeId: 'kushiro', name: '炭火焼き', short: '炭火焼き', price: 5000, icon: 'robata',
     season: { 9: 1.3, 10: 1.4, 11: 1.2, 12: 1.2, 1: 1.2, 2: 1.1, 3: 0.8, 4: 0.8, 5: 0.8, 6: 0.7, 7: 0.7, 8: 0.8 },
-    flavor: '炭火で秋刀魚や鮭を焼く港町の炉端。寒い夜ほど客が増える',
+    flavor: 'サンマやサケを炭火で焼く港町の味。寒い夜ほどお客さんが増える',
   },
   hakodate: {
     nodeId: 'hakodate', name: 'いか刺し', short: 'いか', price: 7000, icon: 'squid',
     season: { 6: 1.3, 7: 1.4, 8: 1.4, 9: 1.3, 10: 1.2, 11: 0.9, 12: 0.9, 1: 0.7, 2: 0.6, 3: 0.6, 4: 0.8, 5: 0.9 },
-    flavor: '漁火の灯る津軽海峡で釣るいか。朝獲れを刺身で味わう。夏から秋が旬',
+    flavor: '津軽海峡でとれたイカを、その日のうちに刺身で食べる。夏から秋がおいしい',
   },
 
   // ===== 東北（3） =====
   aomori: {
     nodeId: 'aomori', name: '津軽りんご', short: 'りんご', price: 6000, icon: 'apple',
     season: { 9: 1.3, 10: 1.6, 11: 1.5, 12: 1.2, 3: 0.8, 4: 0.7, 5: 0.7, 6: 0.7, 7: 0.7, 8: 0.8 },
-    flavor: '津軽の赤いりんご。秋の収穫どきが一番の稼ぎどき',
+    flavor: 'まっ赤な津軽のりんご。とれたてが出る秋によく売れる',
   },
   kamaishi: {
     nodeId: 'kamaishi', name: '三陸うに', short: 'うに', price: 4000, icon: 'urchin',
     season: { 5: 1.2, 6: 1.5, 7: 1.5, 8: 1.3, 11: 0.8, 12: 0.7, 1: 0.7, 2: 0.7, 3: 0.7, 4: 0.9 },
-    flavor: '三陸のリアス海岸で獲れる生うに。夏の漁の季節が旬',
+    flavor: '三陸の海でとれるうに。夏がおいしい',
   },
   sendai: {
     nodeId: 'sendai', name: '牛たん焼き', short: '牛たん', price: 8000, icon: 'gyutan',
     season: { 8: 1.3, 12: 1.1, 1: 0.9, 2: 0.8, 6: 0.9 },
-    flavor: '厚切りを炭火で焼く杜の都の名物。七夕の夏はとくに行列ができる',
+    flavor: '厚く切って炭火で焼く仙台の名物。七夕まつりの夏は行列ができる',
   },
 
   // ===== 関東（3。盤面の地方分けでは新潟も関東） =====
   niigata: {
-    nodeId: 'niigata', name: '酒蔵', short: '酒蔵', price: 7000, icon: 'sake',
+    nodeId: 'niigata', name: '日本酒の酒蔵', short: '日本酒', price: 7000, icon: 'sake',
     season: { 12: 1.4, 1: 1.4, 2: 1.3, 3: 1.1, 5: 0.8, 6: 0.8, 7: 0.7, 8: 0.7, 9: 0.8 },
-    flavor: '米どころ越後の雪解け水で仕込む。新酒が出る冬が書き入れどき',
+    flavor: 'おいしいお米と雪どけ水で作る日本酒。できたてが出る冬によく売れる',
   },
   tokyo: {
-    nodeId: 'tokyo', name: '江戸前鮨', short: '鮨', price: 12000, icon: 'sushi',
+    nodeId: 'tokyo', name: '江戸前ずし', short: 'すし', price: 12000, icon: 'sushi',
     season: { 12: 1.3, 1: 1.2, 2: 0.8, 6: 0.9, 8: 0.8 },
-    flavor: '江戸前の海の幸を握る。年末年始は祝いの席で大にぎわい',
+    flavor: '東京のにぎりずし。お祝いの多い年末年始は大にぎわい',
   },
   yokohama: {
-    nodeId: 'yokohama', name: '中華街の焼売', short: '焼売', price: 8000, icon: 'shumai',
+    nodeId: 'yokohama', name: '中華街のシューマイ', short: 'シューマイ', price: 8000, icon: 'shumai',
     season: { 12: 1.3, 1: 1.2, 2: 1.1, 6: 0.9, 7: 0.8, 8: 0.8, 9: 0.9 },
-    flavor: '港町の中華街で湯気を立てる蒸したて。寒い季節ほどよく売れる',
+    flavor: 'ほかほかのシューマイ。寒い季節ほどよく売れる',
   },
 
   // ===== 中部（3。松本は県庁ではない） =====
   kanazawa: {
-    nodeId: 'kanazawa', name: '金箔工房', short: '金箔', price: 8000, icon: 'goldleaf',
+    nodeId: 'kanazawa', name: '金ぱくのお店', short: '金ぱく', price: 8000, icon: 'goldleaf',
     season: { 4: 1.2, 11: 1.2, 12: 1.1, 1: 0.8, 2: 0.8, 6: 0.9 },
-    flavor: '加賀の城下町で打つ薄い金箔。桜と紅葉の観光どきによく売れる',
+    flavor: '金をうすくのばした工芸品。桜と紅葉の季節によく売れる',
   },
   nagoya: {
-    nodeId: 'nagoya', name: 'うなぎの蒲焼き', short: 'うなぎ', price: 10000, icon: 'eel',
+    nodeId: 'nagoya', name: 'うなぎのかば焼き', short: 'うなぎ', price: 10000, icon: 'eel',
     season: { 7: 1.8, 8: 1.3, 9: 0.9, 10: 0.9, 11: 0.9, 12: 0.9, 1: 0.8, 2: 0.8, 3: 0.9, 4: 0.9, 5: 0.9 },
-    flavor: '木曽三川のうなぎを香ばしく焼く。土用の丑の夏が大勝負',
+    flavor: '香ばしく焼いたうなぎ。夏の土用の丑の日によく売れる',
   },
   matsumoto: {
     nodeId: 'matsumoto', name: '信州そば', short: 'そば', price: 8000, icon: 'soba',
     season: { 10: 1.3, 11: 1.4, 12: 1.5, 1: 0.9, 2: 0.8, 3: 0.8, 4: 0.9, 5: 0.9, 6: 0.9, 7: 0.9, 8: 0.9, 9: 0.8 },
-    flavor: '信州の高原で育つそば。秋の新そばと、暮れの年越しそばが稼ぎどき',
+    flavor: '長野の高原で育つそば。秋の新そばと、大みそかの年越しそばがよく売れる',
   },
 
   // ===== 近畿（3。和歌山は県庁ではない） =====
   kyoto: {
-    nodeId: 'kyoto', name: '西陣織', short: '西陣', price: 11000, icon: 'weave',
+    nodeId: 'kyoto', name: '西陣織', short: '西陣織', price: 11000, icon: 'weave',
     season: { 4: 1.2, 10: 1.1, 11: 1.3, 1: 1.1, 2: 0.8, 6: 0.8, 7: 0.9, 8: 0.8 },
-    flavor: '千年の都で織られる色鮮やかな帯。桜と紅葉の季節に観光客が買い求める',
+    flavor: '京都で作られる色あざやかな織物。桜と紅葉の季節に観光客が買っていく',
   },
   osaka: {
     nodeId: 'osaka', name: 'たこ焼き', short: 'たこ焼き', price: 10000, icon: 'takoyaki',
     season: { 7: 1.2, 8: 1.3, 12: 1.1, 2: 0.8, 3: 0.9, 6: 0.9, 9: 0.9, 11: 0.9 },
-    flavor: '天下の台所の食い倒れ。夏祭りの屋台で飛ぶように売れる',
+    flavor: '大阪といえばたこ焼き。夏祭りの屋台で飛ぶように売れる',
   },
   wakayama: {
     nodeId: 'wakayama', name: '紀州の梅干し', short: '梅干し', price: 10000, icon: 'ume',
     season: { 6: 1.4, 7: 1.3, 8: 1.1, 12: 1.2, 1: 0.9, 2: 0.8, 3: 0.8, 4: 0.9, 5: 0.9, 9: 0.9, 10: 0.9, 11: 0.9 },
-    flavor: '梅雨どきに実った梅の実を、夏の日差しで干して漬ける。すっぱさが自慢',
+    flavor: '梅雨のころに実った梅を、夏の日ざしで干して作る。すっぱさが自慢',
   },
 
   // ===== 中国（3。岡山は県庁ではない） =====
   okayama: {
     nodeId: 'okayama', name: '岡山の白桃', short: '白桃', price: 7000, icon: 'peach',
     season: { 6: 1.1, 7: 1.7, 8: 1.6, 10: 0.9, 11: 0.9, 1: 0.7, 2: 0.7, 3: 0.7, 4: 0.8, 5: 0.9 },
-    flavor: '紙袋をかけて大切に育てる白桃。やわらかく甘い夏の贈り物',
+    flavor: 'ひとつずつ紙の袋をかけて育てる白い桃。やわらかくて甘い夏の味',
   },
   hiroshima: {
-    nodeId: 'hiroshima', name: '牡蠣小屋', short: '牡蠣', price: 7000, icon: 'oyster',
+    nodeId: 'hiroshima', name: 'カキ小屋', short: 'カキ', price: 7000, icon: 'oyster',
     season: { 11: 1.3, 12: 1.6, 1: 1.6, 2: 1.5, 3: 1.2, 5: 0.7, 6: 0.5, 7: 0.5, 8: 0.5, 9: 0.6 },
-    flavor: '瀬戸内の穏やかな海で育つ牡蠣を焼く。寒い冬こそ旬',
+    flavor: '静かな瀬戸内海で育つカキ。冬がおいしい',
   },
   shimonoseki: {
-    nodeId: 'shimonoseki', name: 'ふく料理', short: 'ふく', price: 8000, icon: 'fugu',
+    nodeId: 'shimonoseki', name: 'ふぐ料理', short: 'ふぐ', price: 8000, icon: 'fugu',
     season: { 11: 1.2, 12: 1.5, 1: 1.6, 2: 1.5, 4: 0.9, 5: 0.7, 6: 0.6, 7: 0.6, 8: 0.6, 9: 0.8 },
-    flavor: '下関ではふぐを「福」にかけてふくと呼ぶ。薄造りと鍋の冬が旬',
+    flavor: '下関ではふぐを「福」とかけて「ふく」と呼ぶ。鍋のおいしい冬によく売れる',
   },
 
   // ===== 四国（3） =====
   kochi: {
-    nodeId: 'kochi', name: '鰹のたたき', short: '鰹', price: 6000, icon: 'katsuo',
+    nodeId: 'kochi', name: 'カツオのたたき', short: 'カツオ', price: 6000, icon: 'katsuo',
     season: { 4: 1.3, 5: 1.5, 9: 1.2, 10: 1.4, 7: 0.9, 12: 0.7, 1: 0.6, 2: 0.6, 3: 0.8 },
-    flavor: '藁の炎で表面をあぶる土佐の味。春の初鰹と秋の戻り鰹が旬',
+    flavor: 'わらの火で外側だけ焼く高知の味。カツオがとれる春と秋がおいしい',
   },
   matsuyama: {
     nodeId: 'matsuyama', name: '伊予みかん', short: 'みかん', price: 5000, icon: 'mikan',
     season: { 11: 1.3, 12: 1.6, 1: 1.5, 2: 1.2, 5: 0.7, 6: 0.7, 7: 0.6, 8: 0.6, 9: 0.8 },
-    flavor: '日当たりのよい段々畑で実るみかん。冬のこたつの友',
+    flavor: '日当たりのよい畑で育つ愛媛のみかん。冬はこたつで食べたくなる',
   },
   takamatsu: {
     nodeId: 'takamatsu', name: '讃岐うどん', short: 'うどん', price: 4000, icon: 'udon',
     season: { 12: 1.1, 1: 1.2, 2: 1.1, 6: 0.9, 7: 0.9, 8: 0.9, 9: 0.9 },
-    flavor: 'コシの強い讃岐の麺。朝から一杯すする人で一年中にぎわう',
+    flavor: 'もちもちした香川のうどん。一年中、朝からお客さんでにぎわう',
   },
 
   // ===== 九州・沖縄（5） =====
   fukuoka: {
     nodeId: 'fukuoka', name: '明太子', short: '明太子', price: 9000, icon: 'mentaiko',
     season: { 12: 1.5, 1: 1.1, 7: 1.2, 2: 0.8, 5: 0.8, 6: 0.8, 9: 0.8 },
-    flavor: '博多の屋台と並ぶ名物。お中元とお歳暮の贈り物でよく売れる',
+    flavor: 'ぴりっと辛い福岡の名物。贈り物をする夏と冬によく売れる',
   },
   nagasaki: {
     nodeId: 'nagasaki', name: 'カステラ', short: 'カステラ', price: 7000, icon: 'castella',
     season: { 12: 1.3, 7: 1.1, 2: 0.9, 6: 0.9, 8: 0.9, 9: 0.9 },
-    flavor: '南蛮貿易の港から伝わった甘い焼き菓子。贈り物の季節によく売れる',
+    flavor: '昔、外国の船が長崎に伝えたお菓子。贈り物の季節によく売れる',
   },
   kumamoto: {
-    nodeId: 'kumamoto', name: '火の国すいか', short: 'すいか', price: 5000, icon: 'watermelon',
+    nodeId: 'kumamoto', name: '熊本すいか', short: 'すいか', price: 5000, icon: 'watermelon',
     season: { 5: 1.2, 6: 1.5, 7: 1.7, 8: 1.5, 3: 0.9, 4: 0.9, 10: 0.8, 11: 0.7, 12: 0.6, 1: 0.6, 2: 0.6 },
-    flavor: '火の国の強い日差しで育つ大玉。夏の稼ぎ頭',
+    flavor: '熊本の強い日ざしで育つ大きなすいか。夏の一番人気',
   },
   kagoshima: {
-    nodeId: 'kagoshima', name: '薩摩黒豚', short: '黒豚', price: 6000, icon: 'pork',
+    nodeId: 'kagoshima', name: '鹿児島の黒豚', short: '黒豚', price: 6000, icon: 'pork',
     season: { 11: 1.1, 12: 1.3, 1: 1.3, 2: 1.1, 6: 0.8, 7: 0.8, 8: 0.8, 9: 0.8 },
-    flavor: '黒豚をしゃぶしゃぶで。桜島を眺めながら鍋を囲む冬が旬',
+    flavor: '桜島を見ながら食べる黒豚のしゃぶしゃぶ。鍋のおいしい冬によく売れる',
   },
   naha: {
-    nodeId: 'naha', name: '琉球マンゴー', short: 'マンゴー', price: 6000, icon: 'mango',
+    nodeId: 'naha', name: '沖縄マンゴー', short: 'マンゴー', price: 6000, icon: 'mango',
     season: { 6: 1.6, 7: 1.8, 8: 1.4, 9: 0.8, 10: 0.8, 11: 0.8, 12: 0.8, 1: 0.7, 2: 0.7, 3: 0.8, 4: 0.8 },
-    flavor: '南国の太陽で熟すマンゴー。夏だけの甘い宝物',
+    flavor: '南の島の太陽で甘くなるマンゴー。夏だけのごちそう',
   },
 };

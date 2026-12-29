@@ -6,8 +6,6 @@ import Ruby from '../shared/Ruby';
 import Stamp from '../fx/Stamp';
 
 /** 上位3人の判子（壱・弐・参） */
-const RANK_MARK = ['壱', '弐', '参'];
-
 type RankingTab = 'score' | 'encyclopedia';
 
 interface RankingOverlayProps {
@@ -41,7 +39,7 @@ export default function RankingOverlay({ onClose }: RankingOverlayProps) {
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-mincho font-bold text-kin-300 ink-underline flex items-center gap-2">
             <Icon name="trophy" size={22} className="text-kin-400" />
-            <Ruby>番付</Ruby>
+            <Ruby>ランキング</Ruby>
           </h2>
           <button
             onClick={onClose}
@@ -61,7 +59,7 @@ export default function RankingOverlay({ onClose }: RankingOverlayProps) {
                 ? 'bg-kin-500/20 text-kin-300 border-kin-500/40'
                 : 'bg-ai-800/50 text-washi/50 border-transparent hover:bg-ai-700/50'}`}
           >
-            <Ruby>スコア番付</Ruby>
+            <Ruby>得点ランキング</Ruby>
           </button>
           <button
             onClick={() => setTab('encyclopedia')}
@@ -70,7 +68,7 @@ export default function RankingOverlay({ onClose }: RankingOverlayProps) {
                 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                 : 'bg-ai-800/50 text-washi/50 border-transparent hover:bg-ai-700/50'}`}
           >
-            <Ruby>図鑑コンプ率</Ruby>
+            <Ruby>図鑑の完成度</Ruby>
           </button>
         </div>
       </div>
@@ -95,7 +93,7 @@ export default function RankingOverlay({ onClose }: RankingOverlayProps) {
                 <div className="flex items-center gap-3">
                   <span className="w-8 flex items-center justify-center">
                     {i < 3 ? (
-                      <Stamp tone={i === 0 ? 'kin' : 'shu'} size={32} tilt={-6} delay={i * 90} silent>{RANK_MARK[i]}</Stamp>
+                      <Stamp tone={i === 0 ? 'kin' : 'shu'} size={32} tilt={-6} delay={i * 90} silent>{String(i + 1)}</Stamp>
                     ) : (
                       <span className="text-lg font-mincho font-bold text-washi/50 tabular-nums">
                         {i + 1}

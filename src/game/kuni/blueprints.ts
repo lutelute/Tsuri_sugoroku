@@ -8,6 +8,7 @@ import { Plan } from './plan';
 import type { Cell } from './plan';
 import { BIG_WORKS } from './bigWorks';
 import { AQUA_WORKS } from './aquaWorks';
+import { UMI_WORKS } from './umiWorks';
 
 export type { Cell } from './plan';
 
@@ -29,6 +30,8 @@ export interface Blueprint {
   sea?: boolean;
   /** くにで つれた魚の しゅるいが この数になると ひらく（すいぞくかんの なかま。章では ひらかない） */
   book?: number;
+  /** うみの そこで この ふかさまで行くと ひらく（うみの なかま） */
+  deep?: number;
 }
 
 /** はっぱの テント。自分が ねる所で、ひとは すまない（ふとんではなく ねぶくろ） */
@@ -518,6 +521,7 @@ export const BLUEPRINTS: readonly Blueprint[] = [
   { id: 'shiro', name: 'おしろ', desc: '4にん すめて、はたも たつ', ch: 9, cost: 0, cells: shiro() },
   ...BIG_WORKS,
   ...AQUA_WORKS,
+  ...UMI_WORKS,
 ];
 export const BIG_COUNT = BIG_WORKS.length;
 export const BP_BY_ID: ReadonlyMap<string, Blueprint> = new Map(BLUEPRINTS.map(b => [b.id, b]));

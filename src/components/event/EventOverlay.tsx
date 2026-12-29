@@ -21,9 +21,9 @@ import { eventArtFor } from './eventArtPick';
 
 // 吉=朱の判子と金の光、凶=墨の判子と朱のフラッシュ＋揺れ、籤=藍の判子
 const TYPE_FX = {
-  good: { glyph: '吉', tone: 'shu', label: '吉の札', flash: '#fff1c4', accent: '#a92e1d' },
-  bad: { glyph: '凶', tone: 'sumi', label: '凶の札', flash: '#e34a33', accent: '#2a231c' },
-  random: { glyph: '籤', tone: 'ai', label: 'くじの札', flash: '#cfe0ff', accent: '#24496e' },
+  good: { mark: 'good', tone: 'shu', label: 'いいこと', flash: '#fff1c4', accent: '#a92e1d' },
+  bad: { mark: 'bad', tone: 'sumi', label: 'こまったこと', flash: '#e34a33', accent: '#2a231c' },
+  random: { mark: 'question', tone: 'ai', label: 'なにがおきるかな', flash: '#cfe0ff', accent: '#24496e' },
 } as const;
 
 /** 伏せたカードが自動でめくれるまでの間 */
@@ -135,7 +135,7 @@ export default function EventOverlay() {
         {/* ヘッダー */}
         <div className="absolute top-0 left-0 right-0 p-4 z-10">
           <div className="text-center">
-            <p className="text-xs text-amber-300/80 font-medium">イベントファイト</p>
+            <p className="text-xs text-amber-300/80 font-medium">魚と勝負</p>
             <p className="text-lg font-bold text-white"><Ruby>{fightFish.name}</Ruby><Ruby>が現れた！</Ruby></p>
           </div>
         </div>
@@ -178,19 +178,19 @@ export default function EventOverlay() {
         <ScreenFlash color={fightWon ? '#fff1c4' : '#7fa9cd'} opacity={0.35} />
         <div className={`fx-card-front fd-card ${fightWon ? 'is-good' : 'is-bad'} animate-bounce-in p-7 max-w-sm w-[90%] text-center ${fightWon ? '' : 'fx-shake'}`}>
           <div className="flex justify-center mb-3">
-            <Stamp tone={fightWon ? 'shu' : 'sumi'} size={72} delay={150}>{fightWon ? '勝' : '逃'}</Stamp>
+            <Stamp tone={fightWon ? 'shu' : 'sumi'} size={72} delay={150}>{fightWon ? '勝ち' : '残念'}</Stamp>
           </div>
           <h3 className="font-brush text-3xl mb-2 text-[#2a2118]">
-            <Ruby>{fightWon ? '勝利！' : '逃げられた...'}</Ruby>
+            <Ruby>{fightWon ? '釣れた！' : '逃げられた...'}</Ruby>
           </h3>
           <p className="text-[#4a3a28] mb-6 text-sm leading-relaxed">
             {fightWon
               ? gained.length > 0
                 ? <><Ruby>{gainedNames(gained)}</Ruby><Ruby>を手に入れた！</Ruby></>
                 : <><Ruby>{currentEvent.name}</Ruby><Ruby>の魚を手に入れた！</Ruby></>
-              : <Ruby>魚に逃げられてしまった...次こそ！</Ruby>}
+              : <Ruby>魚に逃げられてしまった…次こそ！</Ruby>}
           </p>
-          <Button onClick={handleClose} variant="primary" size="md" className="w-full">
+          <Button onClick={handleClose} cap="Enter" variant="primary" size="md" className="w-full">
             OK
           </Button>
         </div>
@@ -214,7 +214,7 @@ export default function EventOverlay() {
                 <EventArt spec={eventArtFor(currentEvent)} tone={currentEvent.type} />
                 {applied && (
                   <span className="absolute right-2 bottom-2">
-                    <Stamp tone={fx.tone} size={60} delay={80} tilt={-10}>{fx.glyph}</Stamp>
+                    <Stamp tone={fx.tone} size={60} delay={80} tilt={-10} mark={fx.mark} />
                   </span>
                 )}
               </div>
@@ -237,16 +237,16 @@ export default function EventOverlay() {
 
               {fishEvent && (
                 <p className="text-xs text-[#9a6f24] mb-3">
-                  <Ruby>魚を手に入れるにはファイトに勝とう！</Ruby>
+                  <Ruby>魚と勝負して、釣り上げよう！</Ruby>
                 </p>
               )}
 
               {!applied ? (
-                <Button onClick={handleApply} variant="gold" size="md" className="w-full">
-                  <Ruby>{fishEvent ? 'ファイト開始！' : 'イベント発動'}</Ruby>
+                <Button onClick={handleApply} cap="Enter" variant="gold" size="md" className="w-full">
+                  <Ruby>{fishEvent ? '勝負する！' : 'つづける'}</Ruby>
                 </Button>
               ) : (
-                <Button onClick={handleClose} variant="primary" size="md" className="w-full">
+                <Button onClick={handleClose} cap="Enter" variant="primary" size="md" className="w-full">
                   OK
                 </Button>
               )}
@@ -257,11 +257,12 @@ export default function EventOverlay() {
               type="button"
               className="fx-flip-face fx-flip-back fx-card-back flex flex-col items-center justify-center gap-4 cursor-pointer"
               onClick={() => setFlipped(true)}
+              data-cap="Enter"
               inert={flipped}
-              aria-label="札をめくる"
+              aria-label="カードをめくる"
             >
-              <Stamp tone={fx.tone} size={78} tilt={-6} silent>{fx.glyph}</Stamp>
-              <span className="font-mincho text-kin-300 tracking-[0.5em] text-sm"><Ruby>運命の札</Ruby></span>
+              <Stamp tone={fx.tone} size={78} tilt={-6} silent mark={fx.mark} />
+              <span className="font-mincho text-kin-300 tracking-[0.5em] text-sm"><Ruby>何が起きる？</Ruby></span>
             </button>
           </div>
         </div>

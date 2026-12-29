@@ -20,7 +20,7 @@ const AUTO_ROLL_MS = 150;
 /** 1個のとき、端の出目にはひとこと添える */
 const RESULT_REMARK: Record<number, string> = {
   1: 'ちょっとだけ…',
-  6: '最高の出目！',
+  6: 'いちばん大きい目！',
 };
 
 /** 個数ごとのサイコロの大きさ */
@@ -43,8 +43,8 @@ interface RollResult {
 
 function remarkFor(r: RollResult, capped: boolean): string | null {
   const n = r.faces.length;
-  if (n === 1) return capped ? '牛歩中…のろのろ' : RESULT_REMARK[r.total] ?? null;
-  if (r.faces.every(v => v === 6)) return '最高の出目！';
+  if (n === 1) return capped ? 'のろのろ…' : RESULT_REMARK[r.total] ?? null;
+  if (r.faces.every(v => v === 6)) return 'いちばん大きい目！';
   if (r.faces.every(v => v === r.faces[0])) return 'ゾロ目！';
   return null;
 }
@@ -125,8 +125,8 @@ export default function RouletteOverlay() {
             )}
             {diceCap !== null && (
               <span className="inline-flex items-center gap-1 rounded-full border border-shu-400/70 bg-shu-600/20 px-3 py-0.5 text-sm font-bold font-mincho text-shu-400">
-                <Ruby>牛歩中</Ruby>
-                <span className="text-washi/85">・<Ruby>{`出目は${diceCap}まで`}</Ruby></span>
+                <Ruby>のろのろ中</Ruby>
+                <span className="text-washi/85">・<Ruby>{`サイコロの目は${diceCap}まで`}</Ruby></span>
               </span>
             )}
           </div>

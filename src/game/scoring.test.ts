@@ -77,7 +77,7 @@ describe('calculateScore', () => {
     expect(s.giantFishBonus).toBe(GIANT_FISH_BONUS);
   });
 
-  it('釣果なしなら魚ポイントと巨大魚ボーナスは0', () => {
+  it('釣った魚なしなら魚ポイントと巨大魚ボーナスは0', () => {
     const s = calculateScore(makePlayer(), {});
     expect(s.fishPoints).toBe(0);
     expect(s.giantFishBonus).toBe(0);

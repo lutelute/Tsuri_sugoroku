@@ -11,14 +11,11 @@ import ResultBoard from '../result/ResultBoard';
 import type { ResultEntry } from '../result/ResultBoard';
 import { CityHighlights } from '../result/HighlightCards';
 import { RESULT_TEXT } from '../title/stageText';
+import Mark from '../shared/Mark';
+import { TITLE_MARK } from './titleMark';
 
 /** 線の見分け（色だけに頼らない）: 席ごとに線の種類を変える */
 const DASHES = ['', '7 4', '2 4', '10 4 2 4'];
-
-/** 称号の判子の一文字（年度末の大決算と同じ） */
-const TITLE_GLYPH: Record<CityTitle['id'], string> = {
-  choja: '長', jinko: '人', denryoku: '電', kanko: '観', dokusen: '独', kogai: '公', kaoyaku: '顔',
-};
 
 function AssetChart({ city, players }: { city: CityState; players: Player[] }) {
   const hist = city.history;
@@ -37,7 +34,7 @@ function AssetChart({ city, players }: { city: CityState; players: Player[] }) {
   const lastIdx = hist.length - 1;
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="総資産の推移">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="総資産の変化">
         {ticks.map(t => (
           <g key={t}>
             <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="rgba(244,236,216,0.14)" />
@@ -152,11 +149,11 @@ export default function CityResult({ city, players, titleHistory = [], turn = 1,
               <div className="space-y-2">
                 {titleHistory.map(h => (
                   <div key={h.year} className="flex items-start gap-2 text-xs">
-                    <span className="shrink-0 text-washi/70 font-mincho w-12 pt-1">{h.year}<Ruby>年度</Ruby></span>
+                    <span className="shrink-0 text-washi/70 font-mincho w-12 pt-1">{h.year}<Ruby>年</Ruby></span>
                     <span className="flex flex-wrap gap-1.5">
                       {h.titles.map(t => (
                         <span key={`${t.id}-${t.name}`} className="hr-title-chip" style={{ '--pc': players[t.playerIndex]?.color } as CSSProperties} title={players[t.playerIndex]?.name}>
-                          <span className={`hr-mini-seal ${t.prize < 0 ? 'is-sumi' : t.prize === 0 ? 'is-kin' : ''}`}>{TITLE_GLYPH[t.id] ?? t.name.slice(0, 1)}</span>
+                          <span className={`hr-mini-seal ${t.prize < 0 ? 'is-sumi' : t.prize === 0 ? 'is-kin' : ''}`}><Mark name={TITLE_MARK[t.id]} size={14} /></span>
                           <span><Ruby>{t.name}</Ruby></span>
                         </span>
                       ))}

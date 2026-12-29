@@ -240,7 +240,7 @@ export const createFishingSlice: GameSlice<FishingActions> = (set, get) => ({
       get().announce(`${player.name}：${fish.name}を釣った`, caught.size >= 1.5 ? withCpuLine(player, 'big_fish', catchText, turn) : catchText);
     } else {
       get().failFishing();
-      get().announce(`${player.name}：逃げられた`, `${node.name}で${fish.name}に糸を切られた`);
+      get().announce(`${player.name}：逃げられた`, `${node.name}で${fish.name}に逃げられた`);
     }
     if (!isCityMode(settings)) get().degradeEquipment();
     set({ fishingState: null, turnPhase: 'action_choice' });
@@ -278,10 +278,10 @@ export const createFishingSlice: GameSlice<FishingActions> = (set, get) => ({
     set({ fishingState: null, turnPhase: 'action_choice' });
     // お知らせは1訪問1件
     if (got.length) {
-      const boomText = boom ? `。大物で町おこし、${node.name}に${FISH_MARKET.boomMonths}か月の特需` : '';
-      queueNotice(set, get, { kind: 'city', title: `${player.name}：魚を釣った`, body: `${node.name}で${got.join('と')}（水揚げ ¥${total.toLocaleString()}）${boomText}` });
+      const boomText = boom ? `。大物が話題になって、${node.name}に${FISH_MARKET.boomMonths}か月の大にぎわい` : '';
+      queueNotice(set, get, { kind: 'city', title: `${player.name}：魚を釣った`, body: `${node.name}で${got.join('と')}（魚の売上 ¥${total.toLocaleString()}）${boomText}` });
     } else {
-      queueNotice(set, get, { kind: 'city', title: `${player.name}：逃げられた`, body: `${node.name}で${lost}に糸を切られた` });
+      queueNotice(set, get, { kind: 'city', title: `${player.name}：逃げられた`, body: `${node.name}で${lost}に逃げられた` });
     }
   },
 });

@@ -55,7 +55,7 @@ afterEach(() => resetRandomSource());
 describe('鉄道（ストア）', () => {
   it('自分の建物がある町の隣に線路を敷ける。工事1回と代金を使う', () => {
     expect(s().players[0].currentNode).toBe(CITY_START_NODE);
-    expect(s().cityLayRail(RAIL)).toBe('自分の建物がある町でだけ敷ける');
+    expect(s().cityLayRail(RAIL)).toBe('自分の建物がある町でだけ作れる');
     expect(s().cityBuild(0, 'res')).toBeNull();
     const money = s().players[0].money;
     expect(s().cityLayRail(RAIL)).toBeNull();
@@ -66,7 +66,7 @@ describe('鉄道（ストア）', () => {
     expect(s().cityLayRail('r_nagano_tokyo')).toMatch(/工事は/);
   });
 
-  it('線路のある中継マスは歩数を使わずに通り抜け、そこには止まれない', () => {
+  it('線路のある道のマスは歩数を使わずに通り抜け、そこには止まれない', () => {
     s().devCityCheat('rail');
     s().rollDice(1);
     const ends = s().turnPhase === 'path_selection'
@@ -91,20 +91,20 @@ describe('鉄道（ストア）', () => {
   });
 });
 
-describe('町長と条例（ストア）', () => {
-  it('町長は条例を決められる（工事の回数は使わない）。1か月に1回まで、やめた直後にも出せない', () => {
-    expect(s().cityEnact('tax')).toBe('条例を決められるのは町長だけ');
+describe('町長と町の決まり（ストア）', () => {
+  it('町長は町の決まりを決められる（工事の回数は使わない）。1か月に1回まで、やめた直後にも出せない', () => {
+    expect(s().cityEnact('tax')).toBe('町の決まりを変えられるのは町長だけ');
     s().devCityCheat('mayor');
     expect(mayorOf(s().city!.towns[CITY_START_NODE])).toBe(0);
     expect(s().cityEnact('tax')).toBeNull();
     expect(s().city!.towns[CITY_START_NODE].ordinance).toMatchObject({ kind: 'tax', by: 0 });
     expect(s().cityActionsThisTurn).toBe(0);
-    expect(s().cityEnact('scenery')).toBe('条例は1か月に1回まで');
-    expect(s().cityEnact(null)).toBe('条例は1か月に1回まで');
+    expect(s().cityEnact('scenery')).toBe('町の決まりを変えられるのは1か月に1回まで');
+    expect(s().cityEnact(null)).toBe('町の決まりを変えられるのは1か月に1回まで');
     // 次の月にやめる → 同じ月に別の条例は出せない
     useGameStore.setState({ turn: s().turn + 1 });
     expect(s().cityEnact(null)).toBeNull();
-    expect(s().cityEnact('scenery')).toBe('条例は1か月に1回まで');
+    expect(s().cityEnact('scenery')).toBe('町の決まりを変えられるのは1か月に1回まで');
     // 工事を使い切っていても、条例は決められる
     useGameStore.setState({ turn: s().turn + 1, cityActionsThisTurn: 99 });
     expect(s().cityEnact('scenery')).toBeNull();
@@ -112,7 +112,7 @@ describe('町長と条例（ストア）', () => {
 });
 
 describe('復興（ストア）', () => {
-  it('まちの出来事の災害: 被害の残った町は復興特需になり、全壊には見舞金が出る', () => {
+  it('まちの出来事の災害: 被害の残った町は復興中になり、全壊には見舞金が出る', () => {
     let checked = 0;
     for (let seed = 1; seed <= 40 && checked < 3; seed++) {
       start(seed);
@@ -128,20 +128,20 @@ describe('復興（ストア）', () => {
       const destroyed = damages.some(d => d.destroyed && d.owner === 0);
       if (destroyed) expect(s().players[0].money).toBeGreaterThan(before);
       else expect(s().players[0].money).toBe(before);
-      expect(s().lastCityEventOutcome?.message).toContain('復興特需');
+      expect(s().lastCityEventOutcome?.message).toContain('復興中');
     }
     expect(checked).toBeGreaterThan(0);
   });
 });
 
-describe('最終決算（ストア）', () => {
+describe('最後のまとめ（ストア）', () => {
   /** 最後の月の、最後の人の手番を終える */
   function finishLastTurn(maxTurns: number) {
     useGameStore.setState(st => ({ settings: { ...st.settings, maxTurns }, turn: maxTurns, currentPlayerIndex: st.players.length - 1, turnPhase: 'turn_end' }));
     s().nextPlayer();
   }
 
-  it('最後の月は結果画面へ飛ばず、大決算を最終決算として出す。閉じると結果発表へ', () => {
+  it('最後の月は結果画面へ飛ばず、まとめを最後のまとめとして出す。閉じると結果発表へ', () => {
     finishLastTurn(CITY_DEFAULT_MONTHS);
     expect(s().screen).toBe('game');
     expect(s().turnPhase).toBe('city_yearend');
@@ -152,7 +152,7 @@ describe('最終決算（ストア）', () => {
     expect(s().gameOver).toBe(true);
   });
 
-  it('3月で終わらない局でも最終決算が出る。早送りで閉じても結果発表へ進む', () => {
+  it('3月で終わらない局でも最後のまとめが出る。早送りで閉じても結果発表へ進む', () => {
     finishLastTurn(10); // 1月で終わる局
     expect(s().turnPhase).toBe('city_yearend');
     expect(s().cityYearEnd?.final).toBe(true);
@@ -160,7 +160,7 @@ describe('最終決算（ストア）', () => {
     expect(s().screen).toBe('result');
   });
 
-  it('途中の年度末は今までどおり次の年度へ進む', () => {
+  it('途中の1年の終わりは今までどおり次の年度へ進む', () => {
     useGameStore.setState({ turn: 12, currentPlayerIndex: 1, turnPhase: 'turn_end' });
     s().nextPlayer();
     expect(s().turnPhase).toBe('city_yearend');

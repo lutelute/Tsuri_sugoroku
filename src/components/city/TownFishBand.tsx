@@ -68,13 +68,13 @@ export default function TownFishBand({ nodeId, onFish, className = '' }: TownFis
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-mincho font-bold text-washi leading-tight">
-            <Ruby>{!hasRod ? '竿がない（釣具店で買おう）' : left > 0 ? '釣りをする' : 'この手番はもう釣った'}</Ruby>
+            <Ruby>{!hasRod ? '釣りざおがない（釣具店で買おう）' : left > 0 ? '釣りをする' : 'この番はもう釣った'}</Ruby>
           </span>
           <span className="mt-0.5 flex items-center gap-x-2 gap-y-1 flex-wrap text-xs text-washi/85">
             {price > 0 && (
               <span><Ruby>1匹</Ruby> <Ruby>約</Ruby><span className="text-emerald-300 font-bold tabular-nums text-sm">¥{price.toLocaleString()}</span></span>
             )}
-            <span className="inline-flex items-center gap-1"><Ruby>漁場</Ruby><FisheryChip fishery={parts.fishery} /></span>
+            <span className="inline-flex items-center gap-1"><Ruby>釣り場の状態</Ruby><FisheryChip fishery={parts.fishery} /></span>
           </span>
         </span>
         <span className="shrink-0 flex flex-col items-end gap-1 text-xs text-kin-300" aria-label={`あと${left}回`}>

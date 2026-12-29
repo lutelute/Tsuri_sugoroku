@@ -15,11 +15,11 @@ type FilterRarity = 'all' | FishRarity;
 
 const RARITY_FILTERS: { key: FilterRarity; label: string }[] = [
   { key: 'all', label: '全て' },
-  { key: 'common', label: 'コモン' },
-  { key: 'uncommon', label: 'アンコモン' },
+  { key: 'common', label: 'ふつう' },
+  { key: 'uncommon', label: 'ややレア' },
   { key: 'rare', label: 'レア' },
-  { key: 'legendary', label: 'レジェンダリー' },
-  { key: 'mythical', label: 'ミシカル' },
+  { key: 'legendary', label: '伝説' },
+  { key: 'mythical', label: '幻' },
 ];
 
 const RARITY_COLORS: Record<FishRarity, string> = {
@@ -31,11 +31,11 @@ const RARITY_COLORS: Record<FishRarity, string> = {
 };
 
 const RARITY_NAMES: Record<FishRarity, string> = {
-  common: 'コモン',
-  uncommon: 'アンコモン',
+  common: 'ふつう',
+  uncommon: 'ややレア',
   rare: 'レア',
-  legendary: 'レジェンダリー',
-  mythical: 'ミシカル',
+  legendary: '伝説',
+  mythical: '幻',
 };
 
 const FISH_MAP = new Map(FISH_DATABASE.map(f => [f.id, f]));
@@ -48,7 +48,7 @@ const VIA_LABEL: Record<NonNullable<CaughtFish['via']>, string> = {
 
 /** 何巡目か（まちづくりは「N年目 M月」） */
 function turnLabel(turn: number, isCity: boolean): string {
-  if (!isCity) return `${turn}巡目`;
+  if (!isCity) return `${turn}ターン目`;
   const c = calendarLabel(turn);
   return `${c.year}年目 ${c.month}月`;
 }
@@ -129,7 +129,7 @@ export default function CreelOverlay({ onClose }: CreelOverlayProps) {
         <div>
           <h2 className="text-lg font-mincho text-kin-300 ink-underline flex items-center gap-2">
             <Icon name="creel" size={22} className="text-kin-300" />
-            <Ruby>釣果バッグ</Ruby>
+            <Ruby>釣った魚</Ruby>
           </h2>
           <span className="text-sm text-washi/60 tabular-nums">
             {view === 'all'
@@ -148,7 +148,7 @@ export default function CreelOverlay({ onClose }: CreelOverlayProps) {
 
       {/* だれの釣果を見るか */}
       {players.length > 1 && (
-        <div className="px-4 pt-3 flex gap-1.5 flex-wrap" role="tablist" aria-label="だれの釣果を見るか">
+        <div className="px-4 pt-3 flex gap-1.5 flex-wrap" role="tablist" aria-label="だれの魚を見る？">
           {(['all', ...players.map((_, i) => i)] as View[]).map(v => {
             const p = v === 'all' ? null : players[v];
             const on = view === v;

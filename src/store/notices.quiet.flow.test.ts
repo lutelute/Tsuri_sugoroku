@@ -77,19 +77,19 @@ function nextMonth() {
 
 afterEach(() => resetRandomSource());
 
-describe('視察の瓦版は初回だけ', () => {
+describe('見回りのお知らせは初回だけ', () => {
   beforeEach(() => start());
 
-  it('その人の最初の視察では瓦版が出て、2回目からは出ない（視察そのものは記録される）', () => {
+  it('その人の最初の見回りではお知らせが出て、2回目からは出ない（見回りそのものは記録される）', () => {
     buildAt(0, 'choshi', [0], ['res']);
     const first = arrive(0, 'choshi');
-    expect(first.map(n => n.title)).toContain('人0：銚子を視察');
-    expect(first.find(n => n.title.includes('視察'))!.body).toContain('視察済み');
+    expect(first.map(n => n.title)).toContain('人0：銚子を見回り');
+    expect(first.find(n => n.title.includes('見回り'))!.body).toContain('見回りずみ');
     expect(s().city!.inspectNoticed).toEqual([0]);
 
     nextMonth();
     const second = arrive(0, 'choshi');
-    expect(second.filter(n => n.title.includes('視察'))).toEqual([]);
+    expect(second.filter(n => n.title.includes('見回り'))).toEqual([]);
     expect(s().city!.inspections).toEqual([{ nodeId: 'choshi', playerIndex: 0 }]); // 発展しやすくなる効き目はそのまま
     expect(s().turnPhase).toBe('city');
   });
@@ -98,17 +98,17 @@ describe('視察の瓦版は初回だけ', () => {
     buildAt(0, 'choshi', [0], ['res']);
     buildAt(0, 'yokohama', [0], ['res']);
     buildAt(1, 'nagano', [0], ['res']);
-    expect(arrive(0, 'choshi').some(n => n.title.includes('視察'))).toBe(true);
-    expect(arrive(0, 'yokohama').some(n => n.title.includes('視察'))).toBe(false);
-    expect(arrive(1, 'nagano').map(n => n.title)).toContain('人1：長野を視察');
+    expect(arrive(0, 'choshi').some(n => n.title.includes('見回り'))).toBe(true);
+    expect(arrive(0, 'yokohama').some(n => n.title.includes('見回り'))).toBe(false);
+    expect(arrive(1, 'nagano').map(n => n.title)).toContain('人1：長野を見回り');
     expect(s().city!.inspectNoticed).toEqual([0, 1]);
   });
 });
 
-describe('買い物代の瓦版は ¥500×物価 から', () => {
+describe('買い物代のお知らせは ¥500×物価 から', () => {
   beforeEach(() => start());
 
-  it('小さな買い物は瓦版を出さずに払う', () => {
+  it('小さな買い物はお知らせを出さずに払う', () => {
     buildAt(1, 'yokohama', [0], ['com']);
     const fee = visitorFees(s().city!, 'yokohama', 0, s().players[0].money, s().turn).total;
     expect(fee).toBeGreaterThan(0);
@@ -121,7 +121,7 @@ describe('買い物代の瓦版は ¥500×物価 から', () => {
     expect(s().players[1].money).toBe(before[1] + fee);
   });
 
-  it('大きな買い物は瓦版が出る', () => {
+  it('大きな買い物はお知らせが出る', () => {
     buildAt(1, 'yokohama', [0, 1, 2], ['com', 'tourism', 'com']);
     const fee = visitorFees(s().city!, 'yokohama', 0, s().players[0].money, s().turn).total;
     expect(fee).toBeGreaterThanOrEqual(FEE_NOTICE_MIN * priceScale(s().turn));
@@ -131,16 +131,16 @@ describe('買い物代の瓦版は ¥500×物価 から', () => {
   });
 });
 
-describe('同じ文の瓦版は並べずにまとめる', () => {
+describe('同じ文のお知らせは並べずにまとめる', () => {
   beforeEach(() => start());
 
   it('CPU が同じ物を続けて建てたお知らせは「×2」。せりふは最初の1つだけ', () => {
     const line = CPU_LINES.steady.build[0];
-    s().announce('お松：建設', `「${line}」福島に住宅地を建てた`);
-    s().announce('お松：建設', '福島に住宅地を建てた');
-    expect(s().cityToast?.body).toBe(`「${line}」福島に住宅地を建てた ×2`);
-    s().announce('お松：建設', '福島に商業地を建てた');
-    expect(s().cityToast?.body).toBe(`「${line}」福島に住宅地を建てた ×2／福島に商業地を建てた`);
+    s().announce('まつさん：建設', `「${line}」福島に住宅を建てた`);
+    s().announce('まつさん：建設', '福島に住宅を建てた');
+    expect(s().cityToast?.body).toBe(`「${line}」福島に住宅を建てた ×2`);
+    s().announce('まつさん：建設', '福島にお店を建てた');
+    expect(s().cityToast?.body).toBe(`「${line}」福島に住宅を建てた ×2／福島にお店を建てた`);
     expect(s().noticeQueue).toEqual([]);
   });
 });
@@ -148,7 +148,7 @@ describe('同じ文の瓦版は並べずにまとめる', () => {
 describe('CPU のひとこと（お知らせは増やさず、今ある文の頭に足す）', () => {
   it('人が目的地に一番乗りすると、取られた CPU のうち目的地にいちばん近かった人がひとこと言う', () => {
     start(['human', 'cpu', 'cpu']);
-    // 権蔵（席2）を目的地の隣に、お松（席1）は東京のまま
+    // ごんぞう（席2）を目的地の隣に、まつさん（席1）は東京のまま
     useGameStore.setState(st => ({
       city: st.city && { ...st.city, destination: 'choshi' },
       players: st.players.map((p, i) => (i === 2 ? { ...p, currentNode: 'r_choshi_tokyo' } : p)),
@@ -156,7 +156,7 @@ describe('CPU のひとこと（お知らせは増やさず、今ある文の頭
     const notices = arrive(0, 'choshi');
     const n = notices.find(x => x.title.includes('一番乗り'))!;
     expect(notices.filter(x => x.title.includes('一番乗り'))).toHaveLength(1);
-    const said = CPU_LINES.monopoly.destination_lost.map(l => `権蔵「${l}」`);
+    const said = CPU_LINES.monopoly.destination_lost.map(l => `ごんぞう「${l}」`);
     expect(said.some(q => n.body.startsWith(q))).toBe(true);
     expect(n.body).toContain('賞金');
   });
@@ -166,10 +166,10 @@ describe('CPU のひとこと（お知らせは増やさず、今ある文の頭
     useGameStore.setState(st => ({ city: st.city && { ...st.city, destination: 'choshi' } }));
     const n = arrive(1, 'choshi').find(x => x.title.includes('一番乗り'))!;
     expect(CPU_LINES.steady.destination.some(l => n.body.startsWith(`「${l}」賞金`))).toBe(true);
-    expect(n.body).not.toContain('権蔵「');
+    expect(n.body).not.toContain('ごんぞう「');
   });
 
-  it('人だけの対局では何も足さない', () => {
+  it('人だけのゲームでは何も足さない', () => {
     start(['human', 'human']);
     useGameStore.setState(st => ({ city: st.city && { ...st.city, destination: 'choshi' } }));
     const n = arrive(0, 'choshi').find(x => x.title.includes('一番乗り'))!;
@@ -184,8 +184,8 @@ describe('CPU のひとこと（お知らせは増やさず、今ある文の頭
     s().applyCityEventCard();
     const out = s().lastCityEventOutcome!;
     expect(out.disaster?.damages).toHaveLength(1);
-    expect(CPU_LINES.steady.disaster.some(l => out.message.startsWith(`お松「${l}」`))).toBe(true);
-    expect(out.message).toContain('被害');
+    expect(CPU_LINES.steady.disaster.some(l => out.message.startsWith(`まつさん「${l}」`))).toBe(true);
+    expect(out.message).toContain('がこわれた');
   });
 
   it('人の建物だけが焼けたときは何も足さない', () => {

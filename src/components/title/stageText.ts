@@ -5,16 +5,16 @@ import type { Region } from '../../game/types';
 
 /** 設定画面: CPU の人物の一言（性格の説明） */
 export const CPU_TRAIT: Record<CpuStyle, string> = {
-  steady: 'こつこつ、やりくり上手',
-  monopoly: 'よくばりで強気',
-  racer: '足が自慢のせっかち',
+  steady: 'こつこつ建てる',
+  monopoly: '町を独占する',
+  racer: '一番乗りをねらう',
 };
 
 /** 設定画面の文 */
 export const SETUP_TEXT = {
-  fishingDesc: '日本をめぐって魚を集め、ゴールをめざす',
-  cityDesc: (money: string) => `町に建物を建てて育て、総資産を競う（初期資金¥${money}）`,
-  accountHelp: '登録ユーザーの名前とパスワードを入れると、図鑑と装備をつなげられます',
+  fishingDesc: '日本をめぐって魚を集め、得点を競う',
+  cityDesc: (money: string) => `町に建物を建てて育て、総資産を競う（はじめのお金¥${money}）`,
+  accountHelp: '登録した名前とパスワードを入れると、図鑑と道具を使えるよ',
 };
 
 /** 地方の名前（結果発表の名場面） */
@@ -24,24 +24,24 @@ export const REGION_NAME: Record<Region, string> = {
 
 /** 結果発表の文 */
 export const RESULT_TEXT = {
-  fishingTitle: '釣果番付',
-  cityTitle: '長者番付',
+  fishingTitle: '結果発表',
+  cityTitle: '結果発表',
   thanks: 'お疲れ様でした',
   tapToSkip: '押すと早送り',
   winnerFishing: '優勝',
-  winnerCity: '長者',
+  winnerCity: '1位',
   hidden: 'まもなく発表',
-  highlights: 'この局の名場面',
-  breakdown: '内訳',
+  highlights: '今回の名場面',
+  breakdown: 'くわしく見る',
   backToTitle: 'タイトルに戻る',
   // 釣り旅の内訳
-  fishPoints: '魚ポイント',
-  rarity: 'レアリティ',
-  region: '地域制覇',
+  fishPoints: '魚の得点',
+  rarity: 'レアな魚',
+  region: '地方の魚あつめ',
   encyclopedia: '図鑑',
   giant: '巨大魚',
   finish: 'ゴール順位',
-  money: '残金',
+  money: '残ったお金',
   // まちづくりの内訳
   cash: '所持金',
   property: '建物の価値',
@@ -51,14 +51,14 @@ export const RESULT_TEXT = {
   caught: '釣った魚',
   // 名場面
   bigCatch: 'いちばんの大物',
-  newSpecies: '図鑑に新しく載った魚',
-  conquered: '制覇した地方',
+  newSpecies: '図鑑に新しく入った魚',
+  conquered: '魚を集めきった地方',
   noConquest: 'いちばん釣った地方',
-  bestMonth: 'いちばん資産が伸びた月',
+  bestMonth: 'いちばん資産が増えた月',
   biggestTown: 'いちばん大きな町',
-  titles: '取った称号',
-  titlesByYear: '年度ごとの称号',
-  assetChart: '総資産の推移',
+  titles: 'もらった賞',
+  titlesByYear: '年ごとの賞',
+  assetChart: '総資産の変化',
 };
 
 /** すべての文（読みの確かめ用） */

@@ -98,10 +98,10 @@ const PlayerCard = memo(function PlayerCard({ player: p, active, hold, turnKey, 
             tone={binbo.great ? 'great' : 'binbo'}
             title={binbo.great ? '大貧乏神がとりついている' : `貧乏神がとりついている${binbo.monthsLeft !== null ? `（大貧乏神まであと${binbo.monthsLeft}か月）` : ''}`}
           >
-            {binbo.great ? '大貧' : '貧'}
+            {binbo.great ? '大貧乏神' : '貧乏神'}
           </StatusChip>
         )}
-        {slowed && <StatusChip tone="gyuho" title="牛歩（出目は2まで）">牛歩</StatusChip>}
+        {slowed && <StatusChip tone="gyuho" title="のろのろ（サイコロの目は2まで）">のろのろ</StatusChip>}
         <span className="relative ml-auto shrink-0 text-[12px] text-kin-300 tabular-nums flex items-center gap-0.5">
           <Icon name="coin" size={12} />¥{shown.toLocaleString()}
           {pops.map(pop => (
@@ -125,17 +125,17 @@ const PlayerCard = memo(function PlayerCard({ player: p, active, hold, turnKey, 
             <span title="人口" className="inline-flex items-center gap-0.5 text-emerald-300"><PeopleIcon /><b className="tabular-nums">{city.population.toLocaleString()}</b></span>
             <span title="建物の数" className="inline-flex items-center gap-0.5 text-washi/55"><HouseIcon /><span className="tabular-nums">{city.buildings}</span></span>
             {(handSize ?? 0) > 0 && (
-              <span key={handSize} title="カードの手札" className="fx-pop inline-flex items-center gap-0.5 text-kin-300/90"><CardIcon size={12} /><span className="tabular-nums">{handSize}</span></span>
+              <span key={handSize} title="持っているカード" className="fx-pop inline-flex items-center gap-0.5 text-kin-300/90"><CardIcon size={12} /><span className="tabular-nums">{handSize}</span></span>
             )}
           </>
         ) : (
           <>
             <span className="flex items-center gap-0.5"><Icon name="fish" size={12} className="text-ai-200" />{p.caughtFish.length}</span>
-            <span className="flex items-center gap-0.5" title="現在の得点"><Icon name="trophy" size={12} className="text-kin-300" /><b className="text-washi tabular-nums">{(score ?? 0).toLocaleString()}</b>pt</span>
+            <span className="flex items-center gap-0.5" title="今の得点"><Icon name="trophy" size={12} className="text-kin-300" /><b className="text-washi tabular-nums">{(score ?? 0).toLocaleString()}</b>pt</span>
           </>
         )}
         {active && (
-          <span className={`ml-auto items-center gap-1.5 text-washi/60 ${city ? 'hidden sm:flex' : 'flex'}`} title="装着中の装備レベル（竿/リール/ルアー）">
+          <span className={`ml-auto items-center gap-1.5 text-washi/60 ${city ? 'hidden sm:flex' : 'flex'}`} title="使っている道具のレベル（釣りざお・リール・ルアー）">
             <span className="flex items-center"><Icon name="rod" size={11} />{getEquippedLevel(p.equipment, 'rod') || '×'}</span>
             <span className="flex items-center"><Icon name="reel" size={11} />{getEquippedLevel(p.equipment, 'reel') || '×'}</span>
             <span className="flex items-center"><Icon name="lure" size={11} />{getEquippedLevel(p.equipment, 'lure') || '×'}</span>

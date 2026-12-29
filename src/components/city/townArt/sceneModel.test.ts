@@ -22,7 +22,7 @@ const PHONE_SCENE_PX = 328;
 const MIN_TAP_PX = 44;
 
 describe('町の絵の設計図（sceneModel）', () => {
-  it('区画が 6 つまでは1段、それより多ければ奥と手前の2段に分ける', () => {
+  it('土地が 6 つまでは1段、それより多ければ奥と手前の2段に分ける', () => {
     expect(rowCounts(3)).toEqual([3]);
     expect(rowCounts(6)).toEqual([6]);
     expect(rowCounts(7)).toEqual([4, 3]);
@@ -31,7 +31,7 @@ describe('町の絵の設計図（sceneModel）', () => {
     for (let n = 1; n <= 14; n++) expect(rowCounts(n).reduce((a, b) => a + b, 0)).toBe(n);
   });
 
-  it('どの町・どの発展度でも、区画はスマホ幅で 44px 以上の押せる幅があり、絵の中に収まる', () => {
+  it('どの町・どの町レベルでも、土地はスマホ幅で 44px 以上の押せる幅があり、絵の中に収まる', () => {
     for (const id of TOWN_IDS) {
       for (let tier = 0; tier <= 3; tier++) {
         const city = cityAtTier(id, tier);
@@ -39,7 +39,7 @@ describe('町の絵の設計図（sceneModel）', () => {
         expect(m, id).not.toBeNull();
         expect(m.slots.length).toBe(city.towns[id].plots.length);
         const px = PHONE_SCENE_PX / m.W;
-        expect(m.slotW * px, `${id} tier${tier} の区画の幅`).toBeGreaterThanOrEqual(MIN_TAP_PX);
+        expect(m.slotW * px, `${id} tier${tier} の土地の幅`).toBeGreaterThanOrEqual(MIN_TAP_PX);
         // 当たり判定の高さは 50 単位以上（TownScene の top = max(50, …)）
         expect(50 * px).toBeGreaterThanOrEqual(MIN_TAP_PX);
         for (const s of m.slots) {
@@ -55,7 +55,7 @@ describe('町の絵の設計図（sceneModel）', () => {
     }
   });
 
-  it('どの建物の絵も、いちばん狭い区画の幅に収まる', () => {
+  it('どの建物の絵も、いちばん狭い土地の幅に収まる', () => {
     const kinds = Object.keys(BUILDING_INFO) as BuildingKind[];
     const styles: TourismStyle[] = ['pagoda', 'castle', 'ryokan'];
     for (const slotW of [(SCENE_W - 16) / 6, 64]) {
@@ -65,7 +65,7 @@ describe('町の絵の設計図（sceneModel）', () => {
           for (let lv = 1; lv <= MAX_BUILDING_LEVEL; lv++) {
             for (const style of styles) {
               const box = artBox(kind, lv, style);
-              expect(box.w * scale, `${kind} 等級${lv}`).toBeLessThanOrEqual(slotW);
+              expect(box.w * scale, `${kind} レベル${lv}`).toBeLessThanOrEqual(slotW);
               // 奥の段の通りにかぶらない高さ（段の間隔 68）
               expect(box.h * (two ? scale : 1)).toBeLessThanOrEqual(68);
             }
@@ -101,7 +101,7 @@ describe('町の絵の設計図（sceneModel）', () => {
     expect(joyFor(8)).toBe(2);
   });
 
-  it('1巡目は4月。雪が積もるのは雪国・北国の冬だけ、南の町には積もらない', () => {
+  it('1ターン目は4月。雪が積もるのは雪国・北国の冬だけ、南の町には積もらない', () => {
     const c = createInitialCityState();
     expect(buildSceneModel(c, 'tokyo', 1, undefined)!.month).toBe(4);
     expect(buildSceneModel(c, 'tokyo', 12, undefined)!.month).toBe(3);

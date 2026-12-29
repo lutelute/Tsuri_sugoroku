@@ -51,7 +51,7 @@ function FestivalBanner({ kind }: { kind: FestivalKind }) {
   );
 }
 
-function ChoiceCard({ choice, money, onPick, scale = 1 }: { choice: CapitalChoice; money: number; onPick: () => void; scale?: number }) {
+function ChoiceCard({ choice, money, onPick, scale = 1, cap }: { choice: CapitalChoice; money: number; onPick: () => void; scale?: number; cap?: number }) {
   const eff = choice.effect;
   const scaled = eff.kind === 'feast' && scale > 1 && !!eff.moneyBonus;
   let disabledReason: string | null = null;
@@ -60,6 +60,7 @@ function ChoiceCard({ choice, money, onPick, scale = 1 }: { choice: CapitalChoic
   return (
     <button
       onClick={onPick}
+      data-cap={cap}
       disabled={!!disabledReason}
       className={`w-full text-left rounded-xl border p-2.5 transition group flex items-center gap-3 min-h-[64px]
         ${disabledReason
@@ -138,7 +139,7 @@ function ResultView({ result, onOk, moneyFrom, money, art }: { result: CapitalRe
         {art && <div className="-mx-6 -mt-6 mb-1 rounded-t-[0.9rem] overflow-hidden"><FestivalBanner kind={art} /></div>}
         <div className={`relative text-center mb-4 ${art ? '-mt-10' : ''}`}>
           <div className="flex justify-center mb-2">
-            <Stamp tone={result.success ? 'shu' : 'sumi'} size={58} delay={180} tilt={-10}>{result.success ? '成功' : '無念'}</Stamp>
+            <Stamp tone={result.success ? 'shu' : 'sumi'} size={58} delay={180} tilt={-10}>{result.success ? '成功' : '残念'}</Stamp>
           </div>
           <h2 className={`font-mincho text-2xl font-bold ${result.success ? 'text-kin-300' : 'text-shu-300'}`}>
             <Ruby>{result.choiceLabel}</Ruby>
@@ -166,11 +167,11 @@ function ResultView({ result, onOk, moneyFrom, money, art }: { result: CapitalRe
 
         {result.successChance !== undefined && (
           <div className="text-center text-[10px] text-washi/45 mb-3">
-            判定確率: {Math.round(result.successChance * 100)}%
+            成功する確率: {Math.round(result.successChance * 100)}%
           </div>
         )}
 
-        <Button onClick={onOk} variant={result.success ? 'gold' : 'secondary'} className="w-full">
+        <Button onClick={onOk} cap="Enter" variant={result.success ? 'gold' : 'secondary'} className="w-full">
           <Ruby>続ける</Ruby>
         </Button>
       </div>
@@ -215,9 +216,9 @@ export default function CapitalEventOverlay() {
         <Lanterns />
         {/* ヘッダ */}
         <div className="relative text-center mb-4 -mt-5">
-          <div className="text-[10px] tracking-[0.4em] text-kin-300/90 font-mincho mb-1 [text-shadow:0_1px_3px_#0a1a2c]"><Ruby>県メインイベント</Ruby></div>
+          <div className="text-[10px] tracking-[0.4em] text-kin-300/90 font-mincho mb-1 [text-shadow:0_1px_3px_#0a1a2c]"><Ruby>町のお祭り</Ruby></div>
           <div className="flex items-center justify-center gap-2">
-            <Stamp tone="shu" size={40} delay={350} tilt={-10}>{node?.id === 'tokyo' || node?.id === 'kyoto' ? '都' : '祭'}</Stamp>
+            <Stamp tone="shu" size={40} delay={350} tilt={-10} mark="festival" />
             <h2 className="font-brush text-3xl text-kin-300 kinpaku">
               <Ruby>{event.title}</Ruby>
             </h2>
@@ -246,6 +247,7 @@ export default function CapitalEventOverlay() {
                 money={player?.money ?? 0}
                 onPick={() => applyCapitalChoice(c.id)}
                 scale={scale}
+                cap={i + 1}
               />
             </div>
           ))}
@@ -254,11 +256,12 @@ export default function CapitalEventOverlay() {
         {/* スキップ（イベントを見送る） */}
         <Button
           onClick={() => setTurnPhase(isCity ? 'city' : 'turn_end')}
+          cap="Esc"
           variant="secondary"
           className="w-full mt-4"
           size="sm"
         >
-          <Ruby>見送って次へ</Ruby>
+          <Ruby>参加しないで次へ</Ruby>
         </Button>
       </div>
     </div>

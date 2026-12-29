@@ -82,7 +82,7 @@ function body(mode: DataMapMode, players: DataMapLegendProps['players']): ReactN
       return (
         <>
           <Ramp ticks={['×0.6', '×1.0', '×1.4']} low="やすい" high="たかい" />
-          <div className="text-washi/60">もとの <Ruby>地価</Ruby>と くらべた ばいりつ</div>
+          <div className="text-washi/60">もとの <Ruby>土地の値段</Ruby>と くらべた ばいりつ</div>
         </>
       );
     case 'rail':

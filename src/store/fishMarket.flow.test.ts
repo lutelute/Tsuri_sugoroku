@@ -74,7 +74,7 @@ const durabilities = () => me().equipment.inventory.map(i => i.durability);
 afterEach(() => resetRandomSource());
 
 describe('魚市場（ストア・まちづくり）', () => {
-  it('売値は賑わい×漁場×物価。釣果の画面に出す売値（sale）も同じ額', () => {
+  it('売値はにぎわい×釣り場の状態×物価。釣った魚の画面に出す売値（sale）も同じ額', () => {
     start('city');
     setPlots(TOWN, [{ kind: 'com', level: 2, owner: 1, builtTurn: 1 }]);
     useGameStore.setState({ turn: 13 }); // 2年目（物価2倍）
@@ -89,7 +89,7 @@ describe('魚市場（ストア・まちづくり）', () => {
     expect(s().fishingState?.sale).toEqual({ total, main, mul, boom: false });
   });
 
-  it('漁港があれば、持ち主に水揚げ手数料（倍率の掛かった売値の割合）が入る', () => {
+  it('漁港があれば、持ち主に魚の売上手数料（倍率の掛かった売値の割合）が入る', () => {
     start('city');
     setPlots(TOWN, [{ kind: 'port', level: 1, owner: 1, builtTurn: 1 }]);
     const mul = fishPriceMul(s().city!, TOWN, 1);
@@ -114,7 +114,7 @@ describe('魚市場（ストア・まちづくり）', () => {
     expect(s().turnPhase).toBe('action_choice');
   });
 
-  it('1手番に釣れるのは3回まで（町の画面から入り直しても増えない）', () => {
+  it('1番に釣れるのは3回まで（町の画面から入り直しても増えない）', () => {
     start('city');
     for (let k = 0; k < MAX_FISHING_PER_TURN; k++) {
       s().startFishing(false);
@@ -128,7 +128,7 @@ describe('魚市場（ストア・まちづくり）', () => {
     expect(s().fishingState).toBeNull();
   });
 
-  it('大物（レア以上）を釣ると、その町に3か月の特需。コモンでは起きない', () => {
+  it('大物（レア以上）を釣ると、その町に3か月の大にぎわい。ふつうでは起きない', () => {
     start('city');
     s().startFishing(false);
     s().catchFish(caught('common'));
@@ -141,7 +141,7 @@ describe('魚市場（ストア・まちづくり）', () => {
     expect(s().fishingState?.sale?.boom).toBe(true);
   });
 
-  it('公害のひどい町ではコモンしか掛からない', () => {
+  it('公害のひどい町ではふつうしか掛からない', () => {
     start('city');
     setPlots(TOWN, [{ kind: 'ind', level: 2, owner: 1, builtTurn: 1 }]);
     giveGear(5);
@@ -207,7 +207,7 @@ describe('CPU も釣る（ストア・まちづくり）', () => {
     expect(s().nodeActionsThisTurn).toBe(FISH_MARKET.cpuCastsPerVisit);
   });
 
-  it('CPU の1手: 行動選択で釣り、次の1手で手番を終える（固まらない）', () => {
+  it('CPU の1手: 行動選択で釣り、次の1手で番を終える（固まらない）', () => {
     start('city', ['cpu', 'human']);
     const money = me().money;
     runCpuStep();
@@ -218,7 +218,7 @@ describe('CPU も釣る（ストア・まちづくり）', () => {
     expect(s().turnPhase).toBe('turn_end');
   });
 
-  it('釣り場でない町・竿が無いときは釣らずに手番を終える', () => {
+  it('釣り場でない町・釣りざおが無いときは釣らずに番を終える', () => {
     start('city', ['cpu', 'human']);
     useGameStore.setState(st => ({ players: st.players.map(p => ({ ...p, currentNode: 'tokyo' })) }));
     runCpuStep();
@@ -232,7 +232,7 @@ describe('CPU も釣る（ストア・まちづくり）', () => {
 });
 
 describe('仕掛け（ストア）', () => {
-  it('大物ねらいは2回ぶんの枠を使う。竿 Lv1 では「ふつう」に戻る', () => {
+  it('大物をねらうは2回ぶんの枠を使う。釣りざお Lv1 では「ふつう」に戻る', () => {
     start('fishing');
     s().startFishing(false, 'oomono');
     expect(s().fishingState?.rig).toBe('futsu');
@@ -250,7 +250,7 @@ describe('仕掛け（ストア）', () => {
     expect(s().fishingState).toBeNull();
   });
 
-  it('残りが1回ぶんのとき、大物ねらいは選べず「ふつう」になる', () => {
+  it('残りが1回ぶんのとき、大物をねらうは選べず「ふつう」になる', () => {
     start('fishing');
     giveGear(3);
     useGameStore.setState({ nodeActionsThisTurn: 2 });
@@ -258,7 +258,7 @@ describe('仕掛け（ストア）', () => {
     expect(s().fishingState?.rig).toBe('futsu');
   });
 
-  it('数ねらいはコモンとアンコモンだけ。仕掛けを省くと「ふつう」', () => {
+  it('数をねらうはふつうとややレアだけ。仕掛けを省くと「ふつう」', () => {
     start('fishing');
     giveGear(5);
     for (let k = 0; k < 40; k++) {
@@ -276,7 +276,7 @@ describe('仕掛け（ストア）', () => {
     expect(s().fishingState?.rig).toBe('futsu');
   });
 
-  it('釣り旅では道具が傷む。大物ねらいで逃がすと傷みが倍', () => {
+  it('すごろくでは道具が傷む。大物をねらうで逃がすと傷みが倍', () => {
     start('fishing');
     giveGear(2);
     const d0 = getEquippedItem(me().equipment, 'rod')!.durability;
@@ -299,7 +299,7 @@ describe('仕掛け（ストア）', () => {
     expect(d2 - getEquippedItem(me().equipment, 'rod')!.durability).toBe(loss);
   });
 
-  it('釣り旅の売値はこれまで通り（基本の売値 × 大きさ）で、町おこしも釣り大会も起きない', () => {
+  it('すごろくの売値はこれまで通り（基本の売値 × 大きさ）で、町おこしも釣り大会も起きない', () => {
     start('fishing');
     useGameStore.setState({ turn: 4 });
     const before = me().money;

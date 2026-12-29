@@ -15,6 +15,8 @@ import { ADVICE_TOP } from '../../game/pathAdvice';
 import { CPU_PERSONAS } from '../../data/cpuPersonas';
 import { HELPER_PER, HOME_LIGHT } from '../../game/kuni/nation';
 import { stepFor } from '../../game/kuni/tsuri';
+import { PER_SEA, TOUCHES } from '../../game/kuni/umi';
+import { deepFor } from '../../game/kuni/umiWorks';
 
 /** どの地方にも少なくともこの数の名産がある（県庁が2つの地方は、名物で知られる町で補っている） */
 const MIN_SPECIALTIES_PER_REGION = Math.min(...SPECIALTY_REGIONS.map(r => regionSpecialtyIds(r).length));
@@ -26,21 +28,29 @@ const PRICE_SCALE = CITY_ECONOMY.yearScale[PRICE_YEAR - 1];
 export type DiagramId =
   | 'dice-move' | 'fork' | 'fishing-flow' | 'rigs' | 'spot' | 'gear' | 'squares' | 'goal-score'
   | 'destination' | 'build-grow' | 'demand' | 'monopoly' | 'cards' | 'specialty' | 'binbo' | 'seasons' | 'yearend'
-  | 'recovery' | 'mayor' | 'quest' | 'traits' | 'fish-market' | 'rail' | 'advice' | 'path-advice' | 'cpu' | 'pause-join'
-  | 'kuni-gather' | 'kuni-four' | 'kuni-dig' | 'kuni-craft' | 'kuni-plan' | 'kuni-home' | 'kuni-cave' | 'kuni-yokai' | 'kuni-story' | 'kuni-forge' | 'kuni-raise' | 'kuni-pit' | 'kuni-mix' | 'kuni-who' | 'kuni-sea' | 'kuni-grow' | 'kuni-link' | 'kuni-save' | 'kuni-tsuri' | 'kuni-aqua';
+  | 'recovery' | 'mayor' | 'quest' | 'traits' | 'fish-market' | 'rail' | 'advice' | 'path-advice' | 'cpu' | 'pause-join' | 'keys'
+  | 'kuni-gather' | 'kuni-dousa' | 'kuni-four' | 'kuni-dig' | 'kuni-craft' | 'kuni-plan' | 'kuni-home' | 'kuni-cave' | 'kuni-yokai' | 'kuni-story' | 'kuni-forge' | 'kuni-raise' | 'kuni-pit' | 'kuni-mix' | 'kuni-who' | 'kuni-sea' | 'kuni-grow' | 'kuni-link' | 'kuni-save' | 'kuni-tsuri' | 'kuni-aqua' | 'kuni-dive' | 'kuni-fune' | 'kuni-ryugu';
 
 export interface HowToPage {
   id: string;
   title: string;
   lines: string[];
   diagram: DiagramId;
+  /** マウスのある機械（PC）でだけ出すページ */
+  pc?: true;
 }
 
 export const HOWTO_MODE_LABEL: Record<HowToMode, string> = {
-  fishing: '釣り旅',
+  fishing: 'すごろく',
   city: 'まちづくり',
   kuni: 'くにづくり',
 };
+
+/** PC のページ（すごろくと まちづくりで同じ） */
+const keysPage = (id: string): HowToPage => ({
+  id, title: 'パソコンで遊ぶ', diagram: 'keys', pc: true,
+  lines: ['Enter で進む。数字のキーで選ぶ。Esc で閉じる。', '地図は、つかんで動かす。ホイールで大きさが変わる。矢印のキーでも動く。'],
+});
 
 export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
   fishing: [
@@ -51,41 +61,42 @@ export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
     {
       id: 'f-fork', title: '分かれ道', diagram: 'fork',
       lines: [
-        `道が分かれたら、光っているマスをタップ。金の輪の1〜${ADVICE_TOP}が、おすすめの行き先。`,
-        '下の金のボタンなら1回で進める。おすすめは、一覧を開くと切り替えできる。',
+        `道が分かれたら、光っているマスをタップ。金の輪の1〜${ADVICE_TOP}は、ねらいがちがうおすすめ。`,
+        '下の札を押せば1回で進める。おすすめは、一覧を開くと切り替えできる。',
       ],
     },
     {
       id: 'f-fish', title: '釣りのミニゲーム', diagram: 'fishing-flow',
-      lines: ['釣りのマスでは釣りができる。アタリが来たら合わせて、魚とやり取りしよう。', 'ミニゲームは毎回はじめに説明が出る。だれが何を釣ったかは、右下の魚籠で見返せるよ。'],
+      lines: ['釣り場のマスでは釣りができる。魚が食いついたらタップして、引っぱり合おう。', '遊び方は毎回はじめに出る。だれが何を釣ったかは、右下の「釣った魚」で見られるよ。'],
     },
     {
-      id: 'f-rig', title: '仕掛けを選ぶ', diagram: 'rigs',
+      id: 'f-rig', title: '釣り方を選ぶ', diagram: 'rigs',
       lines: [
-        `仕掛けは${RIG_ORDER.length}つ。数ねらいは小物がたくさん、大物ねらいはめずらしい魚（${RIGS.oomono.slots}回ぶん使う）。`,
-        '道具が育つと、小物は合わせただけで釣り上げる（雑魚は手早く。切り替えできる）。',
+        `釣り方は${RIG_ORDER.length}つ。「数をねらう」は小さい魚がたくさん、「大物をねらう」はレアな魚（${RIGS.oomono.slots}回ぶん使う）。`,
+        '良い道具があると、ふつうの魚はタップが決まればすぐ釣れる（かんたん釣り）。',
       ],
     },
     {
-      id: 'f-spot', title: '釣り場の札', diagram: 'spot',
-      lines: ['何が釣れるかは「釣り場の札」で分かる。魚の種類と、まだ見ていない数が出る。', '影絵は、まだ見ていない魚と、道具を育てると会える魚。'],
+      id: 'f-spot', title: '釣り場の魚', diagram: 'spot',
+      lines: ['釣り場に着くと、そこにいる魚の数と、まだ見ていない魚の数が出る。', '黒いかげは、まだ見ていない魚。良い道具を使うと会える魚もいる。'],
     },
     {
       id: 'f-gear', title: '道具をそろえる', diagram: 'gear',
-      lines: ['竿・リール・ルアーは釣具店で買える。いい道具ほど釣りやすい。', '使うと傷むので、温泉や店で直そう。竿がないと釣れないよ。'],
+      lines: ['釣りざお・リール・ルアーは釣具店で買える。いい道具ほど釣りやすい。', '使うといたむので、温泉や店で直そう。釣りざおがないと釣れないよ。'],
     },
     {
       id: 'f-squares', title: 'いろいろなマス', diagram: 'squares',
-      lines: ['県庁ではお祭り、店では買い物、温泉ではひと休み。', '良いこと・悪いこと・くじのマスでは、運命の札をめくる。'],
+      lines: ['県庁ではお祭り、店では買い物、温泉ではひと休み。', 'ラッキー・ピンチ・ハテナのマスでは、カードをめくる。何が起きるかな。'],
     },
     {
       id: 'f-goal', title: 'ゴールと得点', diagram: 'goal-score',
-      lines: ['魚の点数・めずらしさ・地方ごとの種類・ゴールの順番で得点が決まる。', `最初の人がゴールしてから${GOAL_CLOSE_ROUNDS}巡で終わり（${MIN_CLOSE_TURN}巡目までは続く）。`],
+      lines: ['得点は、釣った魚・レアな魚・集めた地方・ゴールの順番で決まる。', `最初の人がゴールしてから${GOAL_CLOSE_ROUNDS}ターンで終わり（${MIN_CLOSE_TURN}ターン目までは続く）。`],
     },
     {
       id: 'f-pause', title: 'やめる・なかま', diagram: 'pause-join',
       lines: ['左上の「やめる」で、セーブしてやめるか、ここで順位を決めて終われる。', '「なかま」で途中から仲間を増やせる。登録すると、釣った魚が図鑑に残るよ。'],
     },
+    keysPage('f-keys'),
   ],
   city: [
     {
@@ -98,8 +109,8 @@ export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
     {
       id: 'c-fork', title: '分かれ道とおすすめ', diagram: 'path-advice',
       lines: [
-        `金の輪の1〜${ADVICE_TOP}が、おすすめの行き先。理由の札も出る。下の金のボタンなら1回で進める。`,
-        '買い物代や運賃がかかる行き先には、注意の札。おすすめは、一覧を開くと切り替えできる。',
+        `金の輪の1〜${ADVICE_TOP}は、ねらいがちがうおすすめ。下の札を押せば1回で進める。`,
+        '買い物代や運賃がかかる行き先には、注意のマークが出る。',
       ],
     },
     {
@@ -107,31 +118,31 @@ export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
       lines: [`町に止まったら、空き地をタップして建物を建てる（1回の訪問で${CITY_ACTIONS_PER_VISIT}回まで）。`, '月末に持ち主へお金が入り、条件の良い建物は育つ。'],
     },
     {
-      id: 'c-advice', title: '建てる前に見込みを見る', diagram: 'advice',
+      id: 'c-advice', title: 'もうかる物を選ぶ', diagram: 'advice',
       lines: [
-        '建てる物の札に、月にいくら入るかと、何か月で元が取れるかが出る。金色の「おすすめ」がいちばん得。',
-        `◎は${ADVICE.bestMonths}か月まで、○は${ADVICE.goodMonths}か月まで、△は終わりまでに元が取れる。×は取れない。♡は町の支え。`,
+        'いちばん上の「おすすめの工事」は、押すとすぐできる。月にいくら入るかを見て選ぼう。',
+        `◎は${ADVICE.bestMonths}か月まで、○は${ADVICE.goodMonths}か月まで、△は終わりまでに元が取れる。×は取れない。♡は町を助ける建物。`,
       ],
     },
     {
-      id: 'c-demand', title: '需要と電気', diagram: 'demand',
+      id: 'c-demand', title: '必要度と電気', diagram: 'demand',
       lines: [
         // 2行目の「需要が低いと…」は入居率（住宅の収入にだけ掛かる。city.ts の occupancyRate）
-        '需要の緑が伸びている物ほど育つ（芽が多いほど育ちやすい）。需要が低いと、住宅の収入が減る。',
+        '必要度の緑が長い物ほど育ちやすい。必要度が低いと、住宅の収入が減る。',
         '発電所の近くには電気が届く。「この町に足りないもの」に電気や公園が出たら建てよう。',
       ],
     },
     {
       id: 'c-mono', title: '独占', diagram: 'monopoly',
-      lines: ['町のもとの区画をぜんぶ自分の建物にすると独占。', `収入が${CITY_ECONOMY.monopolyMul}倍になる。他人の建物は買収もできる。`],
+      lines: ['はじめからある土地を全部自分の建物にすると独占。', `収入が${CITY_ECONOMY.monopolyMul}倍になる。ほかの人の建物を買い取ることもできる。`],
     },
     {
       id: 'c-cards', title: 'カード', diagram: 'cards',
       lines: ['村や道のマスでカードがもらえる。大きな町の売り場でも買える。', '急行ならサイコロ2個。振る前や町の中で使おう。'],
     },
     {
-      id: 'c-spec', title: '名産', diagram: 'specialty',
-      lines: ['県庁と、名物で知られる町には名産がある。買うと毎月収入が入り、旬の月は多くなる。', `名産はどの地方にも${MIN_SPECIALTIES_PER_REGION}つ以上。ぜんぶ集めると地方独占。収入が${SPECIALTY_ECONOMY.monopolyMul}倍！`],
+      id: 'c-spec', title: '名物', diagram: 'specialty',
+      lines: ['名物のある町では、名物を買える。毎月お金が入り、よく売れる季節は多くなる。', `名物はどの地方にも${MIN_SPECIALTIES_PER_REGION}つ以上。全部集めると、その地方の名物の収入が${SPECIALTY_ECONOMY.monopolyMul}倍！`],
     },
     {
       id: 'c-binbo', title: '貧乏神', diagram: 'binbo',
@@ -139,64 +150,69 @@ export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
     },
     {
       id: 'c-season', title: '季節の行事', diagram: 'seasons',
-      lines: ['1か月ごとに季節の行事がある。', '花見や夏祭りで、観光や商業の収入が増えたり減ったりする。'],
+      lines: ['1か月ごとに季節の行事がある。', '花見や夏祭りで、観光やお店の収入が増えたり減ったりする。'],
     },
     {
-      id: 'c-quest', title: 'お題と今年の舞台', diagram: 'quest',
+      id: 'c-quest', title: '今年の目標', diagram: 'quest',
       lines: [
-        `4月にお題が${QUEST_GROUPS.length}つ出る。達成すると賞金。最初に達成した人は${QUEST_ECONOMY.firstMul}倍。`,
-        '今年の舞台の地方には、目的地が出やすい。上の札を押すと進み具合が見える。',
+        `4月に目標が${QUEST_GROUPS.length}つ出る。達成すると賞金。最初に達成した人は${QUEST_ECONOMY.firstMul}倍。`,
+        '「注目の地方」には、目的地が出やすい。上の目標を押すと、進み具合が見える。',
       ],
     },
     {
       id: 'c-traits', title: '町の特色', diagram: 'traits',
-      lines: ['古都や城下町には観光名所を建てられる。港湾都市は商業、工業地帯は工場に向く。', '雪国は冬に住宅の収入が減り、湯の町は冬に観光客が増える。町の名前の下に出るよ。'],
+      lines: ['歴史の町やお城の町には、観光名所を建てられる。貿易の町はお店、工場の町は工場がもうかる。', '雪国は冬に住宅の収入が減り、温泉の町は冬に観光客が増える。町の名前の下に出るよ。'],
     },
     {
       id: 'c-fish', title: '魚市場', diagram: 'fish-market',
       lines: [
-        '釣り場の町では、釣った魚を魚市場で売れる。商業地と漁港があるほど高く売れる。',
-        `工場の公害で漁場が荒れると安くなる。大物を釣ると町おこし。${FISH_MARKET.derbyMonth}月は釣り大会。`,
+        '釣り場の町では、釣った魚を魚市場で売れる。お店と漁港があるほど高く売れる。',
+        `工場の公害がひどいと安くなる。大物を釣ると、町が大にぎわい。${FISH_MARKET.derbyMonth}月は釣り大会。`,
       ],
     },
     {
-      id: 'c-rail', title: '鉄道', diagram: 'rail',
+      id: 'c-rail', title: '線路', diagram: 'rail',
       lines: [
-        '自分の建物がある町の隣の中継マスに、線路を敷ける。線路は歩数を使わずに通り抜ける。',
+        '自分の建物がある町のとなりに、線路を作れる。サイコロの数をへらさずに通れる。',
         `ほかの人が通ると運賃が入る（1回の移動で所持金の${Math.round(RAIL_ECONOMY.fareMaxRate * 100)}%まで）。毎月の維持費もかかる。`,
       ],
     },
     {
-      id: 'c-recovery', title: '災害と復興', diagram: 'recovery',
+      id: 'c-recovery', title: '災害のあと', diagram: 'recovery',
       lines: [
-        `地震や台風で壊れた町は、${RECOVERY.months}か月の復興特需。建設と再開発が${Math.round((1 - RECOVERY.costMul) * 10)}割引き。`,
-        `全壊した建物の持ち主には、建設費の${Math.round(RECOVERY.aidRate * 100)}%の見舞金が出る。`,
+        `地震や台風でこわれた町は、${RECOVERY.months}か月のあいだ復興中。建設とレベルアップが${Math.round((1 - RECOVERY.costMul) * 10)}割引き。`,
+        `建物が全部こわれた人には、建てたお金の${Math.round(RECOVERY.aidRate * 100)}%が戻ってくる。`,
       ],
     },
     {
-      id: 'c-mayor', title: '町長と条例', diagram: 'mayor',
-      lines: ['区画の半分より多くを自分の建物にすると、町長になれる。', '町長は1か月に1回、条例を決める。町税などはほかのプレイヤーの建物にも効く。'],
+      id: 'c-mayor', title: '町長と町の決まり', diagram: 'mayor',
+      lines: ['土地の半分より多くを自分の建物にすると、町長になれる。', '町長は1か月に1回、町の決まりを作れる。ほかの人の建物からも税金をもらえるよ。'],
     },
     {
       id: 'c-cpu', title: 'CPUの3人', diagram: 'cpu',
       lines: [
-        `${CPU_PERSONAS.steady[0].name}は堅実、${CPU_PERSONAS.monopoly[0].name}は独占ねらい、${CPU_PERSONAS.racer[0].name}は目的地へ急ぐ。3人とも、せりふで気持ちがわかる。`,
-        'CPUの番には、上の札に「いまの狙い」が出る。画面をタップすると早送りできる。',
+        `${CPU_PERSONAS.steady[0].name}はこつこつ建てる。${CPU_PERSONAS.monopoly[0].name}は町の独占をねらう。${CPU_PERSONAS.racer[0].name}は一番乗りをめざす。`,
+        'CPUの番には、何をねらっているかが上に出る。画面をタップすると早送りできる。',
       ],
     },
     {
-      id: 'c-year', title: '年度末の大決算', diagram: 'yearend',
-      lines: ['3月は1年のしめくくり。総資産の番付と称号の発表がある。', '最後の月は最終決算。総資産がいちばん多い人の勝ち！'],
+      id: 'c-year', title: '1年のまとめ', diagram: 'yearend',
+      lines: ['毎年3月に、総資産のランキングと賞の発表がある。', '最後の月が終わったとき、総資産がいちばん多い人の勝ち！'],
     },
     {
       id: 'c-pause', title: 'やめる・なかま', diagram: 'pause-join',
       lines: ['左上の「やめる」で、セーブしてやめるか、ここで順位を決めて終われる。', '「なかま」で途中から仲間を増やせる。はじめの町から、はじめのお金で始まるよ。'],
     },
+    keysPage('c-keys'),
   ],
   kuni: [
     {
       id: 'k-gather', title: 'すごろくで そざいを ひろう', diagram: 'kuni-gather',
       lines: ['すごろくで とまった マスから、そざいが ひろえる。つった さかなも とどくよ。', '左上の「くに」を おすと、いつでも じぶんの しまへ いける。'],
+    },
+    {
+      id: 'k-dousa', title: 'うごきの れんしゅう', diagram: 'kuni-dousa',
+      lines: ['しまの みぎうえの「れんしゅう」で、あるく・ほる・おく などを やってみよう。', 'えを みるだけでも いいよ。わすれたら、なんどでも ひらこう。'],
     },
     {
       id: 'k-four', title: '4つの あそびで いえが できる', diagram: 'kuni-four',
@@ -224,7 +240,7 @@ export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
     },
     {
       id: 'k-yokai', title: 'ようかいと あさ', diagram: 'kuni-yokai',
-      lines: ['くらい ところには ようかいが でる。ちかづいたら おして、おいはらおう。', 'げんきは たべると もどる。よるは ふとんを おすと、すぐ あさに なるよ。'],
+      lines: ['くらい ところに ようかいが でる。「かたな」を もって、おして おいはらおう。', 'げんきは たべると もどる。よるは ふとんを おすと、すぐ あさに なるよ。'],
     },
     {
       id: 'k-story', title: 'おはなしと はつめい', diagram: 'kuni-story',
@@ -253,6 +269,18 @@ export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
     {
       id: 'k-aqua', title: 'すいぞくかんを たてる', diagram: 'kuni-aqua',
       lines: [`さかなを ${stepFor('suisou')}しゅるい つると「ちいさな すいそう」、${stepFor('suizokukan')}しゅるいで「すいぞくかん」が ひらく。`, 'つった さかなが なかで およぐよ。まいあさ、おきゃくさんが かけらを くれる。'],
+    },
+    {
+      id: 'k-dive', title: 'うみの そこを たんけん', diagram: 'kuni-dive',
+      lines: ['「もぐりかぶと」を つくって、「つよく」の「うみの そこ」から もぐる。あみで さかなを すくおう。', 'しんじゅがいを ぜんぶ ひらくと うずしおが まわって、もっと ふかい うみへ いけるよ。'],
+    },
+    {
+      id: 'k-ryugu', title: 'りゅうぐうじょうを たてる', diagram: 'kuni-ryugu',
+      lines: [`${PER_SEA}かい もぐるごとに、ちがう うみ。さいごに ぬしが まっているから、${TOUCHES}かい さわって なかよくなろう。`, `ふかさ ${deepFor('ryuguju') * 10}メートルまで いくと、しまに「りゅうぐうじょう」を たてられる。`],
+    },
+    {
+      id: 'k-fune', title: 'ふねで うみへ', diagram: 'kuni-fune',
+      lines: ['「ふね」を つくって、みずべで「ふねを だす」を おそう。きしに つけると、ひとりでに おりる。', 'ながれものを ひろったり、ふねから つりを したり、となりの しままで いったり できるよ。'],
     },
     {
       id: 'k-sea', title: 'うみの ちず', diagram: 'kuni-sea',

@@ -4,9 +4,10 @@
 // 季節・景気・成長は含めない（今の町の姿のままなら、という見込み）。
 import type { BuildingKind, CityState, TownStats } from './city';
 import {
-  computeAllStats, plotIncome, poweredTownsWithBuildings, monopolyOwner, getTownInfo, build, upgrade, acquire, canBuild, buildCost,
+  computeAllStats, plotIncome, poweredTownsWithBuildings, monopolyOwner, getTownInfo, build, upgrade, acquire, renovate, canBuild, buildCost,
   isUpgradable, recoveryMonthsLeft, CITY_ECONOMY, tourismGrowthDemand,
 } from './city';
+import { buySpecialty, specialtyMonthlyIncome } from './citySpecialties';
 import { ordinanceContext, ordinancePlotIncome, ordinanceMonthlyCost, mayorOf } from './mayor';
 
 /** 見込みの判定の境目（企画書の案1。建物の回収期間の目標「10〜20か月」に合わせてある） */
@@ -188,6 +189,57 @@ export function previewAcquire(state: CityState, nodeId: string, plotIndex: numb
   const payback = paybackMonths(r.cost, gain);
   // 買収は復興の割引きが効かない
   return { cost: r.cost, gain, payback, verdict: verdictFor(payback, monthsLeft), reasons: goodReasons(state, r.state, nodeId, playerIndex, false) };
+}
+
+/** 町の画面のいちばん上に出す「おすすめの工事」1つ */
+export interface TownMove extends ActionPreview {
+  type: 'build' | 'upgrade' | 'renovate' | 'acquire' | 'specialty';
+  /** 区画の番号（名物は -1） */
+  plot: number;
+  kind: BuildingKind | null;
+}
+
+/**
+ * 今のお金でできる工事のうち、いちばん早く元が取れる物を max 個まで。
+ * 同じ種類の工事は1つずつ（建てる・レベルアップ・修理・買い取り・名物）。独占が完成する物は先頭に出す。
+ * 終わりまでに元が取れない物は出さない（何も無ければ空。画面は「お金をためよう」と出す）。
+ */
+export function townMoves(state: CityState, nodeId: string, playerIndex: number, money: number, turn: number, monthsLeft: number, max = 2): TownMove[] {
+  const town = state.towns[nodeId];
+  if (!town) return [];
+  const all: TownMove[] = [];
+  const add = (type: TownMove['type'], plot: number, kind: BuildingKind | null, pv: ActionPreview | null) => {
+    if (pv && pv.cost <= money && pv.gain > 0 && pv.payback !== null && pv.payback <= monthsLeft) {
+      all.push({ type, plot, kind, cost: pv.cost, gain: pv.gain, payback: pv.payback, verdict: pv.verdict, reasons: pv.reasons });
+    }
+  };
+  const empty = town.plots.findIndex(p => !p);
+  if (empty >= 0) for (const p of previewBuild(state, nodeId, empty, playerIndex, money, turn, monthsLeft)) if (!p.blocked) add('build', empty, p.kind, p);
+  const base = playerMonthlyIncome(state, playerIndex);
+  town.plots.forEach((p, i) => {
+    if (!p) return;
+    if (p.owner !== playerIndex) add('acquire', i, p.kind, previewAcquire(state, nodeId, i, playerIndex, monthsLeft));
+    else if (p.vacant) {
+      const r = renovate(state, nodeId, i, playerIndex, money);
+      if (!r.ok) return;
+      const gain = playerMonthlyIncome(r.state, playerIndex) - base;
+      const payback = paybackMonths(r.cost, gain);
+      add('renovate', i, p.kind, { cost: r.cost, gain, payback, verdict: verdictFor(payback, monthsLeft), reasons: [] });
+    } else add('upgrade', i, p.kind, previewUpgrade(state, nodeId, i, playerIndex, monthsLeft));
+  });
+  const own = buySpecialty(state.specialties, nodeId, playerIndex, money);
+  if (own.ok) {
+    // 名物の収入は季節で変わるので、1年の平均で比べる
+    const year = (o: typeof state.specialties) => { let n = 0; for (let m = 1; m <= 12; m++) n += specialtyMonthlyIncome(o, playerIndex, m); return n / 12; };
+    const gain = Math.round(year(own.owners) - year(state.specialties));
+    const payback = paybackMonths(own.cost, gain);
+    add('specialty', -1, null, { cost: own.cost, gain, payback, verdict: verdictFor(payback, monthsLeft), reasons: own.monopolyFormed ? ['completes_monopoly'] : [] });
+  }
+  const rank = (m: TownMove) => (m.reasons.includes('completes_monopoly') ? 0 : 1);
+  all.sort((a, b) => rank(a) - rank(b) || a.payback! - b.payback! || b.gain - a.gain);
+  const out: TownMove[] = [];
+  for (const m of all) if (out.length < max && !out.some(o => o.type === m.type)) out.push(m);
+  return out;
 }
 
 /**

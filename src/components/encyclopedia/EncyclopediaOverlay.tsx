@@ -113,12 +113,12 @@ export default function EncyclopediaOverlay({ onClose, standaloneEncyclopedia, o
         <div className="fixed inset-0 z-[60] flex items-center justify-center">
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setShowResetConfirm(false)} />
           <div className="panel-ai relative rounded-2xl border-shu-500/40 shadow-2xl p-6 w-[85%] max-w-sm">
-            <h3 className="font-mincho text-lg font-bold text-shu-400 mb-2"><Ruby>図鑑データをリセット</Ruby></h3>
+            <h3 className="font-mincho text-lg font-bold text-shu-400 mb-2"><Ruby>図鑑の記録を全部消す</Ruby></h3>
             <p className="text-sm text-washi/60 mb-1">
-              <Ruby>全ての図鑑データが削除されます。この操作は取り消せません。</Ruby>
+              <Ruby>図鑑の記録が全部消えます。元には戻せません。</Ruby>
             </p>
             <p className="text-sm text-washi/80 mb-4">
-              <Ruby>続行するには「</Ruby><span className="text-shu-400 font-bold">リセット</span><Ruby>」と入力してください。</Ruby>
+              <Ruby>続けるには「</Ruby><span className="text-shu-400 font-bold">リセット</span><Ruby>」と入力してください。</Ruby>
             </p>
             <input
               type="text"
@@ -141,7 +141,7 @@ export default function EncyclopediaOverlay({ onClose, standaloneEncyclopedia, o
                 className="flex-1"
                 disabled={resetInput !== 'リセット' || resetting}
               >
-                <Ruby>{resetting ? '処理中...' : '実行'}</Ruby>
+                <Ruby>{resetting ? '処理中...' : '消す'}</Ruby>
               </Button>
             </div>
           </div>

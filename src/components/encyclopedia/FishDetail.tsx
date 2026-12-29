@@ -9,11 +9,11 @@ import HoloFoil from '../fx/HoloFoil';
 import { REGION_LABELS, REGION_ORDER } from './encyclopediaFilter';
 
 const RARITY_LABELS: Record<string, { label: string; color: string }> = {
-  common: { label: 'コモン', color: 'text-washi/70' },
-  uncommon: { label: 'アンコモン', color: 'text-emerald-300' },
+  common: { label: 'ふつう', color: 'text-washi/70' },
+  uncommon: { label: 'ややレア', color: 'text-emerald-300' },
   rare: { label: 'レア', color: 'text-ai-300' },
-  legendary: { label: 'レジェンダリー', color: 'text-kin-300' },
-  mythical: { label: 'ミシカル', color: 'text-shu-400' },
+  legendary: { label: '伝説', color: 'text-kin-300' },
+  mythical: { label: '幻', color: 'text-shu-400' },
 };
 
 interface FishDetailProps {
@@ -79,16 +79,16 @@ export default function FishDetail({ fish, caught, onClose, seat, embedded = fal
                 <div className="font-bold text-shu-500 tabular-nums">{fish.points}</div>
               </div>
               <div className="washi-card rounded-lg p-2 text-center">
-                <div className="text-ai-900/60 text-xs"><Ruby>重量</Ruby></div>
+                <div className="text-ai-900/60 text-xs"><Ruby>重さ</Ruby></div>
                 <div className="font-bold text-ai-900 tabular-nums">{fish.weight.min}~{fish.weight.max}kg</div>
               </div>
               <div className="washi-card rounded-lg p-2 text-center">
-                <div className="text-ai-900/60 text-xs"><Ruby>必要装備</Ruby></div>
+                <div className="text-ai-900/60 text-xs"><Ruby>必要な道具</Ruby></div>
                 <div className="font-bold text-ai-900 tabular-nums">Lv.{fish.minEquipmentLevel}</div>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-1 text-xs text-washi/55 mt-2">
-              <span className="mr-0.5"><Ruby>地域</Ruby>:</span>
+              <span className="mr-0.5"><Ruby>地方</Ruby>:</span>
               {regions.map(r => (
                 <span key={r} className="rounded-full border border-washi/20 bg-ai-900/40 px-2 py-0.5 text-washi/75"><Ruby>{REGION_LABELS[r]}</Ruby></span>
               ))}

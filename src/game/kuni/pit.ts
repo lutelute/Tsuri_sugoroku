@@ -8,12 +8,18 @@ import type { PitKind } from './creatures';
 import { D, H, SIZE, W, at, idx, posOf } from './world';
 import type { World } from './world';
 import { isBossFloor } from './mugen';
+import type { Sea } from './umi';
 
 type V3 = [number, number, number];
 
-export interface PitTheme {
+/** 名前と、あかりの色・奥のかすみの色（うみの そこも同じ物を持つ） */
+export interface PitLook {
   id: string;
   name: string;
+  glow: V3;
+  fog: V3;
+}
+export interface PitTheme extends PitLook {
   wall: string;
   /** 壁にまざる別の石 */
   vein: string;
@@ -23,9 +29,6 @@ export interface PitTheme {
   lamps: readonly string[];
   /** 床のかざり */
   deco: readonly string[];
-  /** あかりの色と、奥のかすみの色 */
-  glow: V3;
-  fog: V3;
 }
 /** 5かいごとに変わる景色。ひとまわりしたら、壁・床・明かりの組み合わせをずらす */
 export const THEMES: readonly PitTheme[] = [
@@ -48,12 +51,13 @@ export function themeOf(floor: number): PitTheme {
   return { ...t, floor: f.floor, patch: f.patch, lamps: l.lamps, deco: f.deco, glow: l.glow, fog: l.fog };
 }
 
-/** めあて: ようかいを ぜんぶ おいはらう / ほしいしを ぜんぶ ほる / ぬし に かつ */
-export type PitGoal = 'foes' | 'stones' | 'boss';
+/** めあて: ようかいを ぜんぶ おいはらう / ほしいしを ぜんぶ ほる / ぬし に かつ。うみの そこ: しんじゅがいを ぜんぶ ひらく / ぬし に さわる */
+export type PitGoal = 'foes' | 'stones' | 'boss' | 'shells' | 'nushi';
 export interface Foe { kind: PitKind; x: number; y: number; z: number; /** 大きくて強い */ big: boolean }
 export interface Pit {
+  /** かい（うみの そこでは ふかさ） */
   floor: number;
-  theme: PitTheme;
+  theme: PitLook;
   goal: PitGoal;
   world: World;
   start: V3;
@@ -62,6 +66,8 @@ export interface Pit {
   seal: number[];
   foes: Foe[];
   stones: number[];
+  /** うみの そこ なら、その海（umi.ts） */
+  sea?: Sea;
 }
 
 /** 部屋を置く箱の広さ */

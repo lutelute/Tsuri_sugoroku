@@ -102,7 +102,7 @@ describe('物価を掛けるもの', () => {
     expect(y3.moneyDeltas).toEqual([-BINBO.giveAmount * Y[2], BINBO.giveAmount * Y[2]]);
   });
 
-  it('称号の賞金と罰金: 年度末の巡の倍率が掛かる（長者は名誉だけで0のまま）', () => {
+  it('賞の賞金と罰金: 1年の終わりの巡の倍率が掛かる（大金持ちは名誉だけで0のまま）', () => {
     const s = place(createInitialCityState(), 'tokyo', 0, 'res', 0);
     const prize = (turn: number, id: string) => computeYearEnd(s, [10000, 10000], turn, 12000).titles.find(t => t.id === id)?.prize;
     const jinko1 = prize(12, 'jinko');
@@ -145,7 +145,7 @@ describe('物価を掛けないもの', () => {
 describe('入居率', () => {
   const E = CITY_ECONOMY;
 
-  it('住宅の需要が0以上なら満室、マイナスが大きいほど下がり、下限で止まる', () => {
+  it('住宅の必要度が0以上なら満室、マイナスが大きいほど下がり、下限で止まる', () => {
     expect(occupancyRate(0)).toBe(1);
     expect(occupancyRate(2)).toBe(1);
     expect(occupancyRate(-1)).toBeCloseTo(Math.max(E.occupancyMin, 1 - E.occupancyPerDemand), 5);
@@ -154,7 +154,7 @@ describe('入居率', () => {
     expect(E.occupancyMin).toBeLessThanOrEqual(1);
   });
 
-  it('住宅の収入に掛かる（商業・工業には掛からない）', () => {
+  it('住宅の収入に掛かる（お店・工場には掛からない）', () => {
     const s = place(place(createInitialCityState(), 'tokyo', 0, 'res', 0), 'tokyo', 1, 'com', 0);
     const st = computeAllStats(s).get('tokyo')!;
     const [res, com] = s.towns.tokyo.plots;

@@ -1,7 +1,9 @@
 // くにづくりの操作の印（線画）。ほかの画面のアイコン（shared/Icon）と同じ太さで描く。
-export type KuniGlyphName = 'fish' | 'rod' | 'book' | 'tank' | 'undo' | 'moon' | 'sun' | 'view' | 'pick' | 'craft' | 'plan' | 'walk' | 'bird' | 'turn' | 'hand' | 'idea' | 'story' | 'helper' | 'lock' | 'arrow' | 'strong' | 'out' | 'who' | 'sea' | 'grow' | 'town' | 'link' | 'train' | 'cloud' | 'alert';
+export type KuniGlyphName = 'dousa' | 'keys' | 'fish' | 'rod' | 'book' | 'tank' | 'undo' | 'moon' | 'sun' | 'view' | 'pick' | 'craft' | 'plan' | 'walk' | 'bird' | 'turn' | 'hand' | 'idea' | 'story' | 'helper' | 'lock' | 'arrow' | 'strong' | 'out' | 'who' | 'sea' | 'boat' | 'dive' | 'grow' | 'town' | 'link' | 'train' | 'cloud' | 'alert';
 
 const D: Record<Exclude<KuniGlyphName, 'hand'>, React.ReactNode> = {
+  dousa: <><circle cx="12" cy="12" r="9" /><path d="M10 8.200v7.600l6.200-3.800Z" fill="currentColor" /></>,
+  keys: <><rect x="2.500" y="6" width="19" height="12" rx="2" /><path d="M6 9.500h.1M9 9.500h.1M12 9.500h.1M15 9.500h.1M18 9.500h.1M6 12.500h.1M18 12.500h.1M8.500 15h7" strokeWidth="2" /><path d="M9 12.500h6" /></>,
   fish: <><path d="M3.500 8v8l4-3.200c2.200 2.700 4.600 3.900 7 3.900 3 0 5.200-1.900 6.500-4.700-1.300-2.800-3.500-4.700-6.500-4.700-2.400 0-4.800 1.200-7 3.900Z" /><path d="M16.800 11v.1" strokeWidth="2.600" /></>,
   rod: <><path d="M4 20.500 17.500 3.500" /><path d="M17.500 3.500c2.500 3 2.500 7 2 10.500" strokeWidth="1.300" /><circle cx="19.300" cy="16" r="1.900" /><circle cx="8.700" cy="16.800" r="2.100" /></>,
   book: <><path d="M12 6.500C9.500 4.800 6.500 4.600 3.500 5.200v13c3-.600 6-.400 8.500 1.300 2.500-1.700 5.500-1.900 8.500-1.300v-13c-3-.600-6-.400-8.500 1.300Z" /><path d="M12 6.500v13" /></>,
@@ -23,6 +25,8 @@ const D: Record<Exclude<KuniGlyphName, 'hand'>, React.ReactNode> = {
   strong: <><path d="M12 3.5 18.5 10H15v5H9v-5H5.5Z" /><path d="M9 18h6M9 20.8h6" /></>,
   out: <><path d="M13 4.5h6.5v15H13" /><path d="M14.5 12H4.5m3.8-4L4.3 12l4 4" /></>,
   who: <><circle cx="8.5" cy="8.5" r="3" /><path d="M3 19c.3-3.6 2.4-5.4 5.5-5.4S13.700 15.400 14 19" /><circle cx="16.500" cy="9.800" r="2.400" /><path d="M16.500 14.200c2.500 0 4.200 1.400 4.500 4.300" /></>,
+  boat: <><path d="M3 15.500h18l-3 4.500H6Z" /><path d="M11.500 15.500V3.500M11.500 4.500l6.500 8h-6.500" /></>,
+  dive: <><path d="M5.500 11a6.500 6.500 0 0 1 13 0v5h-13Z" /><circle cx="12" cy="11.500" r="3.200" /><path d="M4 16v3.500h16V16" /></>,
   sea: <><path d="M4 6.5 9 4.500l6 2 5-2v13l-5 2-6-2-5 2Z" /><path d="M9 4.500v13M15 6.500v13" /></>,
   grow: <><path d="M8 12a4 4 0 0 1 8 0 4 4 0 0 1-8 0Z" /><path d="M12 5.500V2.500m-2 1.700 2-1.700 2 1.700M12 18.500v3m-2-1.700 2 1.700 2-1.700M5.500 12h-3m1.700-2-1.700 2 1.700 2M18.500 12h3m-1.700-2 1.700 2-1.700 2" /></>,
   town: <><path d="M3 20V11l5-4 5 4v9Z" /><path d="M13 20V7h7v13M6.700 20v-4h2.600v4M16.500 10.500v.1M16.500 14v.1" /></>,

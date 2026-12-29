@@ -323,7 +323,7 @@ function GuidePointer({ def, text, reduced, onOk, onNever }: {
           <span className={`gd-tail ${place === 'above' ? 'is-bottom' : 'is-top'}`} style={{ left: tailX }} aria-hidden="true" />
         )}
         <div className="flex items-center gap-2">
-          <span className="seal shrink-0 w-6 h-6 rounded-[4px] font-mincho text-[11px] leading-none" aria-hidden="true">案</span>
+          <span className="seal shrink-0 w-6 h-6 rounded-[4px] font-mincho text-[11px] leading-none" aria-hidden="true">！</span>
           <p className="font-mincho font-bold text-[15px] leading-snug text-[#2a2118]"><Ruby>{text.title}</Ruby></p>
         </div>
         <p className="mt-1.5 text-[13px] leading-relaxed text-[#4a3a28]"><Ruby>{text.body}</Ruby></p>

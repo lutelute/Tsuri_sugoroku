@@ -107,8 +107,8 @@ describe('町の特色: 町の格と建てられる建物', () => {
   });
 });
 
-describe('町の特色: 収入・需要・公害', () => {
-  it('古都は観光、港湾都市は商業の収入が上がる（同じ格の特色のない町と比べる）', () => {
+describe('町の特色: 収入・必要度・公害', () => {
+  it('古都は観光、港湾都市はお店の収入が上がる（同じ格の特色のない町と比べる）', () => {
     const tour = { kind: 'tourism', level: 1, owner: 0, builtTurn: 1 } as Plot;
     const com = { kind: 'com', level: 1, owner: 0, builtTurn: 1 } as Plot;
     // 京都・横浜・仙台はどれも都市
@@ -122,7 +122,7 @@ describe('町の特色: 収入・需要・公害', () => {
     expect(plotIncome(park, 'kyoto', STATS, 0)).toBe(-CITY_ECONOMY.parkUpkeep);
   });
 
-  it('工業地帯は工業の需要が上がり、城下町は商業の需要が上がる', () => {
+  it('工場帯は工場の必要度が上がり、城下町はお店の必要度が上がる', () => {
     const stats = computeAllStats(createInitialCityState());
     // 名古屋と東京はどちらも大都市、金沢と仙台はどちらも都市（空の町どうしで比べる）
     expect(stats.get('nagoya')!.demand.i - stats.get('tokyo')!.demand.i).toBeCloseTo(TOWN_TRAITS.kogyo.demand!.i!, 5);
@@ -130,7 +130,7 @@ describe('町の特色: 収入・需要・公害', () => {
     expect(traitDemand('choshi')).toEqual({ r: 0, c: 0, i: 0 });
   });
 
-  it('工業地帯の工場は公害が少ない（近くの町へ流れる分も）', () => {
+  it('工場帯の工場は公害が少ない（近くの町へ流れる分も）', () => {
     const base = createInitialCityState();
     const polHere = (id: string) => computeAllStats(withPlot(base, id, 'ind')).get(id)!.pollution;
     // 浜松（工業地帯）と静岡（特色なし）はどちらも港町
@@ -174,7 +174,7 @@ describe('町の特色: 説明文と CPU', () => {
     expect(traitEffectText(TOWN_TRAITS.koto, 'nara')).toContain('観光名所を建てられる');
     expect(traitEffectText(TOWN_TRAITS.koto, 'kyoto')).not.toContain('建てられる');
     expect(traitEffectText(TOWN_TRAITS.koto)).toContain(`観光の収入×${TOWN_TRAITS.koto.incomeMul!.tourism}`);
-    expect(traitEffectText(TOWN_TRAITS.kogyo)).toContain(`工業の需要+${TOWN_TRAITS.kogyo.demand!.i}`);
+    expect(traitEffectText(TOWN_TRAITS.kogyo)).toContain(`工場の必要度+${TOWN_TRAITS.kogyo.demand!.i}`);
     expect(traitEffectText(TOWN_TRAITS.yunomachi)).toContain('12〜2月は観光の収入×1.5');
   });
 

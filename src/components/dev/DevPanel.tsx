@@ -67,9 +67,9 @@ export default function DevPanel() {
   };
 
   const maxEquipment = async () => {
-    if (!user) { flash('装備MAXはログイン時のみ'); return; }
+    if (!user) { flash('道具MAXはログイン時のみ'); return; }
     await saveUserEquipment(user.uid, buildMaxEquipment()).catch(() => {});
-    flash('装備を全てLv5に設定');
+    flash('道具を全てLv5に設定');
   };
 
   const clearSave = () => {
@@ -114,7 +114,7 @@ export default function DevPanel() {
         <button onClick={completeEncyclopedia} className="px-2 py-1.5 rounded-md bg-ai-700/60 hover:bg-ai-600/70 border border-kin-500/25 text-washi cursor-pointer">図鑑コンプ</button>
         <button onClick={resetEncyclopedia} className="px-2 py-1.5 rounded-md bg-ai-800/60 hover:bg-ai-700/70 border border-washi/15 text-washi/80 cursor-pointer">図鑑リセット</button>
         <button onClick={giveMoney} disabled={!user} className="px-2 py-1.5 rounded-md bg-ai-700/60 hover:bg-ai-600/70 border border-kin-500/25 text-washi cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">¥999,999</button>
-        <button onClick={maxEquipment} disabled={!user} className="px-2 py-1.5 rounded-md bg-ai-700/60 hover:bg-ai-600/70 border border-kin-500/25 text-washi cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">装備Lv5</button>
+        <button onClick={maxEquipment} disabled={!user} className="px-2 py-1.5 rounded-md bg-ai-700/60 hover:bg-ai-600/70 border border-kin-500/25 text-washi cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">道具Lv5</button>
         <button
           onClick={() => setShowWarp(v => !v)}
           disabled={screen !== 'game'}
@@ -142,13 +142,13 @@ export default function DevPanel() {
             <button onClick={() => { devCityCheat('simulate'); flash('月末処理を実行'); }} className="px-2 py-1 rounded bg-ai-700/60 hover:bg-ai-600/70 text-washi cursor-pointer">月末処理</button>
             <button onClick={() => { devCityCheat('quake'); flash('地震カード'); }} className="px-2 py-1 rounded bg-shu-800/50 hover:bg-shu-700/60 text-shu-100 cursor-pointer">地震</button>
             <button onClick={() => { devCityCheat('kaiju'); flash('大王イカ'); }} className="px-2 py-1 rounded bg-shu-800/50 hover:bg-shu-700/60 text-shu-100 cursor-pointer">大王イカ</button>
-            <button onClick={() => { devCityCheat('yearend'); flash('年度末の大決算'); }} className="col-span-2 px-2 py-1 rounded bg-kin-700/50 hover:bg-kin-600/60 text-kin-100 cursor-pointer">年度末の大決算</button>
+            <button onClick={() => { devCityCheat('yearend'); flash('1年のまとめ'); }} className="col-span-2 px-2 py-1 rounded bg-kin-700/50 hover:bg-kin-600/60 text-kin-100 cursor-pointer">1年のまとめ</button>
             <button onClick={() => { devCityCheat('cards'); flash('カードを4枚配った'); }} className="px-2 py-1 rounded bg-ai-700/60 hover:bg-ai-600/70 text-washi cursor-pointer">カード配布</button>
             <button onClick={() => { devCityCheat('binbo'); flash('貧乏神をつけた（あと1か月で大貧乏神）'); }} className="px-2 py-1 rounded bg-purple-800/60 hover:bg-purple-700/70 text-purple-100 cursor-pointer">貧乏神</button>
             <button onClick={() => { devCityCheat('binboAct'); flash('貧乏神に悪さをさせた'); }} className="px-2 py-1 rounded bg-purple-800/60 hover:bg-purple-700/70 text-purple-100 cursor-pointer">貧乏神の悪さ</button>
-            <button onClick={() => { devCityCheat('mayor'); flash('今いる町の町長にした（空き区画を住宅で埋めた）'); }} className="px-2 py-1 rounded bg-kin-700/50 hover:bg-kin-600/60 text-kin-100 cursor-pointer">町長にする</button>
-            <button onClick={() => { devCityCheat('rail'); flash('隣の中継マスに線路を敷いた'); }} className="px-2 py-1 rounded bg-ai-700/60 hover:bg-ai-600/70 text-washi cursor-pointer">線路を敷く</button>
-            <button onClick={() => { devCityCheat('quest'); flash('お題を1つ達成にした'); }} className="col-span-2 px-2 py-1 rounded bg-kin-700/50 hover:bg-kin-600/60 text-kin-100 cursor-pointer">お題を1つ達成</button>
+            <button onClick={() => { devCityCheat('mayor'); flash('今いる町の町長にした（空き地を住宅で埋めた）'); }} className="px-2 py-1 rounded bg-kin-700/50 hover:bg-kin-600/60 text-kin-100 cursor-pointer">町長にする</button>
+            <button onClick={() => { devCityCheat('rail'); flash('隣の道のマスに線路を敷いた'); }} className="px-2 py-1 rounded bg-ai-700/60 hover:bg-ai-600/70 text-washi cursor-pointer">線路を敷く</button>
+            <button onClick={() => { devCityCheat('quest'); flash('目標を1つ達成にした'); }} className="col-span-2 px-2 py-1 rounded bg-kin-700/50 hover:bg-kin-600/60 text-kin-100 cursor-pointer">目標を1つ達成</button>
             <button onClick={() => { devCityCheat('dest'); flash('目的地へワープ'); }} className="col-span-2 px-2 py-1 rounded bg-shu-800/50 hover:bg-shu-700/60 text-shu-100 cursor-pointer">目的地へワープ</button>
           </div>
         )}

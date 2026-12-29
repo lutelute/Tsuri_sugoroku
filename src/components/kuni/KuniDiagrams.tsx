@@ -6,9 +6,12 @@ import { BLUEPRINTS } from '../../game/kuni/blueprints';
 import { homeBlueprint } from '../../game/kuni/home';
 import { codeOf, ingredient, mix } from '../../game/kuni/mix';
 import { themeOf } from '../../game/kuni/pit';
+import { SEAS } from '../../game/kuni/umi';
 import { SEA } from '../../game/kuni/world';
 import { glowIndex } from '../../game/kuni/fishArt';
 import type { GlowId } from '../../game/kuni/fishArt';
+import { hasMouse } from '../../utils/keys';
+import { DousaMini } from './DousaArt';
 
 const KOYA = BLUEPRINTS.find(b => b.id === 'koya')!;
 const SANS = '"Zen Kaku Gothic New", "Noto Sans JP", sans-serif';
@@ -46,6 +49,12 @@ function Person({ x, y, color, className, style }: { x: number; y: number; color
       </g>
     </g>
   );
+}
+
+/** うごきの れんしゅう: 島の紙と 同じ、動く絵 */
+export function KuniDousaPage() {
+  const pc = hasMouse();
+  return <>{(['walk', 'jump', 'dig', 'place'] as const).map((id, i) => <DousaMini key={id} id={id} pc={pc} x={14 + (i % 2) * 151} y={1 + Math.floor(i / 2) * 80} s={0.7} />)}</>;
 }
 
 export function KuniGather() {
@@ -442,6 +451,78 @@ export function KuniAqua() {
       <Person x={304} y={126} color="#2f9e6e" className="kn-d-walkin" style={at(2.5)} />
       <Item k="kakera" x={294} y={76} s={26} className="kn-d-pop" style={at(3)} />
       <Kana x={210} y={151} size={12} fill={KIN}>つった さかなが およぐよ</Kana>
+    </>
+  );
+}
+const RYUGU = BLUEPRINTS.find(b => b.id === 'ryuguju')!;
+/** もぐる → しんじゅがい → うずしお。あわで いきが もどり、あみで すくう */
+export function KuniDive() {
+  return (
+    <>
+      <rect width={320} height={160} fill="#0f5f86" />
+      <rect width={320} height={26} fill="#7fd6e6" />
+      <path d="M0 26q20-8 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0v10H0Z" fill="#3aa3c0" />
+      <path d="M0 160v-22h52v-8h70v10h64v-6h70v10h64v16Z" fill="#ead9a4" />
+      <path d="M20 138v-16h6v16M34 138v-24h6v24" fill="none" stroke="#3f9a63" strokeWidth="5" />
+      <Item k="kabuto1" x={34} y={52} s={38} className="kn-d-drop" />
+      {([['iwashi', 'futsu', 96, 66], ['aji', 'futsu', 124, 80], ['tai', 'kin', 108, 98]] as const).map(([k, g, x, y], i) => <Fish key={k} k={k} g={g} x={x} y={y} s={30} className="kn-d-fly" style={at(0.5 + i * 0.25)} />)}
+      <g className="kn-d-pop" style={at(1.2)}>
+        <circle cx={110} cy={80} r={34} fill="none" stroke={WASHI} strokeWidth="2.500" strokeDasharray="5 4" />
+        <Kana x={142} y={52} size={12} fill={KIN}>あみ</Kana>
+      </g>
+      <Arrow x={150} y={106} w={20} />
+      <g className="kn-d-pop" style={at(1.9)}>
+        <path d="M184 124q18-20 36 0q-18 10-36 0Z" fill="#c78bb0" stroke="#2a2118" strokeWidth="1.500" />
+        <path d="M184 122q4-28 18-28t18 28q-18-14-36 0Z" fill="#e6b6d0" stroke="#2a2118" strokeWidth="1.500" />
+        <Item k="shinju" x={202} y={112} s={20} />
+        <Kana x={202} y={86}>しんじゅがい</Kana>
+      </g>
+      <g className="kn-d-pop" style={at(2.6)}>
+        <ellipse cx={278} cy={104} rx={26} ry={10} fill="#123a5c" stroke="#bfe6ee" strokeWidth="2" />
+        <path d="M254 102q24-14 46 0-20 12-34 4 10-8 22-2" fill="none" stroke="#e8fbff" strokeWidth="2.500" strokeLinecap="round" />
+        <Kana x={278} y={86}>うずしお</Kana>
+      </g>
+      {[0, 1, 2].map(i => <circle key={i} cx={236 + (i % 2) * 9} cy={118 - i * 20} r={5 - i} fill="#dff8ff" stroke="#7fd6e6" className="kn-d-glow" style={at(i * 0.4)} />)}
+      <Kana x={160} y={20} size={12} fill="#0f2c42">あわの なかで いきが もどるよ</Kana>
+    </>
+  );
+}
+/** ふねを だす → ながれもの・イルカ → となりの しま */
+export function KuniFune() {
+  return (
+    <>
+      {SEA_BG}
+      <Isle x={4} y={70} fill="#7cb85a" />
+      <Isle x={246} y={26} fill="#e9f3f7" />
+      <g className="kn-d-fly" style={at(0.2)}>
+        <path d="M86 104l-20 10M86 110l-24 14" stroke="#dff8ff" strokeWidth="3" strokeLinecap="round" />
+        <Item k="fune" x={116} y={92} s={62} />
+      </g>
+      <Item k="kakera" x={168} y={60} s={22} className="kn-d-pop" style={at(1.6)} />
+      <g className="kn-d-tap" style={at(1.1)}>
+        <rect x={154} y={78} width={28} height={20} rx={5} fill="#c98a3a" stroke="#2a2118" strokeWidth="1.500" />
+        <path d="M161 78v20M175 78v20" stroke="#5b3a1c" strokeWidth="2.500" />
+      </g>
+      <Fish k="iruka" g="futsu" x={176} y={122} s={40} className="kn-d-pop" style={at(1.4)} />
+      <path d="M196 82q22-2 40-22m-13 1 13-1-1 13" fill="none" stroke={KIN} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="kn-d-pop" style={at(2.2)} />
+      <Kana x={168} y={150} size={12} fill={KIN}>ながれものを ひろって となりの しまへ</Kana>
+    </>
+  );
+}
+/** ふかく もぐるほど、うみの たてものが ひらく */
+export function KuniRyugu() {
+  return (
+    <>
+      <rect width={320} height={160} fill="#0c2f55" />
+      {([[0, '#2fa0b8'], [1, '#2f7a52'], [3, '#1b2a58'], [4, '#8a4a7a']] as const).map(([n, c], i) => (
+        <g key={n} className="kn-d-pop" style={at(0.2 + i * 0.5)}>
+          <rect x={12} y={12 + i * 34} width={126} height={29} rx={7} fill={c} stroke={i === 3 ? KIN : '#dff8ff'} strokeWidth="1.500" />
+          <Kana x={75} y={31 + i * 34} size={11}>{SEAS[n].name}</Kana>
+        </g>
+      ))}
+      <Arrow x={148} y={74} w={22} />
+      <image href={blueprintPicture(RYUGU)} x={176} y={10} width={136} height={122} className="kn-d-rise" style={at(0.6)} />
+      <Kana x={244} y={148} size={12} fill={KIN}>りゅうぐうじょう</Kana>
     </>
   );
 }

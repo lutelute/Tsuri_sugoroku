@@ -20,7 +20,7 @@ function Pip({ row, viewer, compact }: { row: QuestRow; viewer: number; compact:
   const have = Math.min(row.item.need, row.progress[viewer] ?? 0);
   return (
     <span className="inline-flex items-center gap-1 min-w-0">
-      <QuestSeal glyph={row.def.glyph} done={done} size={compact ? 16 : 18} />
+      <QuestSeal mark={row.def.mark} done={done} size={compact ? 16 : 18} />
       {!compact && (
         <>
           <span className="hidden sm:inline text-xs font-mincho text-washi/85 whitespace-nowrap"><Ruby>{row.def.short}</Ruby></span>
@@ -47,11 +47,11 @@ export default function QuestChip({ variant, onOpen }: QuestChipProps) {
   const viewer = questViewer(players.map(p => !!p.isCpu), current);
   const doneCount = rows.filter(r => r.item.done.includes(viewer)).length;
   const stage = stageLabel(quests.stage);
-  const label = `お題 ${rows.length}つのうち${doneCount}つ達成。今年の舞台は${stage}。押すと一覧を開く`;
+  const label = `目標 ${rows.length}つのうち${doneCount}つ達成。注目の地方は${stage}。押すと一覧を開く`;
 
   const count = (
     <span className="shrink-0 inline-flex items-center gap-1 rounded-full border border-kin-500/45 bg-kin-500/15 pl-2 pr-2 py-0.5 text-xs font-mincho text-kin-200 whitespace-nowrap">
-      <Ruby>お題</Ruby>
+      <Ruby>目標</Ruby>
       {/* 達成の数が変わったら一度だけ弾む */}
       <span key={doneCount} className="fx-pop tabular-nums font-bold text-kin-300">{doneCount}/{rows.length}</span>
     </span>
@@ -64,7 +64,7 @@ export default function QuestChip({ variant, onOpen }: QuestChipProps) {
         data-guide="quest"
         onClick={onOpen}
         aria-label={label}
-        title={`今年の舞台 ${stage}`}
+        title={`注目の地方 ${stage}`}
         className="shrink-0 min-h-11 inline-flex items-center gap-1.5 cursor-pointer"
       >
         {count}
@@ -90,8 +90,8 @@ export default function QuestChip({ variant, onOpen }: QuestChipProps) {
       {/* 今年の舞台（年が替わったら一度だけ弾む） */}
       <span key={quests.year} className="fx-season-in ml-auto min-w-0 inline-flex items-center gap-1 text-[11px] sm:text-xs font-mincho text-washi/85">
         <span className="shrink-0 rounded-full border border-kin-400/70 bg-kin-500/25 px-1.5 py-px text-[10px] font-bold text-kin-300 whitespace-nowrap">
-          <span className="hidden sm:inline"><Ruby>今年の舞台</Ruby></span>
-          <span className="sm:hidden"><Ruby>舞台</Ruby></span>
+          <span className="hidden sm:inline"><Ruby>注目の地方</Ruby></span>
+          <span className="sm:hidden"><Ruby>注目</Ruby></span>
         </span>
         <span className="truncate"><Ruby>{stage}</Ruby></span>
       </span>

@@ -54,7 +54,7 @@ describe('地図の家並みの置き場所（townPlacement）', () => {
     }
   });
 
-  it('ほかのマス（中継マスも）へのかぶりも、左上に置いたときより減る', () => {
+  it('ほかのマス（道のマスも）へのかぶりも、左上に置いたときより減る', () => {
     const sizes = denseSizes();
     const places = placeTowns(sizes);
     let chosen = 0;

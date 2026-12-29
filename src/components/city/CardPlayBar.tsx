@@ -47,12 +47,12 @@ export default function CardPlayBar({ timing, compact = false }: { timing: 'befo
     <div className="flex flex-col items-center gap-1 w-full">
       <CardHand hand={hand} timing={timing} onUse={onUse} compact={compact} />
       {picking !== null && (
-        <BottomSheet label="牛歩をかける相手を選ぶ" onClose={() => setPicking(null)}>
+        <BottomSheet label="のろのろにする相手を選ぶ" onClose={() => setPicking(null)}>
           <div className="flex items-center gap-3 mb-3">
             <CardFace id="gyuho" width={44} />
             <div className="text-left">
-              <p className="font-brush text-2xl leading-none text-[#2a2118]"><Ruby>牛歩</Ruby></p>
-              <p className="text-xs text-[#4a3a28] mt-1"><Ruby>だれの足を遅くする？（出目が2までになる）</Ruby></p>
+              <p className="font-brush text-2xl leading-none text-[#2a2118]"><Ruby>のろのろ</Ruby></p>
+              <p className="text-xs text-[#4a3a28] mt-1"><Ruby>だれの足を遅くする？（サイコロの目が2までになる）</Ruby></p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">

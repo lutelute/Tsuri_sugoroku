@@ -15,15 +15,15 @@ function place(s: CityState, id: string, i: number, k: BuildingKind, owner: numb
 
 afterEach(() => resetRandomSource());
 
-describe('年度末の大決算', () => {
-  it('3月（12・24・36巡目）が年度末', () => {
+describe('1年のまとめ', () => {
+  it('3月（12・24・36ターン目）が1年の終わり', () => {
     expect(isYearEndTurn(12)).toBe(true);
     expect(isYearEndTurn(24)).toBe(true);
     expect(isYearEndTurn(11)).toBe(false);
     expect(isYearEndTurn(1)).toBe(false);
   });
 
-  it('番付は総資産の順で、前年比を出す', () => {
+  it('ランキングは総資産の順で、前年比を出す', () => {
     setRandomSource(mulberry32(1));
     let s = createInitialCityState();
     s = place(s, 'tokyo', 0, 'res', 1, 3);
@@ -33,7 +33,7 @@ describe('年度末の大決算', () => {
     expect(ye.ranking[1].assetsDelta).toBe(10000 - 12000);
   });
 
-  it('称号は該当者だけに与えられ、公害大王は罰金', () => {
+  it('賞は該当者だけに与えられ、公害大王は罰金', () => {
     setRandomSource(mulberry32(1));
     let s = createInitialCityState();
     s = place(s, 'tokyo', 0, 'power', 0);

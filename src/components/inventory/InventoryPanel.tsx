@@ -13,7 +13,7 @@ import { GEAR_TEXT } from '../shop/gearStatCalc';
 import { getEquippedItem, isBroken } from '../../game/equipment';
 
 const TYPE_LABELS: Record<EquipmentType, string> = {
-  rod: 'ロッド',
+  rod: '釣りざお',
   reel: 'リール',
   lure: 'ルアー',
 };
@@ -65,10 +65,10 @@ export default function InventoryPanel({ onClose }: InventoryPanelProps) {
         <div className="text-center mb-3">
           <h2 className="font-mincho text-lg text-kin-300 ink-underline inline-flex items-center gap-2">
             <Icon name="tacklebox" size={24} className="text-kin-300" />
-            <Ruby>装備インベントリ</Ruby>
+            <Ruby>道具箱</Ruby>
           </h2>
           <p className="text-xs text-washi/50 mt-2">
-            <Ruby>所持数</Ruby>: <span className="tabular-nums">{inventory.length}</span> | <Ruby>タップで装着/取り外し</Ruby>
+            <Ruby>持っている数</Ruby>: <span className="tabular-nums">{inventory.length}</span> | <Ruby>タップでつける・はずす</Ruby>
           </p>
         </div>
 
@@ -116,7 +116,7 @@ export default function InventoryPanel({ onClose }: InventoryPanelProps) {
         {/* 装備リスト */}
         <div className="flex-1 overflow-y-auto min-h-0 grid gap-2 content-start md:grid-cols-2">
           {sorted.length === 0 && (
-            <p className="text-center text-sm text-washi/30 py-8 md:col-span-2"><Ruby>装備がありません</Ruby></p>
+            <p className="text-center text-sm text-washi/30 py-8 md:col-span-2"><Ruby>道具がありません</Ruby></p>
           )}
           {sorted.map(item => {
             const eqData = getEquipment(item.type, item.level);
@@ -140,7 +140,7 @@ export default function InventoryPanel({ onClose }: InventoryPanelProps) {
                         <span className="font-mincho font-bold text-sm text-washi"><Ruby>{eqData?.name || '???'}</Ruby></span>
                         {active && (
                           <span className="seal text-[10px] px-1.5 py-0.5">
-                            <Ruby>装着中</Ruby>
+                            <Ruby>使用中</Ruby>
                           </span>
                         )}
                       </div>
@@ -166,7 +166,7 @@ export default function InventoryPanel({ onClose }: InventoryPanelProps) {
                         onClick={() => setMergeTarget(item.id)}
                         className="w-full text-center min-h-[44px] rounded-lg text-xs font-medium bg-kin-500/20 text-kin-300 border border-kin-500/30 hover:bg-kin-500/30 transition-all cursor-pointer flex items-center justify-center gap-1.5"
                       >
-                        <Icon name="merge" size={14} /> <Ruby>同じ装備と合体 (→ 最大</Ruby><span className="tabular-nums">{Math.min(MERGE_MAX_DURABILITY, item.durability + partner.durability + MERGE_DURABILITY_BONUS)}</span>%)
+                        <Icon name="merge" size={14} /> <Ruby>同じ道具と合体（いちばん上は</Ruby><span className="tabular-nums">{Math.min(MERGE_MAX_DURABILITY, item.durability + partner.durability + MERGE_DURABILITY_BONUS)}</span>%)
                       </button>
                     ) : (
                       <div className="flex gap-1">

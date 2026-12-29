@@ -22,14 +22,17 @@ interface ModeCardProps {
   delay?: number;
   /** 小さめ（設定画面） */
   compact?: boolean;
+  /** このカードを押せるキー（hooks/useBoardKeys） */
+  cap?: string;
 }
 
-export default function ModeCard({ mode, title, desc, onClick, ariaLabel, cta = false, selected, isNew = false, delay = 0, compact = false }: ModeCardProps) {
+export default function ModeCard({ mode, title, desc, onClick, ariaLabel, cta = false, selected, isNew = false, delay = 0, compact = false, cap }: ModeCardProps) {
   const toggle = selected !== undefined;
   return (
     <button
       type="button"
       onClick={onClick}
+      data-cap={cap}
       aria-label={ariaLabel}
       aria-pressed={toggle ? selected : undefined}
       className={`hr-mode fx-mode-card ${toggle ? (selected ? 'is-selected' : 'is-idle') : 'fx-rise'} ${compact ? 'is-compact' : ''}`}
@@ -37,7 +40,7 @@ export default function ModeCard({ mode, title, desc, onClick, ariaLabel, cta = 
     >
       {isNew && (
         <span className="absolute -top-2.5 -right-2 z-10">
-          <Stamp tone="shu" size={compact ? 26 : 32} delay={delay + 700} tilt={12} silent>新</Stamp>
+          <Stamp tone="shu" size={compact ? 26 : 32} delay={delay + 700} tilt={12} silent>NEW</Stamp>
         </span>
       )}
       {toggle && selected && (

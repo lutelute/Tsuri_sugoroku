@@ -20,14 +20,14 @@ describe('judgeStrike（合わせの判定）', () => {
     expect(judgeStrike(0.99, g5)).toBe('late');
   });
 
-  it('竿が良いほど成功の猶予（実時間）が広い', () => {
+  it('釣りざおが良いほど成功の猶予（実時間）が広い', () => {
     const windowMs = (g: number) => g * STRIKE_RING_PERIOD_MS.common;
     expect(windowMs(g5)).toBeGreaterThan(windowMs(g1));
     // 子供でも狙える猶予: Lv1 でも 0.5 秒以上
     expect(windowMs(g1)).toBeGreaterThanOrEqual(500);
   });
 
-  it('mythical（最速の当たり）でも最高装備なら 0.7 秒以上の猶予がある', () => {
+  it('mythical（最速の当たり）でも最高道具なら 0.7 秒以上の猶予がある', () => {
     expect(g5 * STRIKE_RING_PERIOD_MS.mythical).toBeGreaterThanOrEqual(700);
   });
 });

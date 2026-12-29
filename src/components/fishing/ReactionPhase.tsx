@@ -14,6 +14,7 @@ import { GaugeLabel, ProgressGauge } from './scene/Gauges';
 import MiniGameIntro from './MiniGameIntro';
 import FinishFlash from './FinishFlash';
 import Ruby from '../shared/Ruby';
+import { useTapKey } from './useTapKey';
 
 // ===== 難易度（ミニゲーム係） =====
 /** 基本ラウンド数（リールが良いと増える） */
@@ -41,7 +42,7 @@ const GRADE_TEXT: Record<Grade, { text: string; className: string }> = {
   fast: { text: '速い！', className: 'text-kin-300' },
   ok: { text: 'よし', className: 'text-washi' },
   slow: { text: '遅い…', className: 'text-washi/60' },
-  foul: { text: 'お手つき！', className: 'text-shu-400' },
+  foul: { text: '早すぎ！', className: 'text-shu-400' },
 };
 
 function gradeOf(ms: number): Grade {
@@ -169,7 +170,7 @@ function ReactionGame({ fish, equipment, headStart = false, onSuccess, onFail }:
     return () => timers.forEach(id => clearTimeout(id));
   }, [started, round, attempt, fakesMax, threshold]);
 
-  const handleTap = (e: React.PointerEvent) => {
+  const handleTap = (e: React.PointerEvent | KeyboardEvent) => {
     e.preventDefault();
     if (!started || isDone()) return;
     const s = stateRef.current;
@@ -204,13 +205,14 @@ function ReactionGame({ fish, equipment, headStart = false, onSuccess, onFail }:
       resolveRound(gradeOf(rt), rt, gained);
     }
   };
+  useTapKey(handleTap);
 
   const grade = last ? GRADE_TEXT[last.grade] : null;
 
   return (
     <div className="relative w-full h-full flex flex-col items-center px-4 pb-4 pt-2 fg-touch cursor-pointer" onPointerDown={handleTap}>
       <div className="relative z-[1] w-full max-w-md md:max-w-3xl lg:max-w-5xl flex items-center justify-between h-12 shrink-0">
-        <p className="um-ink font-mincho text-xl sm:text-2xl font-bold text-washi"><Ruby>早合わせ</Ruby></p>
+        <p className="um-ink font-mincho text-xl sm:text-2xl font-bold text-washi"><Ruby>沈んだらタップ</Ruby></p>
         <span className="um-pill">
           {round}/{totalRounds} <Ruby>回</Ruby>
         </span>
@@ -218,7 +220,7 @@ function ReactionGame({ fish, equipment, headStart = false, onSuccess, onFail }:
 
       {/* 寄せ */}
       <div className="relative z-[1] w-full max-w-md md:max-w-3xl lg:max-w-5xl shrink-0">
-        <GaugeLabel left="寄せ" right={`${Math.round(progress)}%`} />
+        <GaugeLabel left="ゲージ" right={`${Math.round(progress)}%`} />
         <ProgressGauge ratio={progress / 100} smooth />
       </div>
 
@@ -254,7 +256,7 @@ function ReactionGame({ fish, equipment, headStart = false, onSuccess, onFail }:
             <p className={`font-mincho text-3xl sm:text-4xl font-bold ${grade.className}`}><Ruby>{grade.text}</Ruby></p>
             <p className="text-sm text-washi/90 mt-1 tabular-nums">
               {last.ms !== null ? `${last.ms}ms ・ ` : ''}
-              {last.grade === 'foul' ? <Ruby>寄せが減った…</Ruby> : `+${last.gained}%`}
+              {last.grade === 'foul' ? <Ruby>ゲージが減った…</Ruby> : `+${last.gained}%`}
             </p>
           </div>
         )}
@@ -271,13 +273,13 @@ function ReactionGame({ fish, equipment, headStart = false, onSuccess, onFail }:
           ))}
         </div>
         <span className={`text-xs tabular-nums ${newRecord ? 'text-kin-300 font-bold' : 'text-washi/70'}`}>
-          {newRecord && <Ruby>新記録！</Ruby>} <Ruby>自己ベスト</Ruby> {best !== null ? `${best}ms` : '—'}
+          {newRecord && <Ruby>新記録！</Ruby>} <Ruby>自分の記録</Ruby> {best !== null ? `${best}ms` : '—'}
         </span>
       </div>
-      <p className="relative z-[1] text-xs text-washi/70 mt-2 shrink-0 fg-tall-only"><Ruby>ピクッではなく、沈んだ瞬間にタップ</Ruby></p>
+      <p className="relative z-[1] text-xs text-washi/70 mt-2 shrink-0 fg-tall-only"><Ruby>ピクッではまだ。沈んだらすぐタップ</Ruby></p>
 
       {!started && (
-        <MiniGameIntro game="reaction" bonusText={headStart ? `会心の合わせ: 寄せ +${HEAD_START_PROGRESS}%` : undefined} onDone={() => setStarted(true)} />
+        <MiniGameIntro game="reaction" bonusText={headStart ? `ぴったり！ ゲージ +${HEAD_START_PROGRESS}%` : undefined} onDone={() => setStarted(true)} />
       )}
       {finished && <FinishFlash state={finished} fishId={fish.id} rarity={fish.rarity} />}
     </div>

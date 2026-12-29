@@ -59,7 +59,7 @@ describe('getReachableNodes', () => {
 });
 
 describe('getNeighbors', () => {
-  it('startの隣接には街道中継マス(r_start_wakkanai/r_start_kushiro)を含む', () => {
+  it('startの隣接には道道のマス(r_start_wakkanai/r_start_kushiro)を含む', () => {
     // v2.x: 県と県の間に street ノードを挿入したため、startの直接隣接は中継マスになった
     const n = getNeighbors('start');
     expect(n).toContain('r_start_wakkanai');

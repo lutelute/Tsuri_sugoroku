@@ -215,7 +215,7 @@ export const CitySkyline = memo(function CitySkyline({ city, colors }: { city: C
                 {tier > 0 && (
                   <g transform={`translate(${x0 - 6} ${base - 3})`}>
                     <circle r={4.2} fill="#c63a26" stroke="#fbf6e8" strokeWidth={0.8} />
-                    <text y={1.8} textAnchor="middle" fontSize="5" fontWeight={900} fill="#fff" fontFamily='"Shippori Mincho", serif'>{TIER_LABEL[tier]}</text>
+                    <text y={1.8} textAnchor="middle" fontSize="5" fontWeight={900} fill="#fff" fontFamily="system-ui, sans-serif">{TIER_LABEL[tier]}</text>
                   </g>
                 )}
                 {/* 町長の家紋（発展度の丸の上。寄った表示だけ）。条例が効いている町は条例の色の点付き。町長が替わると押し直す */}
@@ -274,7 +274,7 @@ export const SpecialtyMarks = memo(function SpecialtyMarks({ owners, colors }: {
         if (!n || !icon) return null;
         const region = regionOfSpecialty(nodeId);
         const mono = region !== null && monopolies[region] === owner;
-        const x = n.x + nodeRadius(n) + 2;
+        const x = n.x + nodeRadius(n) + 3.5;
         const y = n.y + 2;
         return (
           <g key={`${nodeId}-${owner}`} transform={`translate(${x} ${y})`}>

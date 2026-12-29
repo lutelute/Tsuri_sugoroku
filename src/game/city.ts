@@ -328,18 +328,18 @@ export interface SeasonInfo {
 }
 
 export const SEASONS: Record<number, SeasonInfo> = {
-  4: { name: '花見', desc: '観光1.5倍・商業1.1倍', mul: k => (k === 'tourism' ? 1.5 : k === 'com' ? 1.1 : 1) },
+  4: { name: '花見', desc: '観光1.5倍・お店1.1倍', mul: k => (k === 'tourism' ? 1.5 : k === 'com' ? 1.1 : 1) },
   5: { name: '大型連休', desc: '観光1.3倍', mul: k => (k === 'tourism' ? 1.3 : 1) },
   6: { name: '梅雨', desc: '観光0.8倍', mul: k => (k === 'tourism' ? 0.8 : 1) },
-  7: { name: '夏祭り', desc: '都市の商業1.2倍', mul: (k, c) => (k === 'com' && (c === 'city' || c === 'metro') ? 1.2 : 1) },
-  8: { name: '花火・お盆', desc: '観光1.4倍・港町の商業1.2倍・台風に注意', mul: (k, c) => (k === 'tourism' ? 1.4 : k === 'com' && c === 'port' ? 1.2 : 1) },
+  7: { name: '夏祭り', desc: '都市のお店1.2倍', mul: (k, c) => (k === 'com' && (c === 'city' || c === 'metro') ? 1.2 : 1) },
+  8: { name: '花火・お盆', desc: '観光1.4倍・港町のお店1.2倍・台風に注意', mul: (k, c) => (k === 'tourism' ? 1.4 : k === 'com' && c === 'port' ? 1.2 : 1) },
   9: { name: '台風', desc: '台風に注意', mul: () => 1 },
-  10: { name: '紅葉', desc: '観光1.5倍・温泉町1.3倍', mul: (k, c) => (k === 'tourism' ? 1.5 : c === 'onsen' ? 1.3 : 1) },
-  11: { name: '紅葉', desc: '観光1.5倍・温泉町1.3倍', mul: (k, c) => (k === 'tourism' ? 1.5 : c === 'onsen' ? 1.3 : 1) },
-  12: { name: '年末商戦', desc: '商業1.5倍', mul: k => (k === 'com' ? 1.5 : 1) },
-  1: { name: '初売り', desc: '商業1.3倍', mul: k => (k === 'com' ? 1.3 : 1) },
+  10: { name: '紅葉', desc: '観光1.5倍・温泉の町1.3倍', mul: (k, c) => (k === 'tourism' ? 1.5 : c === 'onsen' ? 1.3 : 1) },
+  11: { name: '紅葉', desc: '観光1.5倍・温泉の町1.3倍', mul: (k, c) => (k === 'tourism' ? 1.5 : c === 'onsen' ? 1.3 : 1) },
+  12: { name: '年末の買い物', desc: 'お店1.5倍', mul: k => (k === 'com' ? 1.5 : 1) },
+  1: { name: 'お正月の売り出し', desc: 'お店1.3倍', mul: k => (k === 'com' ? 1.3 : 1) },
   2: { name: '雪まつり', desc: '北海道の観光2倍・北国の住宅0.9倍', mul: (k, _c, r) => (k === 'tourism' && r === 'hokkaido' ? 2 : k === 'res' && (r === 'hokkaido' || r === 'tohoku') ? 0.9 : 1) },
-  3: { name: '年度末', desc: '大決算', mul: () => 1 },
+  3: { name: '1年の終わり', desc: '1年のまとめがある', mul: () => 1 },
 };
 
 export function seasonOf(turn: number): SeasonInfo & { month: number } {
@@ -362,24 +362,24 @@ export function seasonalIncomeMul(season: SeasonInfo & { month: number }, kind: 
   return base * t;
 }
 
-export const TIER_LABEL = ['', '壱', '弐', '参'];
+export const TIER_LABEL = ['', '1', '2', '3'];
 
-export const BUILDING_INFO: Record<BuildingKind, { name: string; short: string; cost: number; desc: string; color: string }> = {
-  res: { name: '住宅地', short: '住', cost: 2000, desc: '人が住む。雇用と幸福度が高いと自然に発展し、税収が増える', color: '#4f9d5d' },
-  com: { name: '商業地', short: '商', cost: 3000, desc: '近くの人口が多いほど売上UP。電力が必要', color: '#3d7fc4' },
-  ind: { name: '工業地', short: '工', cost: 3500, desc: '雇用と大きな売上を生むが公害を出す。電力が必要', color: '#c99a2e' },
-  park: { name: '公園', short: '園', cost: 1500, desc: `幸福度UP・公害を吸収。避難場所になり、町の地震の被害を減らす。維持費 ¥${CITY_ECONOMY.parkUpkeep}/月`, color: '#7cc36b' },
-  power: { name: '発電所', short: '電', cost: 9000, desc: `周囲${POWER_RANGE}マスの町へ送電し、送電料を得る。維持費 ¥${CITY_ECONOMY.powerUpkeep}/月`, color: '#e0c341' },
-  port: { name: '漁港', short: '港', cost: 5000, desc: 'この町で誰かが釣るたび水揚げ手数料。商業も活気づき、防波堤で台風の被害を減らす', color: '#4fb0c6' },
-  tourism: { name: '観光名所', short: '観', cost: 6000, desc: '幸福度が高いほど観光収入UP。人気が出ると発展する', color: '#d9628a' },
+export const BUILDING_INFO: Record<BuildingKind, { name: string; cost: number; desc: string; color: string }> = {
+  res: { name: '住宅', cost: 2000, desc: '人が住む。仕事が多くて幸福度の高い町では、ひとりでに育って収入が増える', color: '#4f9d5d' },
+  com: { name: 'お店', cost: 3000, desc: '近くに住む人が多いほど、もうかる。電気が必要', color: '#3d7fc4' },
+  ind: { name: '工場', cost: 3500, desc: 'よくもうかって仕事も増えるけど、公害が出る。電気が必要', color: '#c99a2e' },
+  park: { name: '公園', cost: 1500, desc: `幸福度が上がり、公害がへる。地震のときは避難場所になって、被害をへらす。維持費 ¥${CITY_ECONOMY.parkUpkeep}/月`, color: '#7cc36b' },
+  power: { name: '発電所', cost: 9000, desc: `周囲${POWER_RANGE}マスの町に電気を送って、お金をもらう。維持費 ¥${CITY_ECONOMY.powerUpkeep}/月`, color: '#e0c341' },
+  port: { name: '漁港', cost: 5000, desc: 'この町でだれかが魚を釣るたびにお金が入る。お店ももうかり、台風の被害もへる', color: '#4fb0c6' },
+  tourism: { name: '観光名所', cost: 6000, desc: '幸福度が高いほど、もうかる。人気が出ると育つ', color: '#d9628a' },
 };
 
 export const TOWN_CLASS_INFO: Record<TownClass, { name: string; plots: number; landValue: number; allowed: BuildingKind[] }> = {
   metro: { name: '大都市', plots: 8, landValue: 2.0, allowed: ['res', 'com', 'ind', 'park', 'power', 'tourism'] },
   city: { name: '都市', plots: 6, landValue: 1.5, allowed: ['res', 'com', 'ind', 'park', 'power', 'tourism'] },
   port: { name: '港町', plots: 4, landValue: 1.1, allowed: ['res', 'com', 'ind', 'park', 'port'] },
-  onsen: { name: '温泉町', plots: 4, landValue: 1.1, allowed: ['res', 'com', 'park', 'tourism'] },
-  market: { name: '商都', plots: 5, landValue: 1.3, allowed: ['res', 'com', 'ind', 'park', 'power'] },
+  onsen: { name: '温泉の町', plots: 4, landValue: 1.1, allowed: ['res', 'com', 'park', 'tourism'] },
+  market: { name: 'お店の町', plots: 5, landValue: 1.3, allowed: ['res', 'com', 'ind', 'park', 'power'] },
   village: { name: '村', plots: 3, landValue: 0.8, allowed: ['res', 'ind', 'park', 'power'] },
 };
 
@@ -549,9 +549,9 @@ export function canBuild(state: CityState, nodeId: string, kind: BuildingKind, p
   const town = state.towns[nodeId];
   if (!info || !town) return 'ここには建てられない';
   if (!info.allowed.includes(kind)) return `${info.name}（${TOWN_CLASS_INFO[info.cls].name}）には${BUILDING_INFO[kind].name}を建てられない`;
-  if (kind === 'ind' && isIndustryBanned(town)) return '景観条例で工業地の新築は禁止されている';
-  if (plotIndex < 0 || plotIndex >= town.plots.length) return '区画がない';
-  if (town.plots[plotIndex]) return 'その区画は使用中';
+  if (kind === 'ind' && isIndustryBanned(town)) return '「きれいな町並み」の決まりで、新しい工場は建てられない';
+  if (plotIndex < 0 || plotIndex >= town.plots.length) return '土地がない';
+  if (town.plots[plotIndex]) return 'その土地には、もう建物がある';
   if ((kind === 'power' || kind === 'port') && town.plots.some(p => p?.kind === kind)) return `${BUILDING_INFO[kind].name}は1つの町に1つまで`;
   if (money < buildCost(kind, nodeId, town)) return 'お金が足りない';
   return null;
@@ -572,26 +572,26 @@ export function upgrade(state: CityState, nodeId: string, plotIndex: number, pla
   const plot = town?.plots[plotIndex];
   if (!plot) return { ok: false, reason: '建物がない' };
   if (plot.owner !== playerIndex) return { ok: false, reason: '自分の建物ではない' };
-  if (!isUpgradable(plot.kind)) return { ok: false, reason: 'この建物は再開発できない' };
-  if (plot.level >= MAX_BUILDING_LEVEL) return { ok: false, reason: 'すでに最高等級' };
-  if (plot.vacant) return { ok: false, reason: '空き家は先に直す必要がある' };
+  if (!isUpgradable(plot.kind)) return { ok: false, reason: 'この建物はレベルを上げられない' };
+  if (plot.level >= MAX_BUILDING_LEVEL) return { ok: false, reason: 'もう最高レベル' };
+  if (plot.vacant) return { ok: false, reason: '空き家は先に直そう' };
   const cost = upgradeCost(plot, nodeId, town);
   if (money < cost) return { ok: false, reason: 'お金が足りない' };
   const plots = [...town.plots];
   plots[plotIndex] = { ...plot, level: plot.level + 1 };
-  return { ok: true, state: withTown(state, nodeId, plots), cost, message: `${BUILDING_INFO[plot.kind].name}を再開発（等級${plot.level + 1}）` };
+  return { ok: true, state: withTown(state, nodeId, plots), cost, message: `${BUILDING_INFO[plot.kind].name}をレベルアップ（レベル${plot.level + 1}）` };
 }
 
 export function acquire(state: CityState, nodeId: string, plotIndex: number, playerIndex: number, money: number): CityActionResult & { prevOwner?: number } {
   const town = state.towns[nodeId];
   const plot = town?.plots[plotIndex];
   if (!plot) return { ok: false, reason: '建物がない' };
-  if (plot.owner === playerIndex) return { ok: false, reason: 'すでに自分の建物' };
+  if (plot.owner === playerIndex) return { ok: false, reason: 'もう自分の建物' };
   const cost = acquireCost(plot, nodeId, town);
   if (money < cost) return { ok: false, reason: 'お金が足りない' };
   const plots = [...town.plots];
   plots[plotIndex] = { ...plot, owner: playerIndex };
-  return { ok: true, state: withTown(state, nodeId, plots), cost, prevOwner: plot.owner, message: `${BUILDING_INFO[plot.kind].name}を買収した` };
+  return { ok: true, state: withTown(state, nodeId, plots), cost, prevOwner: plot.owner, message: `${BUILDING_INFO[plot.kind].name}を買い取った` };
 }
 
 /** 空き家を直す（持ち主のみ） */
@@ -605,7 +605,7 @@ export function renovate(state: CityState, nodeId: string, plotIndex: number, pl
   if (money < cost) return { ok: false, reason: 'お金が足りない' };
   const plots = [...town.plots];
   plots[plotIndex] = { ...plot, vacant: false, lowMonths: 0 };
-  return { ok: true, state: withTown(state, nodeId, plots), cost, message: `${BUILDING_INFO[plot.kind].name}を直して入居者が戻った` };
+  return { ok: true, state: withTown(state, nodeId, plots), cost, message: `${BUILDING_INFO[plot.kind].name}を直したら、住む人が戻ってきた` };
 }
 
 /** 視察を記録する（自分の建物がある町に止まったとき）。記録したら true */
@@ -1035,13 +1035,13 @@ export function simulateRound(state: CityState, playerCount: number, turn: numbe
     next = { ...next, towns: towns2 };
   }
   for (const c of tierChanges) {
-    if (c.to > c.from) headlines.push(`${getTownInfo(c.nodeId)?.name}の発展度が${TIER_LABEL[c.to]}に上がった（区画が増えた）`);
+    if (c.to > c.from) headlines.push(`${getTownInfo(c.nodeId)?.name}の町レベルが${TIER_LABEL[c.to]}に上がった（土地が増えた）`);
   }
   // 災害や区画の増加で町長の座が替わった町（名前はストアが知っているので、ここでは町の名前だけ）
   for (const c of mayorChanges(state, next)) {
     const name = getTownInfo(c.nodeId)?.name;
-    if (c.to === null) headlines.push(`${name}の町長の座が空いた`);
-    else headlines.push(c.from === null ? `${name}に町長が生まれた` : `${name}の町長が替わった`);
+    if (c.to === null) headlines.push(`${name}の町長がいなくなった`);
+    else headlines.push(c.from === null ? `${name}の町長が決まった` : `${name}の町長が替わった`);
   }
 
   // 目玉ニュース
@@ -1056,7 +1056,7 @@ export function simulateRound(state: CityState, playerCount: number, turn: numbe
   }
   if (bestTown && bestPop >= 300) headlines.push(`人口日本一の町は${getTownInfo(bestTown)?.name}（${bestPop.toLocaleString()}人）`);
   const unpoweredTowns = Object.entries(next.towns).filter(([id, t]) => t.plots.some(p => p && (p.kind === 'com' || p.kind === 'ind')) && !powered.has(id)).length;
-  if (unpoweredTowns > 0) headlines.push(`電気の来ていない商工業の町が${unpoweredTowns}つ。発電所が求められている`);
+  if (unpoweredTowns > 0) headlines.push(`電気の来ていないお店や工場の町が${unpoweredTowns}つ。発電所がほしい`);
   const nextSeason = seasonOf(turn + 1);
   headlines.push(`来月は${nextSeason.month}月「${nextSeason.name}」（${nextSeason.desc}）`);
 
@@ -1113,10 +1113,10 @@ const REGION_JA: Record<Region, string> = {
 };
 
 const DISASTER_TITLE: Record<DisasterKind, string> = {
-  quake: '大鯰の地震',
+  quake: '大地震',
   typhoon: '台風上陸',
   fire: '大火事',
-  kaiju: '大王イカ上陸',
+  kaiju: '大王イカが来た',
 };
 
 function damagePlot(p: Plot, destroy: boolean): Plot | null {
@@ -1308,23 +1308,23 @@ export interface CityEventCard {
 
 export const CITY_EVENT_CARDS: CityEventCard[] = [
   // 良い
-  { id: 'c_subsidy', name: '国からの補助金', type: 'good', description: '地方創生の補助金が下りた！建物1つにつき¥500。', effect: { kind: 'money_per_building', amount: 500 } },
-  { id: 'c_boom', name: '好景気', type: 'good', description: '町に活気があふれる！2か月の間、収入1.5倍。', effect: { kind: 'buff', buff: 'boom', rounds: 2 } },
-  { id: 'c_migration', name: '移住ブーム', type: 'good', description: 'テレビで紹介され、あなたの町へ移住者が殺到！建物が発展するかも。', effect: { kind: 'growth', chance: 0.5 } },
-  { id: 'c_free_house', name: '空き家バンク', type: 'good', description: 'この町の空き家を無償で譲り受けた！空き区画に住宅地が建つ。', effect: { kind: 'free_build', building: 'res' } },
-  { id: 'c_free_park', name: '篤志家の寄付', type: 'good', description: '地元の名士が公園を寄付してくれた！空き区画に公園が建つ。', effect: { kind: 'free_build', building: 'park' } },
-  { id: 'c_expo', name: '博覧会の誘致', type: 'good', description: '博覧会の誘致に成功！¥6,000の協賛金。', effect: { kind: 'money', amount: 6000 } },
-  { id: 'c_furusato', name: 'ふるさと納税', type: 'good', description: '返礼品が大人気！¥3,000の寄付が集まった。', effect: { kind: 'money', amount: 3000 } },
+  { id: 'c_subsidy', name: '国からのお金', type: 'good', description: '町を元気にするお金が国から出た！建物1つにつき¥500。', effect: { kind: 'money_per_building', amount: 500 } },
+  { id: 'c_boom', name: '町が大にぎわい', type: 'good', description: 'お客さんがいっぱい！2か月の間、収入が1.5倍。', effect: { kind: 'buff', buff: 'boom', rounds: 2 } },
+  { id: 'c_migration', name: '引っこしブーム', type: 'good', description: 'テレビで紹介されて、あなたの町に引っこす人が急に増えた！建物が育つかも。', effect: { kind: 'growth', chance: 0.5 } },
+  { id: 'c_free_house', name: '住宅のプレゼント', type: 'good', description: '住宅をただでもらった！この町の空き地に建つ。', effect: { kind: 'free_build', building: 'res' } },
+  { id: 'c_free_park', name: '公園のプレゼント', type: 'good', description: '町の人が公園を作ってくれた！この町の空き地にできる。', effect: { kind: 'free_build', building: 'park' } },
+  { id: 'c_expo', name: '大きなイベントが決まった', type: 'good', description: 'あなたの町で大きなイベントを開くことになった！応援のお金¥6,000。', effect: { kind: 'money', amount: 6000 } },
+  { id: 'c_furusato', name: 'ふるさと納税', type: 'good', description: 'お礼の品が大人気！¥3,000の寄付が集まった。', effect: { kind: 'money', amount: 3000 } },
   // 悪い
-  { id: 'c_quake', name: '大鯰が暴れた', type: 'bad', description: '地下の大鯰が身をよじり、大地震が発生！ある地方の建物が損壊する。', effect: { kind: 'disaster', disaster: 'quake' } },
-  { id: 'c_typhoon', name: '大型台風', type: 'bad', description: '大型台風が上陸！港町と都市に被害が出る。', effect: { kind: 'disaster', disaster: 'typhoon' } },
-  { id: 'c_fire', name: '火の用心', type: 'bad', description: 'あなたの建物の1つで火事が起きた…！', effect: { kind: 'disaster', disaster: 'fire' } },
-  { id: 'c_kaiju', name: '大王イカ上陸', type: 'bad', description: '巨大な大王イカが港に上陸し、町を踏み荒らしながら進む！', effect: { kind: 'disaster', disaster: 'kaiju' } },
-  { id: 'c_recession', name: '不景気', type: 'bad', description: '景気が冷え込んだ…2か月の間、収入が半分に。', effect: { kind: 'buff', buff: 'recession', rounds: 2 } },
-  { id: 'c_tax', name: '固定資産税', type: 'bad', description: '固定資産税の納付書が届いた。建物1つにつき¥400を支払う。', effect: { kind: 'money_per_building', amount: -400 } },
+  { id: 'c_quake', name: '大地震', type: 'bad', description: '地面の下で大ナマズがあばれた！ある地方の建物がこわれる。', effect: { kind: 'disaster', disaster: 'quake' } },
+  { id: 'c_typhoon', name: '大型台風', type: 'bad', description: '大型の台風が来た！港町と都市の建物がこわれる。', effect: { kind: 'disaster', disaster: 'typhoon' } },
+  { id: 'c_fire', name: '火事', type: 'bad', description: 'あなたの建物の1つで、火事が起きた…！', effect: { kind: 'disaster', disaster: 'fire' } },
+  { id: 'c_kaiju', name: '大王イカが来た', type: 'bad', description: 'ものすごく大きな大王イカが港に上がって、町をこわしながら進む！', effect: { kind: 'disaster', disaster: 'kaiju' } },
+  { id: 'c_recession', name: 'お客さんが減った', type: 'bad', description: 'みんながお金を使わなくなった…2か月の間、収入が半分に。', effect: { kind: 'buff', buff: 'recession', rounds: 2 } },
+  { id: 'c_tax', name: '建物の税金', type: 'bad', description: '税金を払う時期が来た。建物1つにつき¥400を払う。', effect: { kind: 'money_per_building', amount: -400 } },
   // どちらでも
-  { id: 'c_lottery', name: '年末ジャンボ', type: 'random', description: '宝くじが当たった…かも？', effect: { kind: 'money', amount: 2000 } },
-  { id: 'c_election', name: '町長選挙', type: 'random', description: '選挙戦で町が盛り上がる。選挙費用¥1,500。', effect: { kind: 'money', amount: -1500 } },
+  { id: 'c_lottery', name: '年末の宝くじ', type: 'random', description: '宝くじが当たった…かも？', effect: { kind: 'money', amount: 2000 } },
+  { id: 'c_election', name: '町長選挙', type: 'random', description: '町長を選ぶ選挙で町が大にぎわい。かかったお金¥1,500。', effect: { kind: 'money', amount: -1500 } },
 ];
 
 export function drawCityEvent(type?: 'good' | 'bad' | 'random'): CityEventCard {
@@ -1344,11 +1344,11 @@ export function applyCityEvent(state: CityState, card: CityEventCard, playerInde
   const e = card.effect;
   switch (e.kind) {
     case 'money':
-      return { state, moneyDelta: e.amount, message: e.amount >= 0 ? `¥${e.amount.toLocaleString()} を得た` : `¥${(-e.amount).toLocaleString()} を支払った` };
+      return { state, moneyDelta: e.amount, message: e.amount >= 0 ? `¥${e.amount.toLocaleString()} をもらった` : `¥${(-e.amount).toLocaleString()} を払った` };
     case 'money_per_building': {
       const n = playerBuildingCount(state, playerIndex);
       const amt = e.amount * n;
-      return { state, moneyDelta: amt, message: n === 0 ? '建物がないので関係なかった' : `建物${n}つ分で ${amt >= 0 ? '+' : '−'}¥${Math.abs(amt).toLocaleString()}` };
+      return { state, moneyDelta: amt, message: n === 0 ? '建物がないので、何も変わらなかった' : `建物${n}つ分で ${amt >= 0 ? '+' : '−'}¥${Math.abs(amt).toLocaleString()}` };
     }
     case 'buff':
       return {
@@ -1363,13 +1363,13 @@ export function applyCityEvent(state: CityState, card: CityEventCard, playerInde
         targetPlayer: e.disaster === 'fire' ? playerIndex : undefined,
       });
       const n = r.report.damages.length;
-      return { state: r.state, moneyDelta: 0, message: n === 0 ? `${r.report.area}で発生したが、被害はなかった` : `${r.report.area}で${n}件の被害`, disaster: r.report };
+      return { state: r.state, moneyDelta: 0, message: n === 0 ? `${r.report.area}で起きたけど、こわれた建物はなかった` : `${r.report.area}で${n}軒がこわれた`, disaster: r.report };
     }
     case 'free_build': {
       const town = state.towns[nodeId];
       const idx = town ? town.plots.findIndex(p => !p) : -1;
       if (!town || idx < 0) {
-        return { state, moneyDelta: 1500, message: '空き区画がなかったので、代わりに¥1,500を受け取った' };
+        return { state, moneyDelta: 1500, message: '空き地がなかったので、代わりに¥1,500もらった' };
       }
       const plots = [...town.plots];
       plots[idx] = { kind: e.building, level: 1, owner: playerIndex, builtTurn: turn };
@@ -1390,7 +1390,7 @@ export function applyCityEvent(state: CityState, card: CityEventCard, playerInde
         });
         if (changed) towns[id] = { ...t, plots };
       }
-      return { state: { ...state, towns }, moneyDelta: 0, message: grown ? `建物が${grown}つ発展した！` : '発展できる建物がなかった…' };
+      return { state: { ...state, towns }, moneyDelta: 0, message: grown ? `建物が${grown}つ育った！` : '育つ建物がなかった…' };
     }
   }
 }

@@ -11,6 +11,8 @@ import Icon from '../shared/Icon';
 import Ruby from '../shared/Ruby';
 import { computeDistanceToGoal } from '../../utils/pathfinding';
 import TownInfoSection from '../city/TownInfoSection';
+import PointPicture from './pointArt/PointPicture';
+import { pointSpec } from './pointArt/look';
 import { useGameStore } from '../../store/useGameStore';
 import { RAIL_ECONOMY, railPrice } from '../../game/railways';
 import { RailGlyph } from '../city/RailSection';
@@ -21,14 +23,14 @@ const NODE_TYPE_LABEL: Record<BoardNode['type'], string> = {
   start: 'スタート',
   goal: 'ゴール',
   fishing: '釣り場',
-  fishing_special: '名物釣り場',
-  shop: 'ショップ',
-  event_good: '吉のマス',
-  event_bad: '凶のマス',
-  event_random: 'ランダムイベント',
-  rest: '休憩所',
-  route: '街道',
-  capital: '県メインイベント',
+  fishing_special: '特別な釣り場',
+  shop: '釣具店',
+  event_good: 'ラッキーのマス',
+  event_bad: 'ピンチのマス',
+  event_random: 'ハテナのマス',
+  rest: '温泉',
+  route: '道のマス',
+  capital: 'お祭りの町',
 };
 
 const REGION_LABEL: Record<BoardNode['region'], string> = {
@@ -37,10 +39,10 @@ const REGION_LABEL: Record<BoardNode['region'], string> = {
 };
 
 const ROUTE_THEME_LABEL = {
-  mountain: '峠（山道）',
-  sea: '海路',
-  river: '河川沿い',
-  town: '宿場町',
+  mountain: '山道',
+  sea: '船の道',
+  river: '川沿い',
+  town: '町をつなぐ道',
 } as const;
 
 const NODE_TYPE_COLOR: Record<BoardNode['type'], string> = {
@@ -77,6 +79,7 @@ export default function NodeInfoOverlay({ node, onClose }: NodeInfoOverlayProps)
   });
   const capitalEvent = node.capitalEventId ? getCapitalEvent(node.capitalEventId) : null;
   const dist = distanceToGoal.get(node.id);
+  const famous = node.type === 'start' || node.type === 'goal' ? undefined : pointSpec(node)?.what;
 
   return (
     <div
@@ -96,12 +99,14 @@ export default function NodeInfoOverlay({ node, onClose }: NodeInfoOverlayProps)
         </button>
 
         {/* ヘッダー */}
-        <div className="mb-3 pr-10">
-          <div className="text-[10px] tracking-[0.4em] text-washi/45 mb-1">マスの情報</div>
+        <div className="mb-3 pr-10 flex items-center gap-3">
+          <PointPicture node={node} size={node.type === 'route' ? 40 : 66} className="shrink-0" />
+          <div className="min-w-0">
+          <div className="text-[10px] tracking-[0.4em] text-washi/45 mb-1">このマスのこと</div>
           <h3 className="font-mincho text-xl font-bold text-kin-300">
             <Ruby>{node.name}</Ruby>
           </h3>
-          <div className="flex gap-2 mt-1 text-xs items-center">
+          <div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-1 text-xs items-center [&>span]:whitespace-nowrap">
             <span className="text-washi/55"><Ruby>{REGION_LABEL[node.region]}</Ruby></span>
             <span className="text-washi/25">·</span>
             <span className={NODE_TYPE_COLOR[node.type]}>
@@ -122,6 +127,8 @@ export default function NodeInfoOverlay({ node, onClose }: NodeInfoOverlayProps)
               </>
             )}
           </div>
+          {famous && <p className="mt-1.5 text-xs text-washi/75"><Ruby>この町といえば</Ruby> <span className="font-bold text-kin-300"><Ruby>{famous}</Ruby></span></p>}
+          </div>
         </div>
 
         {/* 説明 */}
@@ -137,7 +144,7 @@ export default function NodeInfoOverlay({ node, onClose }: NodeInfoOverlayProps)
         {/* 県メインイベント */}
         {capitalEvent && (
           <div className="mt-3 p-3 rounded-lg bg-ai-800/40 border border-kin-500/25">
-            <div className="text-[10px] text-kin-300/80 mb-1 tracking-[0.3em]">固有イベント</div>
+            <div className="text-[10px] text-kin-300/80 mb-1 tracking-[0.3em]">町のお祭り</div>
             <div className="font-mincho font-bold text-kin-300">
               <Ruby>{capitalEvent.title}</Ruby>
             </div>
@@ -145,7 +152,7 @@ export default function NodeInfoOverlay({ node, onClose }: NodeInfoOverlayProps)
               <Ruby>{capitalEvent.flavor}</Ruby>
             </div>
             <div className="text-[10px] text-washi/45 mt-2">
-              <Ruby>選べる行動:</Ruby> {capitalEvent.choices.length}<Ruby>つ</Ruby>
+              <Ruby>できること:</Ruby> {capitalEvent.choices.length}<Ruby>つ</Ruby>
             </div>
           </div>
         )}
@@ -157,10 +164,10 @@ export default function NodeInfoOverlay({ node, onClose }: NodeInfoOverlayProps)
             {railOwner ? (
               <span>
                 <b style={{ color: railOwner.color }}>{railOwner.name}</b>
-                <Ruby>{`の${node.routeTheme === 'sea' ? '航路' : '線路'}。歩数を使わずに通り抜ける（他の人は運賃¥${RAIL_ECONOMY.fare}）`}</Ruby>
+                <Ruby>{`の${node.routeTheme === 'sea' ? '船の道' : '線路'}。サイコロの数をへらさずに通れる（ほかの人は運賃¥${RAIL_ECONOMY.fare}）`}</Ruby>
               </span>
             ) : (
-              <span><Ruby>{`線路はまだない。隣の町に自分の建物があれば敷ける（¥${railPrice(node.id).toLocaleString()}）`}</Ruby></span>
+              <span><Ruby>{`線路はまだない。となりの町に自分の建物があれば作れる（¥${railPrice(node.id).toLocaleString()}）`}</Ruby></span>
             )}
           </div>
         )}
@@ -168,7 +175,7 @@ export default function NodeInfoOverlay({ node, onClose }: NodeInfoOverlayProps)
         {/* 街道テーマ */}
         {node.type === 'route' && node.routeTheme && (
           <div className="mt-3 p-2.5 rounded-lg bg-ai-800/30 border border-kin-500/15 text-xs text-washi/65">
-            <span className="text-washi/45"><Ruby>街道テーマ:</Ruby></span>
+            <span className="text-washi/45"><Ruby>道の種類:</Ruby></span>
             <span className="ml-2 text-washi/85"><Ruby>{ROUTE_THEME_LABEL[node.routeTheme]}</Ruby></span>
           </div>
         )}
@@ -176,8 +183,8 @@ export default function NodeInfoOverlay({ node, onClose }: NodeInfoOverlayProps)
         {/* ショップ Tier */}
         {node.shopTier && node.type !== 'capital' && (
           <div className="mt-3 p-2.5 rounded-lg bg-ai-800/30 border border-kin-500/15 text-xs text-washi/65">
-            <span className="text-washi/45"><Ruby>取扱:</Ruby></span>
-            <span className="ml-2 text-kin-300 tabular-nums">Lv.{node.shopTier}<Ruby>装備まで</Ruby></span>
+            <span className="text-washi/45"><Ruby>売っている物:</Ruby></span>
+            <span className="ml-2 text-kin-300 tabular-nums">Lv.{node.shopTier}<Ruby>の道具まで</Ruby></span>
           </div>
         )}
 
@@ -187,29 +194,29 @@ export default function NodeInfoOverlay({ node, onClose }: NodeInfoOverlayProps)
             caughtFish={isCity ? undefined : player.caughtFish}
             footer={forecast ? (
               <div className="text-xs text-washi/75">
-                <Ruby>ふつうの仕掛けで最初にかかる魚の割合</Ruby>
+                <Ruby>「おまかせ」で最初に食いつく魚の確率</Ruby>
                 <CatchChances forecast={forecast} />
               </div>
-            ) : <p className="text-xs text-shu-300"><Ruby>竿を装備すると予報が見られます</Ruby></p>} />
+            ) : <p className="text-xs text-shu-300"><Ruby>釣りざおをつけると、釣れる魚の予想が出るよ</Ruby></p>} />
         )}
         {node.type === 'rest' && (
           <div className="mt-3 p-2.5 rounded-lg bg-ai-800/30 border border-kin-500/15 text-xs text-washi/65">
-            <Ruby>到着するとお金が少しもらえ、装備の修理ができる。</Ruby>
+            <Ruby>止まるとお金が少しもらえて、道具も直せる。</Ruby>
           </div>
         )}
         {node.type === 'event_good' && (
           <div className="mt-3 p-2.5 rounded-lg bg-emerald-700/15 border border-emerald-400/25 text-xs text-emerald-200/85">
-            <Ruby>良いことが起こりやすいマス。</Ruby>
+            <Ruby>良いことが起きるマス。</Ruby>
           </div>
         )}
         {node.type === 'event_bad' && (
           <div className="mt-3 p-2.5 rounded-lg bg-shu-700/15 border border-shu-400/25 text-xs text-shu-200/85">
-            <Ruby>悪い目に遭いやすいマス。注意。</Ruby>
+            <Ruby>こまったことが起きるマス。注意！</Ruby>
           </div>
         )}
         {node.type === 'event_random' && (
           <div className="mt-3 p-2.5 rounded-lg bg-purple-700/15 border border-purple-400/25 text-xs text-purple-200/85">
-            <Ruby>運次第。良い事も悪い事も起こる。</Ruby>
+            <Ruby>良いことも悪いことも起きる。何が出るかはお楽しみ。</Ruby>
           </div>
         )}
       </div>

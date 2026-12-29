@@ -30,7 +30,7 @@ export const PACK: FishPack = {
     {
       id: 'ashishirohaze', name: 'アシシロハゼ', rarity: 'common', points: 100,
       regions: ['hokkaido', 'tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: 'マハゼに似る小さなハゼで、腹びれが白っぽい。河口や内湾の砂泥底にすみ、小さな甲殻類などを食べる。',
+      description: 'マハゼに似ている小さなハゼで、腹びれが白っぽい。河口や内湾の砂とどろの底にすみ、小さなエビやカニなどを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.001, max: 0.015 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -39,7 +39,7 @@ export const PACK: FishPack = {
     {
       id: 'himehaze', name: 'ヒメハゼ', rarity: 'common', points: 110,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '浅い砂底で見られる小型のハゼ。体の側面に暗色の斑点が並び、砂の上で小さな底生動物を食べる。',
+      description: '浅い砂の底で見られる小型のハゼ。体の側面に黒っぽい色の点のもようが並び、砂の上で小さな底にすむ小さな生き物を食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#d3c9a9', accentColor: '#ede6d4', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.001, max: 0.008 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -48,7 +48,7 @@ export const PACK: FishPack = {
     {
       id: 'sujihaze', name: 'スジハゼ', rarity: 'common', points: 120,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '内湾や河口の砂泥底にすみ、体の側面に暗色の筋が走るハゼ。底にいる小さな甲殻類などを食べる。',
+      description: '内湾や河口の砂とどろの底にすみ、体の側面に黒っぽい色の筋が走るハゼ。底にいる小さなエビやカニなどを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'standard', pattern: 'stripes', finStyle: 'normal', size: 'small' },
       weight: { min: 0.002, max: 0.02 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -56,7 +56,7 @@ export const PACK: FishPack = {
     {
       id: 'hoshinohaze', name: 'ホシノハゼ', rarity: 'common', points: 130,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '砂底や砂礫底で見られ、体に小さな斑点が散るハゼ。小さな甲殻類などを食べ、砂地の観察で出会える。',
+      description: '砂の底や砂と小石の底で見られ、体に小さな点のもようが散るハゼ。小さなエビやカニなどを食べ、砂地の観察で出会える。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b9370', accentColor: '#c6cbaa', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.002, max: 0.025 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -64,7 +64,7 @@ export const PACK: FishPack = {
     {
       id: 'mimizuhaze', name: 'ミミズハゼ', rarity: 'common', points: 100,
       regions: ['tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: 'ミミズのように細長く、うろこがなく背びれが一つだけのハゼ。河口や海岸の石のすき間に潜り、小動物を食べる。',
+      description: 'ミミズのように細長く、うろこがなく背びれが一つだけのハゼ。河口や海岸の石のすき間にもぐり、小さな生き物を食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7355', accentColor: '#c6b390', bodyShape: 'eel', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.0005, max: 0.005 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -73,7 +73,7 @@ export const PACK: FishPack = {
     {
       id: 'abehaze', name: 'アベハゼ', rarity: 'common', points: 110,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '丸い頭としま模様を持つ小型のハゼ。河口の泥底や汽水の水路にすみ、塩分や酸素の変化に強い。',
+      description: '丸い頭としま模様を持つ小型のハゼ。河口のどろの底や汽水の水路にすみ、塩分や酸素の変化に強い。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7355', accentColor: '#c6b390', bodyShape: 'standard', pattern: 'stripes', finStyle: 'normal', size: 'small' },
       weight: { min: 0.0005, max: 0.004 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -82,7 +82,7 @@ export const PACK: FishPack = {
     {
       id: 'hinahaze', name: 'ヒナハゼ', rarity: 'common', points: 120,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '内湾や河口にすむ小さなハゼで、二つの背びれがよく離れている。浅い砂泥底に見られ、小型の甲殻類などを食べる。',
+      description: '内湾や河口にすむ小さなハゼで、二つの背びれがよく離れている。浅い砂とどろの底に見られ、小型のエビやカニなどを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#d3c9a9', accentColor: '#ede6d4', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.0003, max: 0.003 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -98,7 +98,7 @@ export const PACK: FishPack = {
     {
       id: 'nikuhaze', name: 'ニクハゼ', rarity: 'common', points: 100,
       regions: ['hokkaido', 'tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '幼魚の体が肉のような桃色を帯びる小さなハゼ。内湾の砂泥底の上で群れ、動物プランクトンなどを食べる。',
+      description: '子どもの魚の体が肉のような桃色を帯びる小さなハゼ。内湾の砂とどろの底の上で群れ、動物プランクトンなどを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#d3afa2', accentColor: '#ead0bc', bodyShape: 'standard', pattern: 'gradient', finStyle: 'normal', size: 'small' },
       weight: { min: 0.001, max: 0.008 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -106,7 +106,7 @@ export const PACK: FishPack = {
     {
       id: 'shirouo', name: 'シロウオ', rarity: 'common', points: 110,
       regions: ['tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '透き通った体を持つハゼの仲間で、春に産卵のため川をさかのぼる。河口で漁獲され、卵とじや吸い物に使われる。',
+      description: '透き通った体を持つハゼのなかまで、春に卵を産むため川をさかのぼる。河口でとれ、卵とじや吸い物に使われる。',
       emoji: '🐟',
       appearance: { bodyColor: '#d2dfd5', accentColor: '#eef1df', bodyShape: 'elongated', pattern: 'gradient', finStyle: 'normal', size: 'small' },
       weight: { min: 0.0003, max: 0.002 }, season: '春', habitat: '河口', difficulty: 2,
@@ -115,7 +115,7 @@ export const PACK: FishPack = {
     {
       id: 'edohaze', name: 'エドハゼ', rarity: 'common', points: 120,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '河口の干潟にすむ細長い小型のハゼ。甲殻類が掘った穴を利用し、春には穴の中で産卵する。',
+      description: '河口の干潟にすむ細長い小型のハゼ。エビやカニのなかまがほった穴を利用し、春には穴の中で卵を産む。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'standard', pattern: 'stripes', finStyle: 'normal', size: 'small' },
       weight: { min: 0.0005, max: 0.006 }, season: '春', habitat: '干潟', difficulty: 2,
@@ -123,7 +123,7 @@ export const PACK: FishPack = {
     {
       id: 'masagohaze', name: 'マサゴハゼ', rarity: 'common', points: 130,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '干潟の泥底にすむ、ごく小さなハゼ。第一背びれには黒い斑点がなく、カニやエビ類の巣穴を利用する。',
+      description: '干潟のどろの底にすむ、ごく小さなハゼ。前の背びれには黒い点のもようがなく、カニやエビ類のすあなを利用する。',
       emoji: '🐟',
       appearance: { bodyColor: '#d3c9a9', accentColor: '#ede6d4', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.0002, max: 0.002 }, season: '通年', habitat: '干潟', difficulty: 2,
@@ -132,7 +132,7 @@ export const PACK: FishPack = {
     {
       id: 'sunagohaze', name: 'スナゴハゼ', rarity: 'common', points: 100,
       regions: ['kyushu'], minEquipmentLevel: 1,
-      description: '琉球列島の干潟などで見られる小型のハゼ。マサゴハゼに似るが、第一背びれの黒斑と尾の付け根の二つの黒斑が目印。',
+      description: '琉球列島の干潟などで見られる小型のハゼ。マサゴハゼに似ているが、前の背びれの黒いもようと尾の付け根の二つの黒いもようが目印。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.0003, max: 0.003 }, season: '通年', habitat: '干潟', difficulty: 2,
@@ -141,7 +141,7 @@ export const PACK: FishPack = {
     {
       id: 'itohikihaze', name: 'イトヒキハゼ', rarity: 'common', points: 110,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '雄の第一背びれが糸のように伸びるハゼ。内湾の砂泥底でエビ類の巣穴を利用し、キスの投げ釣りでも針に掛かる。',
+      description: '雄の前の背びれが糸のように伸びるハゼ。内湾の砂とどろの底でエビ類のすあなを利用し、キスの投げ釣りでも針に掛かる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'standard', pattern: 'stripes', finStyle: 'long', size: 'small' },
       weight: { min: 0.003, max: 0.04 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -150,7 +150,7 @@ export const PACK: FishPack = {
     {
       id: 'akahaze', name: 'アカハゼ', rarity: 'common', points: 120,
       regions: ['hokkaido', 'tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '赤みを帯びた細長い体のハゼで、内湾の砂泥底にすむ。ゴカイなどを食べ、底を狙う餌釣りで掛かることがある。',
+      description: '赤みを帯びた細長い体のハゼで、内湾の砂とどろの底にすむ。ゴカイなどを食べ、底を狙うえさ釣りで掛かることがある。',
       emoji: '🐟',
       appearance: { bodyColor: '#b08061', accentColor: '#d7b392', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.005, max: 0.06 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -159,7 +159,7 @@ export const PACK: FishPack = {
     {
       id: 'menada', name: 'メナダ', rarity: 'common', points: 130,
       regions: ['tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: 'ボラに似るが、目の周りが赤みを帯びる魚。河口や内湾にすみ、有明海ではナヨシとも呼ばれ、刺身や煮付けにされる。',
+      description: 'ボラに似ているが、目の周りが赤みを帯びる魚。河口や内湾にすみ、有明海ではナヨシとも呼ばれ、刺身や煮つけにされる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b7c4c0', accentColor: '#e9efea', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'normal', size: 'large' },
       weight: { min: 0.1, max: 3.0 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -168,7 +168,7 @@ export const PACK: FishPack = {
     {
       id: 'kobora', name: 'コボラ', rarity: 'common', points: 100,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: 'ボラの幼魚の呼び名ではなく、独立した種類の小型のボラ。浅い海や河口で群れ、底の藻類や有機物を食べる。',
+      description: 'ボラの子どもの魚の呼び名ではなく、独立した種類の小型のボラ。浅い海や河口で群れ、底の藻やかれた葉などを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b7c4c0', accentColor: '#e9efea', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.02, max: 0.4 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -177,7 +177,7 @@ export const PACK: FishPack = {
     {
       id: 'sesujibora', name: 'セスジボラ', rarity: 'common', points: 110,
       regions: ['tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '背中に指で触れると分かる筋があり、胸びれの付け根に暗い斑がある。河口や浅い海を泳ぎ、藻類などを食べる。',
+      description: '背中に指で触れると分かる筋があり、胸びれの付け根に暗い斑がある。河口や浅い海を泳ぎ、藻などを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#9aafb5', accentColor: '#e0e9e8', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.03, max: 0.6 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -185,7 +185,7 @@ export const PACK: FishPack = {
     {
       id: 'akashitabirame', name: 'アカシタビラメ', rarity: 'common', points: 120,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '赤褐色の薄い体をしたシタビラメの仲間。浅い砂泥底にすみ、底曳網などでとれたものは煮付けやムニエルにされる。',
+      description: '赤茶色の薄い体をしたシタビラメのなかま。浅い砂とどろの底にすみ、底引きあみなどでとれたものは煮つけやムニエルにされる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b08061', accentColor: '#d7b392', bodyShape: 'flat', pattern: 'gradient', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.03, max: 0.25 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -194,7 +194,7 @@ export const PACK: FishPack = {
     {
       id: 'kuroushinoshita', name: 'クロウシノシタ', rarity: 'common', points: 130,
       regions: ['hokkaido', 'tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '黒褐色の舌のような体と、口の縁に並ぶ細かなひげが特徴。砂泥底の小動物を食べ、煮付けやムニエルで親しまれる。',
+      description: 'こげ茶色の舌のような体と、口のふちに並ぶ細かなひげが特徴。砂とどろの底の小さな生き物を食べ、煮つけやムニエルで人気がある。',
       emoji: '🐟',
       appearance: { bodyColor: '#555e50', accentColor: '#979c86', bodyShape: 'flat', pattern: 'gradient', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.04, max: 0.4 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -203,7 +203,7 @@ export const PACK: FishPack = {
     {
       id: 'inunoshita', name: 'イヌノシタ', rarity: 'common', points: 100,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '細長く平たい体で、両目が左側に寄るシタビラメの仲間。沿岸の砂泥底にすみ、白身は煮付けや唐揚げに向く。',
+      description: '細長く平たい体で、両目が左側に寄るシタビラメのなかま。沿岸の砂とどろの底にすみ、白身は煮つけやから揚げに向く。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7355', accentColor: '#c6b390', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.05, max: 0.5 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -212,7 +212,7 @@ export const PACK: FishPack = {
     {
       id: 'setoushinoshita', name: 'セトウシノシタ', rarity: 'common', points: 110,
       regions: ['tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '体に細かな褐色の帯が並び、両目が右側にある小型のウシノシタ。沿岸の砂泥底で暮らし、底曳網で漁獲される。',
+      description: '体に細かな茶色の帯が並び、両目が右側にある小型のウシノシタ。沿岸の砂とどろの底で暮らし、底引きあみでとれる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'flat', pattern: 'stripes', finStyle: 'normal', size: 'small' },
       weight: { min: 0.01, max: 0.12 }, season: '通年', habitat: '沖合', difficulty: 2,
@@ -220,7 +220,7 @@ export const PACK: FishPack = {
     {
       id: 'sasaushinoshita', name: 'ササウシノシタ', rarity: 'common', points: 120,
       regions: ['tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '笹の葉のように細長く、吻がかぎ状に曲がった小型の魚。浅い砂底にすみ、底にいる小さな動物を食べる。',
+      description: '笹の葉のように細長く、口先がかぎ状に曲がった小型の魚。浅い砂の底にすみ、底にいる小さな動物を食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.003, max: 0.03 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -228,7 +228,7 @@ export const PACK: FishPack = {
     {
       id: 'mushigarei', name: 'ムシガレイ', rarity: 'common', points: 130,
       regions: ['tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '目のある側に三対の暗い斑紋が並ぶカレイ。沖の砂泥底にすみ、干物や煮付けにされる白身魚。',
+      description: '目のある側に三対の黒っぽいもようが並ぶカレイ。沖の砂とどろの底にすみ、干物や煮つけにされる白身魚。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.08, max: 0.7 }, season: '通年', habitat: '沖合', difficulty: 2,
@@ -237,7 +237,7 @@ export const PACK: FishPack = {
     {
       id: 'sunagarei', name: 'スナガレイ', rarity: 'common', points: 100,
       regions: ['hokkaido', 'tohoku'], minEquipmentLevel: 1,
-      description: '北海道や東北の浅い砂底にすむ小型のカレイ。ゴカイや甲殻類などを食べ、イソメを餌にした投げ釣りで狙える。',
+      description: '北海道や東北の浅い砂の底にすむ小型のカレイ。ゴカイやエビやカニなどを食べ、イソメをえさにした投げ釣りで狙える。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.03, max: 0.3 }, season: '春〜秋', habitat: '砂浜', difficulty: 2,
@@ -245,7 +245,7 @@ export const PACK: FishPack = {
     {
       id: 'souhachi', name: 'ソウハチ', rarity: 'common', points: 110,
       regions: ['hokkaido', 'tohoku', 'chubu', 'chugoku'], minEquipmentLevel: 1,
-      description: '口が大きく、上側の目が頭の縁に近いカレイ。北の海の砂泥底にすみ、独特の風味を生かした干物がよく作られる。',
+      description: '口が大きく、上側の目が頭のふちに近いカレイ。北の海の砂とどろの底にすみ、独特の風味を生かした干物がよく作られる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b9370', accentColor: '#c6cbaa', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.08, max: 0.7 }, season: '通年', habitat: '沖合', difficulty: 2,
@@ -253,7 +253,7 @@ export const PACK: FishPack = {
     {
       id: 'asabagarei', name: 'アサバガレイ', rarity: 'common', points: 120,
       regions: ['hokkaido', 'tohoku'], minEquipmentLevel: 1,
-      description: '北の海にすむ、褐色で平たい体のカレイ。砂泥底でゴカイや甲殻類などを食べ、漁獲されたものは煮付けなどに使われる。',
+      description: '北の海にすむ、茶色で平たい体のカレイ。砂とどろの底でゴカイやエビやカニなどを食べ、とれたものは煮つけなどに使われる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7355', accentColor: '#c6b390', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'large' },
       weight: { min: 0.1, max: 1.2 }, season: '通年', habitat: '沖合', difficulty: 2,
@@ -262,7 +262,7 @@ export const PACK: FishPack = {
     {
       id: 'numagarei', name: 'ヌマガレイ', rarity: 'common', points: 130,
       regions: ['hokkaido', 'tohoku'], minEquipmentLevel: 1,
-      description: '背びれや尻びれに黒い帯が並ぶカレイ。日本では目が左側にある個体が多く、河口や汽水湖でイソメの餌釣りに掛かる。',
+      description: '背びれや尻びれに黒い帯が並ぶカレイ。日本では目が左側にある個体が多く、河口や汽水湖でイソメのえさ釣りに掛かる。',
       emoji: '🐟',
       appearance: { bodyColor: '#555e50', accentColor: '#979c86', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'large' },
       weight: { min: 0.1, max: 1.5 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -271,7 +271,7 @@ export const PACK: FishPack = {
     {
       id: 'kurogashiragarei', name: 'クロガシラガレイ', rarity: 'common', points: 100,
       regions: ['hokkaido', 'tohoku'], minEquipmentLevel: 1,
-      description: '北海道で親しまれるカレイで、背びれと尻びれに暗色の帯がある。砂泥底にすみ、春の岸寄りをイソメの投げ釣りで狙う。',
+      description: '北海道で人気があるカレイで、背びれと尻びれに黒っぽい色の帯がある。砂とどろの底にすみ、春の岸寄りをイソメの投げ釣りで狙う。',
       emoji: '🐟',
       appearance: { bodyColor: '#555e50', accentColor: '#979c86', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'large' },
       weight: { min: 0.1, max: 2.0 }, season: '春〜秋', habitat: '砂浜', difficulty: 2,
@@ -279,7 +279,7 @@ export const PACK: FishPack = {
     {
       id: 'meitagarei', name: 'メイタガレイ', rarity: 'common', points: 110,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '小さな口と飛び出した目、目の間の突起が特徴のカレイ。砂泥底で小動物を食べ、煮付けや唐揚げにされる。',
+      description: '小さな口と飛び出した目、目の間のでっぱりが特徴のカレイ。砂とどろの底で小さな生き物を食べ、煮つけやから揚げにされる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b9370', accentColor: '#c6cbaa', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.04, max: 0.4 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -287,7 +287,7 @@ export const PACK: FishPack = {
     {
       id: 'nagaremeitagarei', name: 'ナガレメイタガレイ', rarity: 'common', points: 120,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: 'メイタガレイによく似るが、体に淡い斑点が目立つカレイ。やや沖の砂泥底にすみ、底曳網でとれて唐揚げなどに使われる。',
+      description: 'メイタガレイによく似ているが、体にうすい点のもようが目立つカレイ。やや沖の砂とどろの底にすみ、底引きあみでとれてから揚げなどに使われる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.04, max: 0.35 }, season: '通年', habitat: '沖合', difficulty: 2,
@@ -295,7 +295,7 @@ export const PACK: FishPack = {
     {
       id: 'tamaganzoubirame', name: 'タマガンゾウビラメ', rarity: 'common', points: 130,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '体に丸い黒斑を持つ小型のヒラメの仲間。瀬戸内海では干物のデベラとして知られ、あぶって食べられる。',
+      description: '体に丸い黒いもようを持つ小型のヒラメのなかま。瀬戸内海では干物のデベラとして知られ、あぶって食べられる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7355', accentColor: '#c6b390', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.02, max: 0.2 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -303,7 +303,7 @@ export const PACK: FishPack = {
     {
       id: 'nezumigochi', name: 'ネズミゴチ', rarity: 'common', points: 100,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '幅広い頭とぬめりのある体を持つネズッポの仲間。キスの投げ釣りでよく掛かり、皮を引いて天ぷらにされる。',
+      description: '幅広い頭とぬめりのある体を持つネズッポのなかま。キスの投げ釣りでよく掛かり、皮を引いて天ぷらにされる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'elongated', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.005, max: 0.08 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -312,7 +312,7 @@ export const PACK: FishPack = {
     {
       id: 'tobinumeri', name: 'トビヌメリ', rarity: 'common', points: 110,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '雄の背びれが高く伸びるネズッポの仲間。浅い砂底で小動物を食べ、投げ釣りで釣れたものは天ぷらなどに使われる。',
+      description: '雄の背びれが高く伸びるネズッポのなかま。浅い砂の底で小さな生き物を食べ、投げ釣りで釣れたものは天ぷらなどに使われる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7355', accentColor: '#c6b390', bodyShape: 'elongated', pattern: 'spots', finStyle: 'long', size: 'small' },
       weight: { min: 0.01, max: 0.12 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -320,7 +320,7 @@ export const PACK: FishPack = {
     {
       id: 'yoshinogochi', name: 'ヨシノゴチ', rarity: 'common', points: 120,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: 'マゴチに似るが、体に細かな褐色の点が多いコチ。暖かい海の砂底で小魚などを食べ、ルアーや魚の泳がせ釣りで狙う。',
+      description: 'マゴチに似ているが、体に細かな茶色の点が多いコチ。暖かい海の砂の底で小魚などを食べ、ルアーや魚の泳がせ釣りで狙う。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'elongated', pattern: 'spots', finStyle: 'normal', size: 'large' },
       weight: { min: 0.1, max: 2.0 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -329,7 +329,7 @@ export const PACK: FishPack = {
     {
       id: 'izumihaze', name: 'イズミハゼ', rarity: 'uncommon', points: 280,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '丸い顔と体の横帯が目立つ、南の汽水域にすむハゼ。干潟の石の下や浅い水たまりで見られ、雑食性。',
+      description: '丸い顔と体の横じまが目立つ、南の川と海の水がまざる所にすむハゼ。干潟の石の下や浅い水たまりで見られ、何でも食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7355', accentColor: '#c6b390', bodyShape: 'standard', pattern: 'stripes', finStyle: 'normal', size: 'small' },
       weight: { min: 0.0005, max: 0.005 }, season: '通年', habitat: '干潟', difficulty: 2,
@@ -338,7 +338,7 @@ export const PACK: FishPack = {
     {
       id: 'kubohaze', name: 'クボハゼ', rarity: 'uncommon', points: 290,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '頭が丸く、目が少し突き出た小さなハゼ。河口の泥底を這うように動き、アナジャコなどの穴に産卵して雄が卵を守る。',
+      description: '頭が丸く、目が少し突き出た小さなハゼ。河口のどろの底を這うように動き、アナジャコなどの穴に卵を産みて雄が卵を守る。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'standard', pattern: 'stripes', finStyle: 'normal', size: 'small' },
       weight: { min: 0.0005, max: 0.004 }, season: '春', habitat: '干潟', difficulty: 2,
@@ -346,7 +346,7 @@ export const PACK: FishPack = {
     {
       id: 'kiseruhaze', name: 'キセルハゼ', rarity: 'uncommon', points: 300,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '細長い筒のような体を持つ小型のハゼ。河口の砂泥底にすみ、テッポウエビ類などが掘った穴を利用する。',
+      description: '細長い筒のような体を持つ小型のハゼ。河口の砂とどろの底にすみ、テッポウエビ類などがほった穴を利用する。',
       emoji: '🐟',
       appearance: { bodyColor: '#d3c9a9', accentColor: '#ede6d4', bodyShape: 'standard', pattern: 'stripes', finStyle: 'normal', size: 'small' },
       weight: { min: 0.001, max: 0.008 }, season: '通年', habitat: '干潟', difficulty: 2,
@@ -354,7 +354,7 @@ export const PACK: FishPack = {
     {
       id: 'tabirakuchi', name: 'タビラクチ', rarity: 'uncommon', points: 310,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '目が頭の上に寄り、口が大きい小型のハゼ。河口の泥干潟に巣穴を掘って暮らし、泥の表面の藻類などを食べる。',
+      description: '目が頭の上に寄り、口が大きい小型のハゼ。河口の泥干潟にすあなをほって暮らし、泥の表面の藻などを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b9370', accentColor: '#c6cbaa', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.001, max: 0.012 }, season: '通年', habitat: '干潟', difficulty: 2,
@@ -372,7 +372,7 @@ export const PACK: FishPack = {
     {
       id: 'minamitobihaze', name: 'ミナミトビハゼ', rarity: 'uncommon', points: 290,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '琉球列島のマングローブや干潟で見られる、陸上で活動するハゼ。泥の上を跳ねて移動し、小さなカニや昆虫などを食べる。',
+      description: '琉球列島のマングローブや干潟で見られる、陸上で活動するハゼ。泥の上をはねて移動し、小さなカニや昆虫などを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b9370', accentColor: '#c6cbaa', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.002, max: 0.025 }, season: '春〜秋', habitat: '干潟', difficulty: 2,
@@ -381,7 +381,7 @@ export const PACK: FishPack = {
     {
       id: 'isomimizuhaze', name: 'イソミミズハゼ', rarity: 'uncommon', points: 300,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '体が細長く、背びれが一つだけのハゼ。河口や内湾の砂泥底・砂礫底にすみ、尾びれの縁が白色または透明になる。',
+      description: '体が細長く、背びれが一つだけのハゼ。河口や内湾の砂とどろの底・砂と小石の底にすみ、尾びれのふちが白色または透明になる。',
       emoji: '🐟',
       appearance: { bodyColor: '#555e50', accentColor: '#979c86', bodyShape: 'eel', pattern: 'gradient', finStyle: 'normal', size: 'small' },
       weight: { min: 0.0005, max: 0.005 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -389,7 +389,7 @@ export const PACK: FishPack = {
     {
       id: 'tenjikukawaanago', name: 'テンジクカワアナゴ', rarity: 'uncommon', points: 310,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '暖かい地域の川の下流や汽水域にすむ、太い頭のカワアナゴの仲間。主に夜に活動し、エビや小魚を捕らえる。',
+      description: '暖かい地域の川の下流や川と海の水がまざる所にすむ、太い頭のカワアナゴのなかま。主に夜に活動し、エビや小魚を捕らえる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7355', accentColor: '#c6b390', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.02, max: 0.3 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -398,7 +398,7 @@ export const PACK: FishPack = {
     {
       id: 'chichibumodoki', name: 'チチブモドキ', rarity: 'uncommon', points: 280,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: 'チチブに似るが、左右の腹びれが吸盤にならないカワアナゴの仲間。河口付近の物陰に隠れ、エビや小魚を食べる。',
+      description: 'チチブに似ているが、左右の腹びれが吸盤にならないカワアナゴのなかま。河口付近の物陰にかくれ、エビや小魚を食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#555e50', accentColor: '#979c86', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.005, max: 0.08 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -407,7 +407,7 @@ export const PACK: FishPack = {
     {
       id: 'taiwanmenada', name: 'タイワンメナダ', rarity: 'uncommon', points: 290,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '琉球列島で見られ、成魚の胸びれが黄色くなるボラの仲間。内湾や河口にすみ、沖縄では食用にもされる。',
+      description: '琉球列島で見られ、大人の魚の胸びれが黄色くなるボラのなかま。内湾や河口にすみ、沖縄では食用にもされる。',
       emoji: '🐟',
       appearance: { bodyColor: '#9aafb5', accentColor: '#e0e9e8', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'normal', size: 'large' },
       weight: { min: 0.1, max: 2.0 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -415,7 +415,7 @@ export const PACK: FishPack = {
     {
       id: 'onibora', name: 'オニボラ', rarity: 'uncommon', points: 300,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '目を覆う脂瞼が発達し、胸びれの付け根に黒い斑点があるボラ。南の浅い海を泳ぎ、藻類や底の有機物などを食べる。',
+      description: '目をおおう脂瞼が発達し、胸びれの付け根に黒い点のもようがあるボラ。南の浅い海を泳ぎ、藻や底のかれた葉などなどを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b7c4c0', accentColor: '#e9efea', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'normal', size: 'large' },
       weight: { min: 0.1, max: 2.0 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -423,7 +423,7 @@ export const PACK: FishPack = {
     {
       id: 'fuuraibora', name: 'フウライボラ', rarity: 'uncommon', points: 310,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '唇に小さな突起が発達するボラの仲間。琉球列島の浅い海や河口にすみ、底の藻類や有機物などを食べる。',
+      description: 'くちびるに小さなでっぱりが発達するボラのなかま。琉球列島の浅い海や河口にすみ、底の藻やかれた葉などなどを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b9370', accentColor: '#c6cbaa', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'normal', size: 'large' },
       weight: { min: 0.1, max: 2.5 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -431,7 +431,7 @@ export const PACK: FishPack = {
     {
       id: 'waniguchibora', name: 'ワニグチボラ', rarity: 'uncommon', points: 280,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '唇の縁がやすり状になった、体高のあるボラの仲間。南の浅い海にすみ、藻類や甲殻類などを食べる。',
+      description: 'くちびるのふちがやすり状になった、体のはばが広いボラのなかま。南の浅い海にすみ、藻やエビ、カニなどを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b7c4c0', accentColor: '#e9efea', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'normal', size: 'large' },
       weight: { min: 0.1, max: 1.5 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -439,7 +439,7 @@ export const PACK: FishPack = {
     {
       id: 'kamahirebora', name: 'カマヒレボラ', rarity: 'uncommon', points: 290,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '第二背びれと尻びれが鎌のように伸びるボラ。琉球列島の汽水域やマングローブ周辺にすみ、底の有機物などを食べる。',
+      description: '後ろの背びれと尻びれが鎌のように伸びるボラ。琉球列島の川と海の水がまざる所やマングローブ周辺にすみ、底のかれた葉などなどを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#9aafb5', accentColor: '#e0e9e8', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'long', size: 'large' },
       weight: { min: 0.1, max: 2.0 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -447,7 +447,7 @@ export const PACK: FishPack = {
     {
       id: 'kouraiakashitabirame', name: 'コウライアカシタビラメ', rarity: 'uncommon', points: 300,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '赤褐色で細長い体を持つシタビラメの仲間。瀬戸内海などの砂泥底で漁獲され、煮付けやムニエルに使われる。',
+      description: '赤茶色で細長い体を持つシタビラメのなかま。瀬戸内海などの砂とどろの底でとれ、煮つけやムニエルに使われる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b08061', accentColor: '#d7b392', bodyShape: 'flat', pattern: 'gradient', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.05, max: 0.5 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -456,7 +456,7 @@ export const PACK: FishPack = {
     {
       id: 'shimaushinoshita', name: 'シマウシノシタ', rarity: 'uncommon', points: 310,
       regions: ['tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '目のある側に細い黒褐色の帯が何本も並ぶ魚。沿岸の砂泥底にすむ小型のウシノシタで、底曳網や定置網に入る。',
+      description: '目のある側に細いこげ茶色の帯が何本も並ぶ魚。沿岸の砂とどろの底にすむ小型のウシノシタで、底引きあみや海にしかけたあみに入る。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'flat', pattern: 'stripes', finStyle: 'normal', size: 'small' },
       weight: { min: 0.01, max: 0.1 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -464,7 +464,7 @@ export const PACK: FishPack = {
     {
       id: 'azumagarei', name: 'アズマガレイ', rarity: 'uncommon', points: 280,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '体が平たく、目のある側に暗い斑点が散る小型のカレイ。沿岸の砂泥底で漁獲され、干物や唐揚げなどにされる。',
+      description: '体が平たく、目のある側に黒っぽい点が散る小型のカレイ。沿岸の砂とどろの底でとれ、干物やから揚げなどにされる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7355', accentColor: '#c6b390', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.03, max: 0.3 }, season: '通年', habitat: '沖合', difficulty: 2,
@@ -472,7 +472,7 @@ export const PACK: FishPack = {
     {
       id: 'yanagimushigarei', name: 'ヤナギムシガレイ', rarity: 'uncommon', points: 290,
       regions: ['tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '柳の葉のように細長い体をしたカレイ。沖の砂泥底にすみ、干物にすると味がよく、上品な白身が喜ばれる。',
+      description: '柳の葉のように細長い体をしたカレイ。沖の砂とどろの底にすみ、干物にすると味がよく、上品な白身が喜ばれる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.04, max: 0.35 }, season: '通年', habitat: '沖合', difficulty: 2,
@@ -480,7 +480,7 @@ export const PACK: FishPack = {
     {
       id: 'ganzoubirame', name: 'ガンゾウビラメ', rarity: 'uncommon', points: 300,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '両目が左側に寄る、丸みのある平たい魚。沿岸の砂泥底で小魚や甲殻類を食べ、煮付けや唐揚げにされる。',
+      description: '両目が左側に寄る、丸みのある平たい魚。沿岸の砂とどろの底で小魚やエビ、カニを食べ、煮つけやから揚げにされる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7355', accentColor: '#c6b390', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.05, max: 0.6 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -488,7 +488,7 @@ export const PACK: FishPack = {
     {
       id: 'darumagarei', name: 'ダルマガレイ', rarity: 'uncommon', points: 310,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '丸みのある体に両目が左側につき、雄は目の間が広くなる。暖かい海の砂底に身を伏せ、小さな動物を食べる。',
+      description: '丸みのある体に両目が左側につき、雄は目の間が広くなる。暖かい海の砂の底に身を伏せ、小さな動物を食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.02, max: 0.25 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -496,7 +496,7 @@ export const PACK: FishPack = {
     {
       id: 'mondarumagarei', name: 'モンダルマガレイ', rarity: 'uncommon', points: 280,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '青い輪状の斑点が散る、南の海の平たい魚。サンゴ礁の砂地で周囲に合わせて体色を変え、小魚や甲殻類を食べる。',
+      description: '青い輪状の点のもようが散る、南の海の平たい魚。サンゴ礁の砂地で周囲に合わせて体の色を変え、小魚やエビ、カニを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b9370', accentColor: '#c6cbaa', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'large' },
       weight: { min: 0.1, max: 1.5 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -504,7 +504,7 @@ export const PACK: FishPack = {
     {
       id: 'yarinumeri', name: 'ヤリヌメリ', rarity: 'uncommon', points: 290,
       regions: ['tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '頬の後ろのとげが槍のような形をしたネズッポの仲間。砂泥底の餌釣りで掛かるが、体には特有の強いにおいがある。',
+      description: 'ほおの後ろのとげが槍のような形をしたネズッポのなかま。砂とどろの底のえさ釣りで掛かるが、体には特有の強いにおいがある。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'elongated', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.005, max: 0.08 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -512,7 +512,7 @@ export const PACK: FishPack = {
     {
       id: 'setonumeri', name: 'セトヌメリ', rarity: 'uncommon', points: 300,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '砂底を這うように暮らす、平たい頭のネズッポの仲間。底生動物を食べ、投げ釣りで掛かることがある。',
+      description: '砂の底を這うように暮らす、平たい頭のネズッポのなかま。底にすむ小さな生き物を食べ、投げ釣りで掛かることがある。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b9370', accentColor: '#c6cbaa', bodyShape: 'elongated', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.005, max: 0.08 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -520,7 +520,7 @@ export const PACK: FishPack = {
     {
       id: 'numerigochi', name: 'ヌメリゴチ', rarity: 'uncommon', points: 310,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '体にうろこがなく、ぬめりに覆われたネズッポの仲間。砂泥底で小さな動物を食べ、底曳網などで漁獲される。',
+      description: '体にうろこがなく、ぬめりにおおわれたネズッポのなかま。砂とどろの底で小さな動物を食べ、底引きあみなどでとれる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7355', accentColor: '#c6b390', bodyShape: 'elongated', pattern: 'spots', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.01, max: 0.15 }, season: '通年', habitat: '沖合', difficulty: 2,
@@ -528,7 +528,7 @@ export const PACK: FishPack = {
     {
       id: 'inegochi', name: 'イネゴチ', rarity: 'uncommon', points: 280,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '背中に暗い帯がある、幅広い頭のコチ。沿岸の砂泥底で小魚などを食べ、底を狙う釣りや底曳網でとれる。',
+      description: '背中に黒っぽいしまがある、幅広い頭のコチ。沿岸の砂とどろの底で小魚などを食べ、底を狙う釣りや底引きあみでとれる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7355', accentColor: '#c6b390', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'normal', size: 'large' },
       weight: { min: 0.08, max: 1.0 }, season: '通年', habitat: '砂浜', difficulty: 2,
@@ -537,7 +537,7 @@ export const PACK: FishPack = {
     {
       id: 'idomimizuhaze', name: 'イドミミズハゼ', rarity: 'rare', points: 650,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 3,
-      description: '淡い桃色から橙色の細長い体で、目が小さいハゼ。河口の砂礫のすき間を流れる伏流水や、海に近い地下水にすむ。',
+      description: 'うすい桃色からオレンジ色の細長い体で、目が小さいハゼ。河口の砂礫のすき間を流れる伏流水や、海に近い地下水にすむ。',
       emoji: '🐟',
       appearance: { bodyColor: '#d3afa2', accentColor: '#ead0bc', bodyShape: 'eel', pattern: 'gradient', finStyle: 'normal', size: 'small' },
       weight: { min: 0.0005, max: 0.005 }, season: '通年', habitat: '河口', difficulty: 3,
@@ -546,7 +546,7 @@ export const PACK: FishPack = {
     {
       id: 'koganechiwarasubo', name: 'コガネチワラスボ', rarity: 'rare', points: 660,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 3,
-      description: '細長い体と小さな目を持ち、泥の中で暮らすハゼの仲間。かつてチワラスボＣ種と呼ばれ、干潟の砂泥底から見つかる。',
+      description: '細長い体と小さな目を持ち、泥の中で暮らすハゼのなかま。かつてチワラスボＣ種と呼ばれ、干潟の砂とどろの底から見つかる。',
       emoji: '🐟',
       appearance: { bodyColor: '#bca16b', accentColor: '#decfa1', bodyShape: 'eel', pattern: 'gradient', finStyle: 'normal', size: 'small' },
       weight: { min: 0.003, max: 0.025 }, season: '通年', habitat: '干潟', difficulty: 3,
@@ -554,7 +554,7 @@ export const PACK: FishPack = {
     {
       id: 'kirarahaze', name: 'キララハゼ', rarity: 'rare', points: 670,
       regions: ['kyushu'], minEquipmentLevel: 3,
-      description: '褐色の体に青緑色の光る斑点が散るハゼ。日本では沖縄島で知られ、汽水域の泥底で見られる。',
+      description: '茶色の体に青みどり色の光る点のもようが散るハゼ。日本では沖縄島で知られ、川と海の水がまざる所のどろの底で見られる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7355', accentColor: '#c6b390', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.005, max: 0.08 }, season: '通年', habitat: '干潟', difficulty: 3,
@@ -562,7 +562,7 @@ export const PACK: FishPack = {
     {
       id: 'hazekuchi', name: 'ハゼクチ', rarity: 'rare', points: 680,
       regions: ['kyushu'], minEquipmentLevel: 3,
-      description: 'マハゼに似るが、はるかに大きく育つハゼ。国内では有明海と八代海にすみ、河口の底をイソメの餌釣りで狙う。',
+      description: 'マハゼに似ているが、はるかに大きく育つハゼ。国内では有明海と八代海にすみ、河口の底をイソメのえさ釣りで狙う。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'large' },
       weight: { min: 0.1, max: 1.5 }, season: '通年', habitat: '河口', difficulty: 3,
@@ -571,7 +571,7 @@ export const PACK: FishPack = {
     {
       id: 'ooshitabirame', name: 'オオシタビラメ', rarity: 'rare', points: 650,
       regions: ['kyushu'], minEquipmentLevel: 3,
-      description: '南の海にすむ大型のシタビラメの仲間。浅い砂泥底に横たわって暮らし、漁獲されたものは食用にされる。',
+      description: '南の海にすむ大型のシタビラメのなかま。浅い砂とどろの底に横たわって暮らし、とれたものは食べられる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7355', accentColor: '#c6b390', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'large' },
       weight: { min: 0.2, max: 2.0 }, season: '通年', habitat: '砂浜', difficulty: 3,
@@ -579,7 +579,7 @@ export const PACK: FishPack = {
     {
       id: 'tenjikugarei', name: 'テンジクガレイ', rarity: 'rare', points: 660,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 3,
-      description: '体に大きな暗色斑を持つ、暖かい海の平たい魚。両目は左側にあり、砂泥底に潜んで小魚や甲殻類を捕らえる。',
+      description: '体に大きな黒っぽい色斑を持つ、暖かい海の平たい魚。両目は左側にあり、砂とどろの底にかくれて小魚やエビ、カニを捕らえる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'large' },
       weight: { min: 0.1, max: 1.0 }, season: '通年', habitat: '砂浜', difficulty: 3,
@@ -587,7 +587,7 @@ export const PACK: FishPack = {
     {
       id: 'togedarumagarei', name: 'トゲダルマガレイ', rarity: 'rare', points: 670,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 3,
-      description: '目が左側にあり、体に淡い青色の斑紋が散るダルマガレイの仲間。サンゴ礁周辺の砂地で小魚や甲殻類を食べる。',
+      description: '目が左側にあり、体にうすい青色のもようが散るダルマガレイのなかま。サンゴ礁周辺の砂地で小魚やエビ、カニを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.03, max: 0.4 }, season: '通年', habitat: '砂浜', difficulty: 3,
@@ -595,7 +595,7 @@ export const PACK: FishPack = {
     {
       id: 'koubedarumagarei', name: 'コウベダルマガレイ', rarity: 'rare', points: 680,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 3,
-      description: '胸びれの上の軟条が糸状に伸びる小型のダルマガレイ。沿岸の砂泥底にすみ、底曳網でとれて練り製品の原料になる。',
+      description: '胸びれの上の軟条が糸状に伸びる小型のダルマガレイ。沿岸の砂とどろの底にすみ、底引きあみでとれてかまぼこなどの原料になる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b9370', accentColor: '#c6cbaa', bodyShape: 'flat', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.01, max: 0.1 }, season: '通年', habitat: '沖合', difficulty: 3,
@@ -603,7 +603,7 @@ export const PACK: FishPack = {
     {
       id: 'hatatatenumeri', name: 'ハタタテヌメリ', rarity: 'rare', points: 650,
       regions: ['tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 3,
-      description: '雄の第一背びれが旗のように高くなるネズッポの仲間。内湾の砂底で小動物を食べ、底を狙う餌釣りに掛かる。',
+      description: '雄の前の背びれが旗のように高くなるネズッポのなかま。内湾の砂の底で小さな生き物を食べ、底を狙うえさ釣りに掛かる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b5a381', accentColor: '#ddd2b6', bodyShape: 'elongated', pattern: 'spots', finStyle: 'long', size: 'medium' },
       weight: { min: 0.01, max: 0.15 }, season: '通年', habitat: '砂浜', difficulty: 3,
@@ -611,7 +611,7 @@ export const PACK: FishPack = {
     {
       id: 'horonumeri', name: 'ホロヌメリ', rarity: 'rare', points: 660,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 3,
-      description: '雄の第一背びれが大きく広がる小型のネズッポ。やや深い砂泥底にすみ、ゴカイや甲殻類などの底生動物を食べる。',
+      description: '雄の前の背びれが大きく広がる小型のネズッポ。やや深い砂とどろの底にすみ、ゴカイやエビやカニなどの底にすむ小さな生き物を食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7355', accentColor: '#c6b390', bodyShape: 'elongated', pattern: 'spots', finStyle: 'long', size: 'small' },
       weight: { min: 0.003, max: 0.03 }, season: '通年', habitat: '沖合', difficulty: 3,
@@ -619,7 +619,7 @@ export const PACK: FishPack = {
     {
       id: 'wanigochi', name: 'ワニゴチ', rarity: 'rare', points: 670,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 3,
-      description: '頭が大きく平たく、ワニを思わせる姿のコチ。暖かい海の砂底に潜んで小魚を捕らえ、魚を餌にした釣りでも掛かる。',
+      description: '頭が大きく平たく、ワニを思わせる姿のコチ。暖かい海の砂の底にかくれて小魚を捕らえ、魚をえさにした釣りでも掛かる。',
       emoji: '🐟',
       appearance: { bodyColor: '#555e50', accentColor: '#979c86', bodyShape: 'elongated', pattern: 'spots', finStyle: 'normal', size: 'large' },
       weight: { min: 0.1, max: 1.5 }, season: '通年', habitat: '砂浜', difficulty: 3,
@@ -636,7 +636,7 @@ export const PACK: FishPack = {
     {
       id: 'warasubo', name: 'ワラスボ', rarity: 'legendary', points: 1600,
       regions: ['kyushu'], minEquipmentLevel: 4,
-      description: '有明海の泥干潟にすむ、細長い体とむき出しの歯が特徴のハゼ。小魚や貝などを食べ、地元では干物や煮付けにされる。',
+      description: '有明海の泥干潟にすむ、細長い体とむき出しの歯が特徴のハゼ。小魚や貝などを食べ、地元では干物や煮つけにされる。',
       emoji: '🐟',
       appearance: { bodyColor: '#95818d', accentColor: '#c8b4ba', bodyShape: 'eel', pattern: 'gradient', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.02, max: 0.2 }, season: '春〜秋', habitat: '干潟', difficulty: 4,
@@ -645,7 +645,7 @@ export const PACK: FishPack = {
     {
       id: 'tokagehaze', name: 'トカゲハゼ', rarity: 'legendary', points: 1610,
       regions: ['kyushu'], minEquipmentLevel: 4,
-      description: '細長い背びれを持ち、沖縄島の泥干潟で活動するハゼ。泥の表面の珪藻や微小な動物を食べ、雄は跳ねて求愛する。',
+      description: '細長い背びれを持ち、沖縄島の泥干潟で活動するハゼ。泥の表面の珪藻や微小な動物を食べ、雄ははねて求愛する。',
       emoji: '🐟',
       appearance: { bodyColor: '#93a09a', accentColor: '#cbd3c8', bodyShape: 'standard', pattern: 'stripes', finStyle: 'long', size: 'small' },
       weight: { min: 0.005, max: 0.04 }, season: '春〜秋', habitat: '干潟', difficulty: 4,
@@ -653,7 +653,7 @@ export const PACK: FishPack = {
     {
       id: 'karaiwashi', name: 'カライワシ', rarity: 'legendary', points: 1620,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 4,
-      description: '大きな口と銀色の細長い体を持つ暖海の魚。若魚は河口にも入り、小魚やエビを食べ、ルアーに掛かることがある。',
+      description: '大きな口と銀色の細長い体を持つ暖海の魚。若い魚は河口にも入り、小魚やエビを食べ、ルアーに掛かることがある。',
       emoji: '🐟',
       appearance: { bodyColor: '#9aafb5', accentColor: '#e0e9e8', bodyShape: 'elongated', pattern: 'gradient', finStyle: 'normal', size: 'large' },
       weight: { min: 0.2, max: 3.0 }, season: '通年', habitat: '河口', difficulty: 4,
@@ -661,7 +661,7 @@ export const PACK: FishPack = {
     {
       id: 'teppouishimochi', name: 'テッポウイシモチ', rarity: 'legendary', points: 1630,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 4,
-      description: '体に黒い筋が走る小型のテンジクダイの仲間。内湾の砂泥底に群れ、虫餌の投げ釣りや底曳網でとれる。',
+      description: '体に黒い筋が走る小型のテンジクダイのなかま。内湾の砂とどろの底に群れ、虫えさの投げ釣りや底引きあみでとれる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b7c4c0', accentColor: '#e9efea', bodyShape: 'standard', pattern: 'stripes', finStyle: 'normal', size: 'small' },
       weight: { min: 0.003, max: 0.02 }, season: '通年', habitat: '砂浜', difficulty: 4,
@@ -669,7 +669,7 @@ export const PACK: FishPack = {
     {
       id: 'hasujimahaze', name: 'ハスジマハゼ', rarity: 'legendary', points: 1600,
       regions: ['kyushu'], minEquipmentLevel: 4,
-      description: '褐色の体に青く輝く小点が散るハゼ。沖縄の河口周辺の砂礫底や砂泥底にすみ、転がる石の下などで見られる。',
+      description: '茶色の体に青くかがやく小点が散るハゼ。沖縄の河口周辺の砂と小石の底や砂とどろの底にすみ、転がる石の下などで見られる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7355', accentColor: '#c6b390', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.003, max: 0.03 }, season: '通年', habitat: '河口', difficulty: 4,
@@ -677,7 +677,7 @@ export const PACK: FishPack = {
     {
       id: 'tosakahaze', name: 'トサカハゼ', rarity: 'legendary', points: 1610,
       regions: ['kyushu'], minEquipmentLevel: 4,
-      description: '頭の上にとさか状の皮膚の隆起を持ち、体に黄色い帯があるハゼ。琉球列島の河口や干潟の砂泥底にすむ。',
+      description: '頭の上にとさか状の皮膚のもり上がりを持ち、体に黄色い帯があるハゼ。琉球列島の河口や干潟の砂とどろの底にすむ。',
       emoji: '🐟',
       appearance: { bodyColor: '#95818d', accentColor: '#c8b4ba', bodyShape: 'standard', pattern: 'stripes', finStyle: 'normal', size: 'small' },
       weight: { min: 0.001, max: 0.008 }, season: '通年', habitat: '干潟', difficulty: 4,

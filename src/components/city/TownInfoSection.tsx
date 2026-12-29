@@ -30,13 +30,13 @@ export default function TownInfoSection({ nodeId }: { nodeId: string }) {
     <div className="mt-3 p-3 rounded-lg bg-emerald-900/20 border border-emerald-500/25">
       <div className="flex items-center gap-2 text-[11px] mb-2 flex-wrap">
         <span className="px-2 py-0.5 rounded-full bg-kin-500/20 border border-kin-500/35 text-kin-200"><Ruby>{TOWN_CLASS_INFO[info.cls].name}</Ruby></span>
-        {(town.tier ?? 0) > 0 && <span className="px-2 py-0.5 rounded-full bg-shu-600/30 border border-shu-400/50 text-shu-100"><Ruby>発展度</Ruby> {TIER_LABEL[town.tier ?? 0]}</span>}
-        <span className="text-washi/60"><Ruby>地価</Ruby> ×{effectiveLandValue(nodeId, town).toFixed(2)}（<Ruby>住宅</Ruby> ¥{buildCost('res', nodeId, town).toLocaleString()}〜）</span>
+        {(town.tier ?? 0) > 0 && <span className="px-2 py-0.5 rounded-full bg-shu-600/30 border border-shu-400/50 text-shu-100"><Ruby>町レベル</Ruby> {TIER_LABEL[town.tier ?? 0]}</span>}
+        <span className="text-washi/60"><Ruby>土地の値段</Ruby> ×{effectiveLandValue(nodeId, town).toFixed(2)}（<Ruby>住宅</Ruby> ¥{buildCost('res', nodeId, town).toLocaleString()}〜）</span>
         {isDest && <span className="px-2 py-0.5 rounded-full bg-shu-600/40 border border-shu-400/50 text-shu-100"><Ruby>目的地</Ruby> ¥{city.destinationReward.toLocaleString()}</span>}
         {recoveryMonthsLeft(town) > 0 && (
-          <span className="px-2 py-0.5 rounded-full bg-kin-500/25 border border-kin-400/55 text-kin-100 inline-flex items-center gap-1" title="災害の後の復興特需。建設・再開発・空き家の修理が割引き">
+          <span className="px-2 py-0.5 rounded-full bg-kin-500/25 border border-kin-400/55 text-kin-100 inline-flex items-center gap-1" title="災害のあとの復興中。建設・レベルアップ・空き家の修理が割引き">
             <RecoveryIcon size={13} />
-            <Ruby>復興特需</Ruby> <Ruby>あと</Ruby>{recoveryMonthsLeft(town)}<Ruby>か月</Ruby>（{Math.round((1 - RECOVERY.costMul) * 10)}<Ruby>割引き</Ruby>）
+            <Ruby>復興中</Ruby> <Ruby>あと</Ruby>{recoveryMonthsLeft(town)}<Ruby>か月</Ruby>（{Math.round((1 - RECOVERY.costMul) * 10)}<Ruby>割引き</Ruby>）
           </span>
         )}
       </div>
@@ -46,13 +46,13 @@ export default function TownInfoSection({ nodeId }: { nodeId: string }) {
       {sp && (
         <div className="flex items-center gap-1.5 text-[11px] mb-2 rounded-md bg-washi/10 border border-kin-500/25 px-2 py-1">
           <SpecialtyIcon icon={sp.icon} size={20} className="shrink-0" />
-          <span className="text-washi/55 shrink-0"><Ruby>名産</Ruby></span>
+          <span className="text-washi/55 shrink-0"><Ruby>名物</Ruby></span>
           <span className="font-mincho font-bold text-kin-200 truncate"><Ruby>{sp.name}</Ruby></span>
           <span className="ml-auto shrink-0 tabular-nums" style={spOwnerPlayer ? { color: spOwnerPlayer.color } : undefined}>
             {spOwnerPlayer ? (
               <>
                 {spOwnerPlayer.name}
-                {isSpecialtyMonopolized(city.specialties, nodeId) && <Ruby>（顔役）</Ruby>}
+                {isSpecialtyMonopolized(city.specialties, nodeId) && <Ruby>（名物王）</Ruby>}
               </>
             ) : (
               <span className="text-washi/60"><Ruby>売り出し中</Ruby> ¥{sp.price.toLocaleString()}</span>
@@ -64,7 +64,7 @@ export default function TownInfoSection({ nodeId }: { nodeId: string }) {
         <div><div className="text-washi/45"><Ruby>人口</Ruby></div><div className="font-bold tabular-nums">{st.population.toLocaleString()}</div></div>
         <div><div className="text-washi/45"><Ruby>幸福度</Ruby></div><div className="font-bold tabular-nums">{Math.max(0, st.happiness).toFixed(1)}</div></div>
         <div><div className="text-washi/45"><Ruby>公害</Ruby></div><div className="font-bold tabular-nums">{st.pollution.toFixed(1)}</div></div>
-        <div><div className="text-washi/45"><Ruby>電力</Ruby></div><div className={`font-bold ${st.powered ? 'text-kin-300' : 'text-shu-400'}`}>{st.powered ? '有' : '無'}</div></div>
+        <div><div className="text-washi/45"><Ruby>電力</Ruby></div><div className={`font-bold ${st.powered ? 'text-kin-300' : 'text-shu-400'}`}>{st.powered ? 'あり' : 'なし'}</div></div>
       </div>
       <div className="flex gap-1 flex-wrap">
         {town.plots.map((p, i) => (
@@ -74,7 +74,7 @@ export default function TownInfoSection({ nodeId }: { nodeId: string }) {
             style={{ borderColor: p ? players[p.owner]?.color : 'rgba(255,255,255,0.12)' }}
             title={p ? `${BUILDING_INFO[p.kind].name}（${players[p.owner]?.name}）` : '空き地'}
           >
-            {p ? <BuildingGlyph kind={p.kind} level={p.level} size={26} className={p.vacant ? 'grayscale opacity-50' : ''} /> : <span className="text-washi/20 text-xs">空</span>}
+            {p ? <BuildingGlyph kind={p.kind} level={p.level} size={26} className={p.vacant ? 'grayscale opacity-50' : ''} /> : <span className="text-washi/25 text-xs"><Ruby>空き</Ruby></span>}
           </div>
         ))}
       </div>

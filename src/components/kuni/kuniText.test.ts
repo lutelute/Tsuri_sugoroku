@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CRAFT_TABS, KUNI_TEXT, MUGEN_TABS, kuniText } from './kuniText';
+import { CRAFT_TABS, KEY_ROWS, KUNI_TEXT, MUGEN_TABS, kuniText } from './kuniText';
+import { DOUSA } from './dousa';
 import { foundBetween } from './useKuniGather';
 import { shallows, shoalOf } from './engine/actors';
 import { AWARD_IDEA, TOWN_NAMES, TOWN_PLANS } from '../../game/kuni/crew';
@@ -26,7 +27,7 @@ describe('くにづくりの文', () => {
   it('漢字を使わない（ふりがなの設定によらず、子どもが読める）', () => {
     const c = takeCensus(createWorld(1));
     const texts = [
-      ...Object.values(KUNI_TEXT).flat(), ...CRAFT_TABS.map(t => t.name), ...MUGEN_TABS.map(t => t.name), kuniText.floor(12), kuniText.homeLv(3), kuniText.untilPerk(4), kuniText.left(2), kuniText.rankUp('まち'), kuniText.noRoof(2), kuniText.dark(2), kuniText.chapter(3), kuniText.fromChapter(3), kuniText.steps(9),
+      ...Object.values(KUNI_TEXT).flat(), kuniText.holding('きの かたな'), kuniText.how('きを ゆびで ながおし', true), kuniText.putIt('さぎょうだい', true), kuniText.putIt('さぎょうだい', false), ...DOUSA.flatMap(d => [d.name, d.pc, d.touch]), ...KEY_ROWS.flatMap(g => [g.name, ...g.rows.flatMap(r => [r.text, ...(r.keys ?? [])])]), ...CRAFT_TABS.map(t => t.name), ...MUGEN_TABS.map(t => t.name), kuniText.floor(12), kuniText.homeLv(3), kuniText.untilPerk(4), kuniText.left(2), kuniText.rankUp('まち'), kuniText.noRoof(2), kuniText.dark(2), kuniText.chapter(3), kuniText.fromChapter(3), kuniText.steps(9),
       kuniText.isles(3), kuniText.seaNext(2, 'しまぐに'), kuniText.townLv(2), kuniText.built('おみせ'), kuniText.toward('ゆきの しま', 'ふね'), kuniText.folkSay('ようこそ', 'ニャ'), kuniText.ask('さかな', 3), kuniText.savedAt(0), kuniText.savedAt(600000), kuniText.savedAt(9e6),
       kuniText.crewOf(6), kuniText.moved(2), kuniText.nextWish(12, 16), ...Object.keys(TOWN_PLANS).map(k => kuniText.orTown(k)),
       kuniText.works(1), kuniText.works(3), kuniText.needTool('tsuru', 1), kuniText.needTool('ono', 4),

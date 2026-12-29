@@ -21,11 +21,11 @@ import { weightText } from './weightText';
 import { useGameStore } from '../../store/useGameStore';
 
 const RARITY_LABELS: Record<FishRarity, string> = {
-  common: 'コモン',
-  uncommon: 'アンコモン',
+  common: 'ふつう',
+  uncommon: 'ややレア',
   rare: 'レア',
-  legendary: 'レジェンダリー',
-  mythical: 'ミシカル',
+  legendary: '伝説',
+  mythical: '幻',
 };
 
 /** めずらしいほど、金箔の舞いが増える */
@@ -175,7 +175,7 @@ function CaughtCard({ fish, size, tairyouCount, tairyouFishIds, isNew, place, pr
             {/* 4つの札（数字が主役。折り返さない） */}
             <div className="um-card-stats grid grid-cols-2 gap-2 mb-3">
               <div className="um-stat">
-                <span className="um-stat-label"><Ruby>重量</Ruby></span>
+                <span className="um-stat-label"><Ruby>重さ</Ruby></span>
                 <span className="um-stat-value text-washi">{weight.value}<small>{weight.unit}</small></span>
               </div>
               <div className="um-stat">
@@ -187,7 +187,7 @@ function CaughtCard({ fish, size, tairyouCount, tairyouFishIds, isNew, place, pr
                 <span className="um-stat-value text-kin-300">{shownPoints.toLocaleString()}<small>pt</small></span>
               </div>
               <div className="um-stat">
-                <span className="um-stat-label"><Ruby>売却</Ruby></span>
+                <span className="um-stat-label"><Ruby>売った金額</Ruby></span>
                 <span className="um-stat-value text-emerald-300"><small>¥</small>{shownPrice.toLocaleString()}</span>
               </div>
             </div>
@@ -230,7 +230,7 @@ function CaughtCard({ fish, size, tairyouCount, tairyouFishIds, isNew, place, pr
 
             {/* OK は画面の下に留まる（札が画面より長くなっても、スクロールせずに押せる） */}
             <div className="um-card-ok">
-              <Button onClick={onClose} variant="primary" size="md" className="w-full">
+              <Button onClick={onClose} cap="Enter" variant="primary" size="md" className="w-full">
                 OK
               </Button>
             </div>
@@ -286,9 +286,9 @@ function EscapedCard({ fish, failReason, rig, onClose }: { fish: Fish; failReaso
       )}
       {!hint && <p className="text-sm text-washi/55 mb-5"><Ruby>{fish.description}</Ruby></p>}
       {rigCost && (
-        <p className="mb-4 text-xs text-shu-400"><Ruby>大物ねらいで逃がすと、道具が2倍傷む</Ruby></p>
+        <p className="mb-4 text-xs text-shu-400"><Ruby>大物をねらって逃がすと、道具が2倍いたむ</Ruby></p>
       )}
-      <Button onClick={onClose} variant="primary" size="md" className="w-full">
+      <Button onClick={onClose} cap="Enter" variant="primary" size="md" className="w-full">
         OK
       </Button>
     </div>

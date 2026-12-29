@@ -20,16 +20,16 @@ it('図鑑の1匹の確率は釣り場の重みと一致し、抽選を進めな
   expect(here.route?.steps).toBe(0);
   expect(here.chance).toBeCloseTo(odds.find(o => o.fish.id === fish.id)!.weight / odds.reduce((s,o) => s + o.weight, 0));
   equipment.equipped.rod = null;
-  expect(fishGuide(fish, {equipment, currentNode:'start'}).every(row => row.chance === 0 && row.reason.includes('竿'))).toBe(true);
+  expect(fishGuide(fish, {equipment, currentNode:'start'}).every(row => row.chance === 0 && row.reason.includes('釣りざお'))).toBe(true);
 });
-it('限定魚の出る釣り場だけを案内し、装備不足とタイトルの図鑑を区別する', () => {
+it('限定魚の出る釣り場だけを案内し、道具不足とタイトルの図鑑を区別する', () => {
   const fish = FISH_DATABASE.find(f => f.limitedNodes?.includes('amami'))!;
   expect(fishGuide(fish).map(o => o.node.id)).toEqual(['amami']);
   expect(fishGuide(fish)[0].route).toBeUndefined();
   expect(fishGuide(fish, {equipment:createInitialEquipment(), currentNode:'start'})[0].reason).toContain('平均');
 });
 
-it('仕掛けごとの候補を分け、道具が足りないときは大物ねらいの条件を知らせる', () => {
+it('仕掛けごとの候補を分け、道具が足りないときは大物をねらうの条件を知らせる', () => {
   const equipment = createInitialEquipment();
   const spot = fishOdds('choshi', 'kanto', equipment, false);
   const fish = spot.find(o => o.fish.rarity === 'rare')!.fish;
@@ -38,7 +38,7 @@ it('仕掛けごとの候補を分け、道具が足りないときは大物ね�
   const [many, usual, big, boat] = rows();
   expect(many.chance).toBe(0);
   expect(usual.chance).toBeGreaterThan(0);
-  expect(big.reason).toMatch(/竿 Lv2/);
+  expect(big.reason).toMatch(/釣りざお Lv2/);
   expect(boat.chance).toBeGreaterThan(usual.chance);
   equipment.inventory.find(e => e.id === equipment.equipped.rod)!.level = 2;
   const upgraded = rows();

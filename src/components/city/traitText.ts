@@ -4,10 +4,10 @@ import type { BuildingKind } from '../../game/city';
 import type { TownTraitDef } from '../../data/cityTraits';
 
 const KIND_LABEL: Record<BuildingKind, string> = {
-  res: '住宅', com: '商業', ind: '工業', park: '公園', power: '発電所', port: '漁港', tourism: '観光',
+  res: '住宅', com: 'お店', ind: '工場', park: '公園', power: '発電所', port: '漁港', tourism: '観光',
 };
 const BUILD_LABEL: Record<BuildingKind, string> = {
-  res: '住宅地', com: '商業地', ind: '工業地', park: '公園', power: '発電所', port: '漁港', tourism: '観光名所',
+  res: '住宅', com: 'お店', ind: '工場', park: '公園', power: '発電所', port: '漁港', tourism: '観光名所',
 };
 
 const num = (v: number) => String(Number(v.toFixed(2)));
@@ -43,9 +43,9 @@ export function traitEffectText(def: TownTraitDef, nodeId?: string): string {
     if (m !== 1) parts.push(`${KIND_LABEL[k]}の収入×${num(m)}`);
   }
   const d = def.demand ?? {};
-  for (const [k, label] of [['r', '住宅'], ['c', '商業'], ['i', '工業']] as const) {
+  for (const [k, label] of [['r', '住宅'], ['c', 'お店'], ['i', '工場']] as const) {
     const v = d[k] ?? 0;
-    if (v !== 0) parts.push(`${label}の需要${v > 0 ? '+' : '−'}${num(Math.abs(v))}`);
+    if (v !== 0) parts.push(`${label}の必要度${v > 0 ? '+' : '−'}${num(Math.abs(v))}`);
   }
   if (def.pollutionMul !== undefined && def.pollutionMul !== 1) parts.push(`工場の公害×${num(def.pollutionMul)}`);
   for (const s of def.season ?? []) parts.push(`${monthsLabel(s.months)}は${KIND_LABEL[s.kind]}の収入×${num(s.mul)}`);

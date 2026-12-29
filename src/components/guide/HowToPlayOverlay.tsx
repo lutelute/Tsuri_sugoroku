@@ -1,6 +1,6 @@
 // 遊び方の画面（案内役）。「釣り旅」「まちづくり」「くにづくり」のページを送りながら、動く図解と短い文で教える。
 // タイトル画面とゲーム中のどちらからでも開ける（開閉は useGuideStore.howTo）。
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useGuideStore } from '../../store/useGuideStore';
 import type { HowToMode } from '../../store/useGuideStore';
@@ -10,6 +10,7 @@ import HowToDiagram from './HowToDiagrams';
 import Icon from '../shared/Icon';
 import Ruby from '../shared/Ruby';
 import { playCardFlip } from '../../utils/sound';
+import { hasMouse } from '../../utils/keys';
 
 const MODES: HowToMode[] = ['fishing', 'city', 'kuni'];
 /** 横になぞってページを送る距離（px） */
@@ -28,7 +29,7 @@ function HowToPanel({ initialMode }: { initialMode: HowToMode }) {
   const [page, setPage] = useState(0);
   // もくじ（ページの題の一覧）。ページが多いので、調べたい題へじかに飛べるようにする
   const [toc, setToc] = useState(false);
-  const pages = HOWTO_PAGES[mode];
+  const pages = useMemo(() => HOWTO_PAGES[mode].filter(q => !q.pc || hasMouse()), [mode]);
   const idx = Math.min(page, pages.length - 1);
   const p = pages[idx];
   const isLast = idx === pages.length - 1;

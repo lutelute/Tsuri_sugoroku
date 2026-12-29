@@ -6,6 +6,9 @@ import type { PathContext, PathReason, ScorePart } from './cpuAI';
 import { pathScoreParts } from './cpuAI';
 import { fishingLastTurn } from './deadline';
 import { NODE_MAP } from '../data/boardNodes';
+import { computeDistanceToGoal } from '../utils/pathfinding';
+
+const GOAL_DIST = computeDistanceToGoal();
 
 /** 理由の札の種類。点の理由（PathReason）と、点に出ない場面の呼び名（村のカード・ただの町） */
 export type PathTagKind = PathReason | 'card' | 'town';
@@ -41,6 +44,8 @@ export interface RankedPath {
   warns: PathWarn[];
   /** tag が点を上げている理由か（false なら、マスの種類を言っているだけ） */
   hasReason: boolean;
+  /** 釣り旅で、今よりゴールに近くなる行き先の、着いてからの残りのマス数（近くならなければ無し） */
+  goalLeft?: number;
 }
 
 const yen = (n: number) => `¥${Math.round(n).toLocaleString()}`;
@@ -57,20 +62,20 @@ function tagOf(reason: PathReason, amount: number | undefined): PathTag {
     case 'destination': return { kind: reason, label: '目的地に着く', short: '目的地' };
     case 'toward': return { kind: reason, label: '目的地に近づく', short: '近づく' };
     case 'build': return { kind: reason, label: '建てられる町', short: '建てる' };
-    case 'recovery': return { kind: reason, label: '復興特需の町', short: '復興' };
-    case 'inspect': return { kind: reason, label: '自分の町を視察', short: '視察' };
+    case 'recovery': return { kind: reason, label: '復興中の町', short: '復興' };
+    case 'inspect': return { kind: reason, label: '自分の町を見回る', short: '見回り' };
     case 'rescue': return { kind: reason, label: '空き家を防ぐ', short: '空き家' };
-    case 'monopoly': return { kind: reason, label: `独占まであと${amount ?? 1}区画`, short: '独占' };
-    case 'ordinance': return { kind: reason, label: '町長として条例を出す', short: '条例' };
-    case 'binbo': return { kind: reason, label: '貧乏神を押し付ける', short: '押し付け' };
-    case 'village_good': return { kind: reason, label: '良い出来事の村', short: '良い村' };
-    case 'special': return { kind: reason, label: '名所の釣り場', short: '名所' };
+    case 'monopoly': return { kind: reason, label: `独占まであと${amount ?? 1}つ`, short: '独占' };
+    case 'ordinance': return { kind: reason, label: '町長として決まりを作る', short: '町の決まり' };
+    case 'binbo': return { kind: reason, label: '貧乏神を移す', short: '移す' };
+    case 'village_good': return { kind: reason, label: '良いことが起きる村', short: '良い村' };
+    case 'special': return { kind: reason, label: '特別な釣り場', short: '特別' };
     case 'fishing': return { kind: reason, label: '釣り場', short: '釣り場' };
     case 'festival': return { kind: reason, label: 'お祭り', short: 'お祭り' };
     case 'shop':
     case 'start': return { kind: reason, label: '釣具店', short: '釣具店' };
-    case 'event_good': return { kind: reason, label: '良い札のマス', short: '良い札' };
-    case 'event_random': return { kind: reason, label: '運だめしのマス', short: '運だめし' };
+    case 'event_good': return { kind: reason, label: 'ラッキーのマス', short: 'ラッキー' };
+    case 'event_random': return { kind: reason, label: 'ハテナのマス', short: 'ハテナ' };
     case 'rest': return { kind: reason, label: '温泉', short: '温泉' };
     case 'goal': return { kind: reason, label: 'ゴール', short: 'ゴール' };
     case 'goal_toward': return { kind: reason, label: 'ゴールに近づく', short: 'ゴールへ' };
@@ -102,7 +107,7 @@ function fallbackTag(ctx: PathContext, nodeId: string): PathTag {
     case 'start': return tagOf('shop', undefined);
     case 'event_good': return tagOf('event_good', undefined);
     case 'event_random': return tagOf('event_random', undefined);
-    case 'event_bad': return { kind: 'event_bad', label: '悪い札のマス', short: '悪い札' };
+    case 'event_bad': return { kind: 'event_bad', label: 'ピンチのマス', short: 'ピンチ' };
     case 'rest': return tagOf('rest', undefined);
     case 'goal': return tagOf('goal', undefined);
     default: return tagOf('road', undefined);
@@ -114,11 +119,18 @@ function warnsOf(ctx: PathContext, parts: ScorePart[]): PathWarn[] {
   for (const p of parts) {
     if (p.reason === 'fee' && (p.amount ?? 0) > 0) out.push({ kind: 'fee', label: `買い物代 ${yen(p.amount!)}`, amount: p.amount! });
     else if (p.reason === 'fare' && (p.amount ?? 0) > 0) out.push({ kind: 'fare', label: `運賃 ${yen(p.amount!)}`, amount: p.amount! });
-    else if (p.reason === 'village_bad') out.push({ kind: 'bad', label: '悪い出来事の村', amount: 0 });
-    else if (p.reason === 'event_bad') out.push({ kind: 'bad', label: '悪い札のマス', amount: 0 });
+    else if (p.reason === 'village_bad') out.push({ kind: 'bad', label: '悪いことが起きる村', amount: 0 });
+    else if (p.reason === 'event_bad') out.push({ kind: 'bad', label: 'ピンチのマス', amount: 0 });
     else if (p.reason === 'goal' && p.value < 0 && ctx.mode !== 'city') out.push({ kind: 'early_goal', label: 'ゴールはまだ早い', amount: 0 });
   }
   return out;
+}
+
+function goalLeftOf(ctx: PathContext, path: string[]): number | undefined {
+  if (ctx.mode === 'city' || path.length < 2) return undefined;
+  const d0 = GOAL_DIST.get(path[0]);
+  const d1 = GOAL_DIST.get(path[path.length - 1]);
+  return d0 !== undefined && d1 !== undefined && d1 < d0 ? d1 : undefined;
 }
 
 /** 1本の道の点・理由・注意（index は ctx.paths の中の番号） */
@@ -140,6 +152,7 @@ export function describePath(ctx: PathContext, index: number): RankedPath {
     tags,
     warns: warnsOf(ctx, parts),
     hasReason: tags.length > 0,
+    goalLeft: goalLeftOf(ctx, path),
   };
 }
 
@@ -150,11 +163,53 @@ export function rankPaths(ctx: PathContext): RankedPath[] {
     .sort((a, b) => b.score - a.score || a.warns.length - b.warns.length || a.index - b.index);
 }
 
-/** おすすめとして地図に輪を出す数（上位3つ。2つ目・3つ目は点を上げている理由があるものだけ） */
+/** おすすめとして出す数。1つ目は点がいちばん高い道、2つ目と3つ目は「ねらい」のちがう道 */
 export const ADVICE_TOP = 3;
 
+/** 似た理由をまとめた「ねらい」（同じねらいの行き先ばかり3つ並べない） */
+function aimOf(kind: PathTagKind): string {
+  switch (kind) {
+    case 'special':
+    case 'fishing': return 'fish';
+    case 'destination':
+    case 'toward':
+    case 'goal':
+    case 'goal_toward': return 'go';
+    case 'event_good':
+    case 'event_random':
+    case 'village_good':
+    case 'card': return 'event';
+    default: return kind;
+  }
+}
+
+/**
+ * 3つのおすすめ。1つ目はいちばん点の高い道。あとは点の高い順に見て、まだ出ていないねらいを持つ道を選び、
+ * そのねらいを理由の札にする。ねらいが足りなければ、いちばんゴールに近づく道（釣り旅）、理由のある道の順に足す。
+ */
 export function topPaths(ranked: RankedPath[]): RankedPath[] {
-  return ranked.slice(0, ADVICE_TOP).filter((r, i) => i === 0 || r.hasReason);
+  if (!ranked.length) return [];
+  const out = [ranked[0]];
+  const used = new Set([aimOf(ranked[0].tag.kind)]);
+  const others = ranked.slice(1).filter(r => r.hasReason);
+  for (const r of others) {
+    if (out.length >= ADVICE_TOP) break;
+    const tag = (r.tags.length ? r.tags : [r.tag]).find(t => !used.has(aimOf(t.kind)));
+    if (!tag) continue;
+    used.add(aimOf(tag.kind));
+    out.push(tag === r.tag ? r : { ...r, tag });
+  }
+  if (out.length < ADVICE_TOP && !used.has('go')) {
+    const ahead = ranked
+      .filter(r => r.goalLeft !== undefined && !r.warns.length && !out.some(o => o.index === r.index))
+      .sort((a, b) => a.goalLeft! - b.goalLeft!)[0];
+    if (ahead) out.push({ ...ahead, tag: tagOf('goal_toward', undefined) });
+  }
+  for (const r of others) {
+    if (out.length >= ADVICE_TOP) break;
+    if (!out.some(o => o.index === r.index)) out.push(r);
+  }
+  return out;
 }
 
 type PathStateLike = Pick<GameState, 'players' | 'currentPlayerIndex' | 'reachableNodes' | 'settings' | 'city' | 'turn' | 'cityGoalClaims' | 'firstFinishTurn'>;
@@ -195,16 +250,16 @@ export function pathAim(ctx: PathContext, r: RankedPath): string {
     case 'inspect': return `${name}の様子を見に行く`;
     case 'rescue': return `${name}の空き家が心配だ`;
     case 'monopoly': return `${name}の${r.tag.label}…`;
-    case 'ordinance': return `${name}に条例を出しに行く`;
-    case 'binbo': return '貧乏神を押し付けに行く';
-    case 'village_good': return `${name}で良い出来事を待つ`;
-    case 'special': return `名所の${name}で大物を狙う`;
+    case 'ordinance': return `${name}に決まりを作りに行く`;
+    case 'binbo': return '貧乏神を移しに行く';
+    case 'village_good': return `${name}で良いことを待つ`;
+    case 'special': return `特別な釣り場の${name}で大物をねらう`;
     case 'fishing': return `${name}で釣りをする`;
     case 'festival': return `${name}のお祭りへ`;
     case 'shop':
     case 'start': return `${name}の釣具店へ`;
-    case 'event_good': return `${name}で良い札を引く`;
-    case 'event_random': return `${name}で運だめし`;
+    case 'event_good': return `${name}でラッキーをねらう`;
+    case 'event_random': return `${name}でハテナをめくる`;
     case 'rest': return `${name}の温泉でひと休み`;
     case 'goal': return 'ゴールへ向かう';
     case 'goal_toward': return 'ゴールへ急ぐ';

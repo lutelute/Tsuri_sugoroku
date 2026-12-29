@@ -40,15 +40,15 @@ export default function FishingPaths({ spots, onSelect }: { spots: Spot[]; onSel
         {(['unseen', 'rare'] as const).map(k => (
           <button type="button" key={k} onClick={() => setGoal(k)} aria-pressed={goal === k}
             className={`min-h-10 flex-1 text-xs cursor-pointer rounded-lg font-bold ${goal === k ? 'bg-kin-300 text-ai-950' : 'bg-ai-800 text-washi'}`}>
-            <Ruby>{k === 'unseen' ? '図鑑にない魚順' : 'レア以上の順'}</Ruby>
+            <Ruby>{k === 'unseen' ? '新しい魚が多い順' : 'レアが多い順'}</Ruby>
           </button>
         ))}
       </div>
       <p className="text-[11px] text-washi/80">
-        <Ruby>今の道具と「ふつう」の仕掛けで、最初の1匹がかかる割合。行き先を押すと移動します。</Ruby>
+        <Ruby>今の道具と「おまかせ」で、最初の1匹に食いつく確率。行き先を押すと進むよ。</Ruby>
       </p>
-      {choices.map(({ i, node, forecast, water, ranked, steps }) => (
-        <button key={i} type="button" onClick={() => onSelect(i)}
+      {choices.map(({ i, node, forecast, water, ranked, steps }, n) => (
+        <button key={i} type="button" onClick={() => onSelect(i)} data-cap={n < 9 ? n + 1 : undefined}
           className="block w-full px-3 py-2.5 text-left bg-ai-800/70 hover:bg-ai-700 border border-kin-400/30 rounded-xl cursor-pointer">
           <span className="flex items-center gap-1.5 text-xs text-washi">
             <Icon name="fish" size={17} className="text-kin-300" />

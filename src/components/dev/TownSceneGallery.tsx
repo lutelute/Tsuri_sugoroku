@@ -125,7 +125,7 @@ function PanelMock({ id, setup, month, w }: { id: string; setup: TownSetup; mont
         <div className="bg-ai-950/40 rounded-lg px-2 py-1 border border-kin-500/15">電力<br /><b className="text-sm">{st.powered ? '送電中' : 'なし'}</b></div>
       </div>
       <p className="text-xs text-washi/70 min-h-5">
-        {sel === null ? '区画を押すと選べる' : p ? `区画${sel + 1}: ${BUILDING_INFO[p.kind].name} 等級${p.level}（${PLAYERS[p.owner].name}）` : `区画${sel + 1}: 空き地 → 何を建てる？`}
+        {sel === null ? '土地を押すと選べる' : p ? `土地${sel + 1}: ${BUILDING_INFO[p.kind].name} レベル${p.level}（${PLAYERS[p.owner].name}）` : `土地${sel + 1}: 空き地 → 何を建てる？`}
       </p>
     </div>
   );
@@ -181,7 +181,7 @@ function Catalog() {
       const levels = isUpgradable(kind) ? [1, 2, 3] : [1];
       for (const lv of levels) {
         const ctx = { ...PLAIN_CTX, owner: PLAYER_COLORS[(lv + styles.indexOf(style)) % 4], tourism: style };
-        out.push(cell(`${kind}${style}${lv}`, `${BUILDING_INFO[kind].name}${kind === 'tourism' ? `(${style})` : ''} 等級${lv}`, <BuildingArt kind={kind} level={lv} ctx={ctx} />));
+        out.push(cell(`${kind}${style}${lv}`, `${BUILDING_INFO[kind].name}${kind === 'tourism' ? `(${style})` : ''} レベル${lv}`, <BuildingArt kind={kind} level={lv} ctx={ctx} />));
       }
     }
   }
@@ -224,7 +224,7 @@ function Glyphs() {
             (isUpgradable(kind) ? [1, 2, 3] : [1]).map(lv => (
               <span key={`${kind}${lv}`} className="inline-flex flex-col items-center w-11">
                 <BuildingGlyph kind={kind} level={lv} size={size} />
-                <span className="text-[8px] text-washi/50">{BUILDING_INFO[kind].short}{lv}</span>
+                <span className="text-[8px] text-washi/50">{BUILDING_INFO[kind].name}{lv}</span>
               </span>
             )),
           )}
@@ -294,13 +294,13 @@ export default function TownSceneGallery() {
           <Cell w={w} title="電気なし" note="窓も街灯も暗い">
             <TownScene city={one({ plots: basePlots, tier: 2 })} nodeId={stTown} players={PLAYERS} turn={turnOfMonth(month)} stats={forced({ powered: false })} />
           </Cell>
-          <Cell w={w} title="電気あり・発展度 弐" note="石畳と街灯">
+          <Cell w={w} title="電気あり・町レベル 弐" note="石畳と街灯">
             <TownScene city={one({ plots: basePlots, tier: 2 })} nodeId={stTown} players={PLAYERS} turn={turnOfMonth(month)} stats={forced({})} />
           </Cell>
-          <Cell w={w} title="発展度 壱" note="石畳">
+          <Cell w={w} title="町レベル 壱" note="石畳">
             <TownScene city={one({ plots: basePlots, tier: 1 })} nodeId={stTown} players={PLAYERS} turn={turnOfMonth(month)} stats={forced({})} />
           </Cell>
-          <Cell w={w} title="発展度 参" note="遠くに町並み・区画が増える">
+          <Cell w={w} title="町レベル 参" note="遠くに町並み・土地が増える">
             <TownScene city={one({ plots: autoPlots(stTown, 1, 3), tier: 3 })} nodeId={stTown} players={PLAYERS} turn={turnOfMonth(month)} stats={forced({ population: 600 })} />
           </Cell>
           <Cell w={w} title="公害 6">
@@ -318,7 +318,7 @@ export default function TownSceneGallery() {
           <Cell w={w} title="空き家・あと少しで空き家">
             <TownScene city={one({ plots: basePlots.map((p, i) => (p && i % 3 === 0 ? [p[0], p[1], p[2], 'v'] : p && i % 3 === 1 ? [p[0], p[1], p[2], 'w'] : p)) })} nodeId={stTown} players={PLAYERS} turn={turnOfMonth(month)} stats={forced({ happiness: 2, population: 80 })} />
           </Cell>
-          <Cell w={w} title="復興特需" note="足場と木槌">
+          <Cell w={w} title="復興中" note="足場と木槌">
             <TownScene city={one({ plots: basePlots.map((p, i) => (i === 1 ? null : p)), recovery: 5 })} nodeId={stTown} players={PLAYERS} turn={turnOfMonth(month)} stats={forced({})} />
           </Cell>
           <Cell w={w} title="町長（はなこ）" note="役場に家紋の旗">
@@ -341,7 +341,7 @@ export default function TownSceneGallery() {
 
       {show('buildings') && (
         <>
-          <Section id="buildings" title="建物の絵（種類 × 等級）">
+          <Section id="buildings" title="建物の絵（種類 × レベル）">
             <Catalog />
           </Section>
           <Section id="glyphs" title="小さな記号（BuildingGlyph）">

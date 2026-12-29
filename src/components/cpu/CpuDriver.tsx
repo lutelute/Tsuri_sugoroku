@@ -113,7 +113,7 @@ export default function CpuDriver() {
         {aimText ? (
           <span data-guide="cpu-aim"><Ruby>{player?.name ?? ''}</Ruby>：<Ruby>{aimText}</Ruby></span>
         ) : (
-          <span><Ruby>{player?.name ?? ''}</Ruby> <Ruby>思案中</Ruby>…</span>
+          <span><Ruby>{player?.name ?? ''}</Ruby> <Ruby>考え中</Ruby>…</span>
         )}
         {dice !== null && (dice >= 1 && dice <= 6 ? <MiniDie value={dice} size={18} /> : <span className="font-bold text-kin-300 tabular-nums">{dice}</span>)}
         <span className={`rounded-full px-2 py-0.5 border ${skipping ? 'bg-kin-500/30 border-kin-400/70 text-kin-200' : 'border-kin-500/35 text-washi/75'}`}>

@@ -55,8 +55,8 @@ export default function RestOverlay({ nodeName, onClose }: RestOverlayProps) {
           <Icon name="close" size={18} />
         </button>
         <div className="text-center mb-4">
-          <h3 className="font-mincho text-kin-300 text-xl font-bold mb-1 ink-underline inline-block animate-ink-rise"><Ruby>{nodeName}</Ruby><Ruby>で休憩</Ruby></h3>
-          <p className="text-washi/60 text-sm mt-2"><Ruby>ゆっくり湯に浸かって体力回復! ¥500を獲得した!</Ruby></p>
+          <h3 className="font-mincho text-kin-300 text-xl font-bold mb-1 ink-underline inline-block animate-ink-rise"><Ruby>{nodeName}</Ruby><Ruby>でひと休み</Ruby></h3>
+          <p className="text-washi/60 text-sm mt-2"><Ruby>温泉でゆっくり休んだ！ ¥500もらった！</Ruby></p>
           <p className="text-sm text-kin-300 mt-3 inline-flex items-center gap-1">
             <Icon name="coin" size={14} className="text-kin-400" />
             <Ruby>所持金</Ruby>: <MoneyTicker value={player.money} initialFrom={moneyFrom} className="font-bold" popClassName="text-base" />
@@ -73,7 +73,7 @@ export default function RestOverlay({ nodeName, onClose }: RestOverlayProps) {
           <div className="mt-4 pt-4 border-t border-kin-500/20">
             <h4 className="font-mincho text-kin-300 text-sm font-bold text-center mb-3 inline-flex items-center justify-center gap-1.5 w-full">
               <Icon name="repair" size={16} className="text-shu-400" />
-              <Ruby>装備修理</Ruby>
+              <Ruby>道具を直す</Ruby>
             </h4>
             <div className="space-y-2">
               {damagedItems.map(item => {
@@ -99,7 +99,7 @@ export default function RestOverlay({ nodeName, onClose }: RestOverlayProps) {
                             <span className="font-mincho text-sm font-bold"><Ruby>{eqData?.name || '???'}</Ruby></span>
                             {broken && (
                               <span className="seal text-[10px] px-1.5 py-0.5">
-                                <Ruby>故障</Ruby>
+                                <Ruby>こわれた</Ruby>
                               </span>
                             )}
                           </div>
@@ -114,7 +114,7 @@ export default function RestOverlay({ nodeName, onClose }: RestOverlayProps) {
                         size="sm"
                         disabled={!canAfford}
                       >
-                        {canAfford ? <span className="tabular-nums">¥{cost.toLocaleString()}</span> : <Ruby>金欠</Ruby>}
+                        {canAfford ? <span className="tabular-nums">¥{cost.toLocaleString()}</span> : <Ruby>お金が足りない</Ruby>}
                       </Button>
                     </div>
                   </div>
@@ -126,11 +126,11 @@ export default function RestOverlay({ nodeName, onClose }: RestOverlayProps) {
 
         {damagedItems.length === 0 && (
           <p className="text-center text-xs text-washi/30 mt-3">
-            <Ruby>修理が必要な装備はありません</Ruby>
+            <Ruby>直す道具はないよ</Ruby>
           </p>
         )}
 
-        <Button onClick={onClose} variant="primary" className="w-full mt-4 min-h-[44px]">
+        <Button onClick={onClose} cap="Enter" variant="primary" className="w-full mt-4 min-h-[44px]">
           OK
         </Button>
       </div>

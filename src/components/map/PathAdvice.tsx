@@ -2,16 +2,19 @@
 // 並べ方と理由は game/pathAdvice.ts（CPU の道選びと同じ点。人は堅実型の重み・乱数なし）。
 //  - （usePathAdvice.ts）いまの分かれ道のおすすめ順（人の手番で、設定「おすすめ」が入のときだけ）
 //  - PathAdviceRings  地図の中（SVG）: 上位3つに金の輪と短い理由の札。動きは出たときの数回だけ（CSS。index.css の ad-）
-//  - PathAdvicePanel  地図の下（HTML）: 「おすすめ：○○へ」の大きなボタンと、おすすめ順の一覧
+//  - PathAdvicePanel  地図の下（HTML）: ねらいのちがう行き先の札（3つまで。町の絵つき）と、全部の行き先の一覧
 import { memo, useMemo, useState } from 'react';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { NODE_MAP } from '../../data/boardNodes';
-import type { BoardNode } from '../../game/types';
-import { ADVICE_TOP, topPaths } from '../../game/pathAdvice';
+import type { BoardNode, NodeType } from '../../game/types';
+import { topPaths } from '../../game/pathAdvice';
 import type { RankedPath } from '../../game/pathAdvice';
-import { nodeRadius } from './mapTheme';
+import { nodePop, nodeRadius } from './mapTheme';
 import FishingPaths from './FishingPaths';
 import Ruby from '../shared/Ruby';
+import Mark from '../shared/Mark';
+import { NODE_STAMP } from '../fx/nodeStyle';
+import PointPicture from './pointArt/PointPicture';
 
 // ===== 地図の金の輪 =====
 
@@ -24,23 +27,25 @@ export const PathAdviceRings = memo(function PathAdviceRings({ ranked }: { ranke
         const n = NODE_MAP.get(r.nodeId);
         if (!n) return null;
         const top = i === 0;
-        const rad = nodeRadius(n) + (top ? 7.5 : 6.5);
+        const rad = nodeRadius(n) + (top ? 6 : 5.4);
         const text = r.tag.short;
         const w = 21 + text.length * 8.6;
         return (
           <g key={r.nodeId} transform={`translate(${n.x} ${n.y})`}>
-            {/* ズーム段階で大きさをそろえる（原点＝マスの中心を軸に拡大する） */}
-            <g className="ad-map-s">
+            {/* 輪はマスに沿わせる（地名と絵にかぶらない）。引いた地図でだけ大きくする */}
+            <g className="ad-ring-s">
               {top && <circle r={rad} className="ad-ring-glow" />}
               <circle r={rad} className={`ad-ring${top ? ' is-top' : ''}`} />
               <circle r={rad} className="ad-ring ad-ring-pulse" style={{ animationDelay: `${i * 0.25}s` }} />
-              {/* 理由の札は指で隠れないよう、マスの上側に出す */}
-              <g transform={`translate(0 ${-(rad + 12.5)})`}>
+            </g>
+            {/* 理由の札は指で隠れないよう、マスの上側に出す。大きさはズーム段階でそろえる */}
+            <g transform={`translate(0 ${-(rad + nodePop(n) * 0.6)})`}>
+              <g className="ad-map-s"><g transform="translate(0 -9)">
                 <rect x={-w / 2} y={-7.5} width={w} height={15} rx={7.5} className={`ad-tag-bg${top ? ' is-top' : ''}`} />
                 <circle cx={-w / 2 + 8} cy={0} r={5.2} className={`ad-tag-num-bg${top ? ' is-top' : ''}`} />
                 <text x={-w / 2 + 8} y={0.5} textAnchor="middle" dominantBaseline="central" className={`ad-tag-num${top ? ' is-top' : ''}`}>{i + 1}</text>
                 <text x={-w / 2 + 16} y={0.5} dominantBaseline="central" className={`ad-tag-text${top ? ' is-top' : ''}`}>{text}</text>
-              </g>
+              </g></g>
             </g>
           </g>
         );
@@ -52,7 +57,6 @@ export const PathAdviceRings = memo(function PathAdviceRings({ ranked }: { ranke
 // ===== 地図の下の一覧 =====
 
 const TYPE_ORDER: Record<string, number> = { capital: 0, fishing_special: 1, fishing: 2, shop: 3, rest: 4, event_good: 5, event_random: 6, event_bad: 7, goal: 8, start: 9, route: 10 };
-const TYPE_GLYPH: Record<string, string> = { capital: '祭', fishing_special: '名', fishing: '釣', shop: '店', rest: '湯', event_good: '吉', event_random: '籤', event_bad: '凶', goal: '旗', start: '始', route: '道' };
 
 interface Item {
   /** reachableNodes の中の番号 */
@@ -68,7 +72,7 @@ function Glyph({ type, dark = false }: { type: string; dark?: boolean }) {
       aria-hidden="true"
       className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center font-mincho text-xs font-bold ${dark ? 'bg-[#3a2a0e] text-kin-300' : 'bg-ai-950/60 text-kin-300'}`}
     >
-      {TYPE_GLYPH[type] ?? '・'}
+      <Mark name={NODE_STAMP[type as NodeType]?.mark ?? 'road'} size={16} cut={dark ? '#3a2a0e' : '#0c1f33'} />
     </span>
   );
 }
@@ -110,8 +114,8 @@ interface PanelProps {
 
 /**
  * 分かれ道の代わりの操作（地図のマスを直接タップしてもよい）。
- * 閉じているとき: 「おすすめ：○○へ」の金のボタン（1回押せば進む）と、一覧を開くボタン。
- * 開いているとき: おすすめ順の一覧（いちばん上の金の行が金のボタンの代わり。4つ目からは「ほかの行き先」に畳む）と、「おすすめ ON/OFF」。
+ * 閉じているとき: ねらいのちがう行き先の札を3つまで（1回押せば進む。金の札がいちばんのおすすめ）と、一覧を開くボタン。
+ * 開いているとき: 同じ3つの行と、「ほかの行き先」に畳んだ残りと、「おすすめ ON/OFF」。
  * 置き場所: スマホは下の左寄り（右の道具ボタンを避け、一覧は左の丸いボタンの下に収める）、広い縦長は下の中央、
  * 横長の広い画面は左下（地図の真ん中を空ける）。
  */
@@ -139,9 +143,11 @@ export function PathAdvicePanel({ paths, steps, ranked, onSelect }: PanelProps) 
 
   const spots = useMemo(() => items.filter(it => it.node.type === 'fishing' || it.node.type === 'fishing_special'), [items]);
   const comparing = compare && spots.length > 0;
-  const best = ranked ? items[0] : undefined;
-  const tops = ranked ? items.slice(0, ADVICE_TOP) : [];
-  const rest = ranked ? items.slice(ADVICE_TOP) : items;
+  // 札にする3つ（ねらいのちがう順。理由の札は、その行き先を選ぶ理由に差し替わっていることがある）
+  const tops: Item[] = ranked
+    ? topPaths(ranked).flatMap(r => { const it = items.find(x => x.i === r.index); return it ? [{ ...it, ranked: r }] : []; })
+    : [];
+  const rest = items.filter(it => !tops.some(t => t.i === it.i));
   const restShown = !ranked || showRest || tops.length === 0;
 
   return (
@@ -150,7 +156,7 @@ export function PathAdvicePanel({ paths, steps, ranked, onSelect }: PanelProps) 
     // 幅 640px 以上は中央寄せ（左のボタンに掛からない）、横長の広い画面は左のボタンの右どなり
     <div className="ad-path absolute z-20 bottom-3 left-4 right-[4.5rem] top-[13.5rem] flex flex-col justify-end gap-1.5 pointer-events-none sm:top-16 sm:left-1/2 sm:right-auto sm:w-[min(72%,460px)] sm:-translate-x-1/2 landscape:lg:left-20 landscape:lg:w-[340px] landscape:lg:translate-x-0">
       {open && (
-        <div className="min-h-0 overflow-y-auto overscroll-contain pointer-events-auto rounded-xl bg-ai-900/95 backdrop-blur-sm border border-kin-500/35 shadow-2xl p-2 space-y-1.5" role="group" aria-label="移動先を選択">
+        <div className="min-h-0 overflow-y-auto overscroll-contain pointer-events-auto rounded-xl bg-ai-900/95 backdrop-blur-sm border border-kin-500/35 shadow-2xl p-2 space-y-1.5" role="group" aria-label="行き先を選ぶ">
           {spots.length > 0 && (
             <button type="button" aria-expanded={comparing} onClick={() => setCompare(v => !v)}
               className="w-full min-h-11 text-sm text-emerald-200 bg-emerald-700/20 border border-emerald-300/35 rounded-lg font-bold cursor-pointer">
@@ -158,12 +164,13 @@ export function PathAdvicePanel({ paths, steps, ranked, onSelect }: PanelProps) 
             </button>
           )}
           {comparing ? <FishingPaths spots={spots} onSelect={onSelect} /> : <>
-          <p className="text-[11px] leading-none text-washi/65 font-mincho"><Ruby>{ranked ? 'おすすめ順' : '行き先'}</Ruby></p>
+          <p className="text-[11px] leading-none text-washi/65 font-mincho"><Ruby>{ranked ? 'おすすめの行き先' : '行き先'}</Ruby></p>
 
           {tops.map((it, k) => (
             <button
               key={it.node.id}
               onClick={() => onSelect(it.i)}
+              data-cap={k < 9 ? k + 1 : undefined}
               className={`w-full min-h-11 flex items-center gap-2 rounded-lg border px-2 py-1 text-left text-xs transition cursor-pointer ${
                 k === 0 ? 'border-kin-300/80 bg-kin-500/20 hover:bg-kin-500/30' : 'border-kin-500/30 bg-ai-800/60 hover:bg-ai-700/70'
               }`}
@@ -174,7 +181,7 @@ export function PathAdvicePanel({ paths, steps, ranked, onSelect }: PanelProps) 
                 <span className="block font-bold text-washi font-mincho text-[13px] leading-tight"><Ruby>{it.node.name}</Ruby></span>
                 {it.ranked && (
                   <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] leading-snug text-kin-300">
-                    {(it.ranked.tags.length ? it.ranked.tags.slice(0, 2) : [it.ranked.tag]).map(t => (
+                    {[it.ranked.tag, ...it.ranked.tags.filter(t => t.kind !== it.ranked!.tag.kind)].slice(0, 2).map(t => (
                       <span key={t.kind} className="whitespace-nowrap"><Ruby>{t.label}</Ruby></span>
                     ))}
                     <Warns ranked={it.ranked} />
@@ -221,35 +228,36 @@ export function PathAdvicePanel({ paths, steps, ranked, onSelect }: PanelProps) 
         </div>
       )}
 
-      {best?.ranked && !open && (
-        <button
-          onClick={() => onSelect(best.i)}
-          data-guide="path-best"
-          className="shrink-0 pointer-events-auto min-h-12 w-full flex items-center gap-2 rounded-xl border border-kin-300/70 bg-gradient-to-b from-kin-300 to-kin-600 px-2.5 py-1.5 text-left text-[#3a2a0e] shadow-xl active:scale-[0.98] transition cursor-pointer"
-        >
-          <Glyph type={best.node.type} dark />
-          <span className="min-w-0 flex-1 leading-tight">
-            <span className="block text-[10px] font-bold tracking-widest opacity-80">おすすめ</span>
-            <span className="flex items-baseline gap-x-1.5 flex-wrap">
-              <span className="font-mincho text-[15px] font-bold"><Ruby>{best.node.name}</Ruby>へ</span>
-              <span className="text-[11px] font-bold whitespace-nowrap"><Ruby>{best.ranked.tag.label}</Ruby></span>
-            </span>
-            {best.ranked.warns.length > 0 && (
-              <span className="mt-0.5 flex flex-wrap gap-1 text-[10px] leading-snug"><Warns ranked={best.ranked} dark /></span>
-            )}
-          </span>
-          <Steps n={best.steps} className="text-xs font-bold" />
-        </button>
+      {tops.length > 0 && !open && (
+        <div className="shrink-0 grid grid-flow-col auto-cols-fr gap-1.5" role="group" aria-label="おすすめの行き先">
+          {tops.map((it, k) => (
+            <button
+              key={it.node.id}
+              onClick={() => onSelect(it.i)}
+              data-cap={k === 0 ? 'Enter' : k + 1}
+              data-guide={k === 0 ? 'path-best' : undefined}
+              className={`ad-card relative min-w-0 pointer-events-auto flex flex-col items-center rounded-xl border px-1 pt-1 pb-1.5 text-center shadow-xl active:scale-[0.97] transition cursor-pointer ${k === 0 ? 'is-best' : ''}`}
+            >
+              <span className="absolute top-1 left-1 w-5 h-5 rounded-full bg-[#3a2a0e] text-kin-300 text-[11px] font-bold flex items-center justify-center tabular-nums" aria-hidden="true">{k + 1}</span>
+              <PointPicture node={it.node} size={it.node.type === 'route' ? 34 : 42} className="shrink-0" />
+              <span className="block w-full font-mincho text-[14px] font-bold leading-tight"><Ruby>{it.node.name}</Ruby></span>
+              <span className="block w-full text-[11px] font-bold leading-snug text-[#8a2316]"><Ruby>{it.ranked!.tag.label}</Ruby></span>
+              {it.ranked!.warns.length > 0 && <span className="mt-0.5 flex flex-wrap justify-center gap-0.5 text-[10px] leading-snug"><Warns ranked={it.ranked!} dark /></span>}
+              <Steps n={it.steps} className="mt-auto text-[11px] font-bold opacity-75" />
+            </button>
+          ))}
+        </div>
       )}
 
       <div className="shrink-0 flex items-center justify-center gap-2">
         <button
           onClick={() => setOpen(v => !v)}
+          data-cap="L"
           data-guide="path-list"
           aria-expanded={open}
           className="pointer-events-auto min-h-11 bg-amber-600/90 hover:bg-amber-500 text-white text-xs font-bold px-4 rounded-full shadow-lg backdrop-blur-sm transition-colors cursor-pointer"
         >
-          {open ? <>▼ <Ruby>一覧を閉じる</Ruby></> : <>▲ <Ruby>行き先を一覧から選ぶ</Ruby>（{items.length}）</>}
+          {open ? <>▼ <Ruby>一覧を閉じる</Ruby></> : <>▲ <Ruby>{tops.length ? 'ほかの行き先も見る' : '行き先を一覧から選ぶ'}</Ruby>（{items.length}）</>}
         </button>
         {open && (
           <button

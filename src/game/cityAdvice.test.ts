@@ -1,15 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import {
-  ADVICE, playerMonthlyIncome, paybackMonths, verdictFor, previewBuild, previewUpgrade, previewAcquire, townNeeds,
+  ADVICE, playerMonthlyIncome, paybackMonths, verdictFor, previewBuild, previewUpgrade, previewAcquire, townNeeds, townMoves,
 } from './cityAdvice';
 import type { AdviceReason, AdviceVerdict, BuildPreview, TownNeed } from './cityAdvice';
 import { playerMonthlyIncome as fromCpuAI } from './cpuAI';
 import { createInitialCityState, build, acquireCost, upgradeCost, buildCost, computeAllStats, CITY_INITIAL_MONEY } from './city';
 import type { CityState, BuildingKind } from './city';
 import {
-  VERDICT_LABEL, VERDICT_LEGEND, NEED_LABEL, gainText, paybackText, earnedText, reasonText, supportText, badReason, goodReason,
+  VERDICT_LABEL, VERDICT_LEGEND, NEED_LABEL, gainText, paybackText, earnedText, reasonText, supportText, badReason, goodReason, moveTitle,
 } from '../components/city/adviceText';
 import { toRubySegments } from '../data/furigana';
+import { CITY_SPECIALTIES } from '../data/citySpecialties';
 
 function place(s: CityState, id: string, i: number, k: BuildingKind, owner = 0): CityState {
   const r = build(s, id, i, k, owner, 1e9, 1);
@@ -52,7 +53,7 @@ describe('建てる前の見込み', () => {
     expect(fromCpuAI).toBe(playerMonthlyIncome);
   });
 
-  it('電気のない東京の商業地は×で、理由は電気', () => {
+  it('電気のない東京のお店は×で、理由は電気', () => {
     const city = createInitialCityState();
     const list = previewBuild(city, 'tokyo', 0, 0, CITY_INITIAL_MONEY, 1, 36);
     const com = byKind(list, 'com');
@@ -75,7 +76,7 @@ describe('建てる前の見込み', () => {
     expect(res.payback).toBe(Math.ceil(res.cost / res.gain));
   });
 
-  it('電気のある町の住宅地は○以上で、商業地より早く元が取れる', () => {
+  it('電気のある町の住宅は○以上で、お店より早く元が取れる', () => {
     // 相手が発電所を建てて電気が来ている東京
     const city = place(createInitialCityState(), 'tokyo', 7, 'power', 1);
     expect(computeAllStats(city).get('tokyo')?.powered).toBe(true);
@@ -151,7 +152,7 @@ describe('建てる前の見込み', () => {
     expect(park.growth).toBe(0);
   });
 
-  it('育ちやすさは 0〜3 で、需要の高い物ほど大きい', () => {
+  it('育ちやすさは 0〜3 で、必要度の高い物ほど大きい', () => {
     const city = place(createInitialCityState(), 'tokyo', 7, 'power', 1);
     const list = previewBuild(city, 'tokyo', 0, 0, 50000, 1, 36);
     for (const p of list) expect([0, 1, 2, 3]).toContain(p.growth);
@@ -159,7 +160,7 @@ describe('建てる前の見込み', () => {
     expect(byKind(list, 'power').growth).toBe(0);
   });
 
-  it('復興特需の町は割引きの印が付く', () => {
+  it('復興中の町は割引きの印が付く', () => {
     const base = createInitialCityState();
     const city: CityState = { ...base, towns: { ...base.towns, tokyo: { ...base.towns.tokyo, recovery: 3 } } };
     const res = byKind(previewBuild(city, 'tokyo', 0, 0, CITY_INITIAL_MONEY, 1, 36), 'res');
@@ -167,13 +168,13 @@ describe('建てる前の見込み', () => {
     expect(res.cost).toBeLessThan(buildCost('res', 'tokyo', base.towns.tokyo));
   });
 
-  it('町でないマスや区画のない町では空を返す', () => {
+  it('町でないマスや土地のない町では空を返す', () => {
     expect(previewBuild(createInitialCityState(), 'r_choshi_tokyo', 0, 0, 9999, 1, 36)).toEqual([]);
   });
 });
 
-describe('再開発・買収の見込み', () => {
-  it('再開発は値段と月収の増え方を返す。自分の建物でなければ null', () => {
+describe('レベルアップ・買い取りの見込み', () => {
+  it('レベルアップは値段と月収の増え方を返す。自分の建物でなければ null', () => {
     const city = place(place(createInitialCityState(), 'tokyo', 7, 'power', 1), 'tokyo', 0, 'res', 0);
     const up = previewUpgrade(city, 'tokyo', 0, 0, 36)!;
     expect(up.cost).toBe(upgradeCost(city.towns.tokyo.plots[0]!, 'tokyo', city.towns.tokyo));
@@ -184,7 +185,7 @@ describe('再開発・買収の見込み', () => {
     expect(previewUpgrade(city, 'tokyo', 3, 0)).toBeNull(); // 空き地
   });
 
-  it('買収は代金と、その建物が自分に生む月収を返す', () => {
+  it('買い取りは代金と、その建物が自分に生む月収を返す', () => {
     const city = place(place(createInitialCityState(), 'tokyo', 7, 'power', 1), 'tokyo', 0, 'res', 1);
     const ac = previewAcquire(city, 'tokyo', 0, 0, 36)!;
     expect(ac.cost).toBe(acquireCost(city.towns.tokyo.plots[0]!, 'tokyo', city.towns.tokyo));
@@ -192,7 +193,7 @@ describe('再開発・買収の見込み', () => {
     expect(previewAcquire(city, 'tokyo', 0, 1)).toBeNull(); // 自分の建物
   });
 
-  it('買収で独占が完成するなら印が付く', () => {
+  it('買い取りで独占が完成するなら印が付く', () => {
     let city = createInitialCityState();
     const n = city.towns.sakata.plots.length;
     for (let i = 0; i < n - 1; i++) city = place(city, 'sakata', i, 'res', 0);
@@ -217,7 +218,7 @@ describe('この町に足りないもの', () => {
     expect(townNeeds(withPark, 'tokyo')).not.toContain<TownNeed>('park');
   });
 
-  it('住む人が増えて店と働き口の需要が上がると、お店・働き口が出る（建てられる町だけ）', () => {
+  it('住む人が増えて店と仕事の必要度が上がると、お店・仕事が出る（建てられる町だけ）', () => {
     let city = place(createInitialCityState(), 'tokyo', 7, 'power', 1);
     for (let i = 0; i < 5; i++) city = place(city, 'tokyo', i, 'res', 0);
     const st = computeAllStats(city).get('tokyo')!;
@@ -265,7 +266,9 @@ describe('見込み札の文', () => {
       gainText(378), paybackText(11), paybackText(null), paybackText(250, 'never'), earnedText(212),
       ...reasons.flatMap(r => kinds.map(k => reasonText(r, k))),
       supportText('park'), supportText('power'),
-      'この町に足りないもの', 'おすすめ', '育ちやすさ',
+      'この町に足りないもの', 'おすすめ', '育ちやすさ', 'おすすめの工事', '押すとすぐできる', '今のお金でできる、おすすめの工事はないよ。お金をためよう。',
+      ...(['build', 'upgrade', 'renovate', 'acquire'] as const).flatMap(type => (['res', 'com', 'ind', 'park', 'power', 'tourism', 'port'] as BuildingKind[]).map(kind => moveTitle({ type, kind }))),
+      ...Object.values(CITY_SPECIALTIES).map(s => moveTitle({ type: 'specialty', kind: null }, s.name)),
     ];
     expect(texts.flatMap(unread)).toEqual([]);
   });
@@ -276,5 +279,32 @@ describe('見込み札の文', () => {
     expect(reading(paybackText(11))).toBe('11かげつでもとがとれる');
     expect(reading(reasonText('no_customers'))).toBe('ちかくにすむひとがすくない');
     expect(reading(earnedText(212))).toBe('らいげつから つきに +¥212');
+  });
+});
+
+describe('町の画面の「おすすめの工事」', () => {
+  it('2つまで・同じ種類の工事は1つ・今のお金でできて、終わりまでに元が取れる物だけ', () => {
+    for (const id of ['tokyo', 'sapporo', 'obihiro', 'naha', 'okayama', 'kamakura']) {
+      for (const [money, left] of [[CITY_INITIAL_MONEY, 36], [200000, 36], [200000, 10], [500, 36]]) {
+        const s = place(createInitialCityState(), id, 0, 'res', 1);
+        const moves = townMoves(s, id, 0, money, 1, left);
+        expect(moves.length).toBeLessThanOrEqual(2);
+        expect(new Set(moves.map(m => m.type)).size).toBe(moves.length);
+        for (const m of moves) { expect(m.cost).toBeLessThanOrEqual(money); expect(m.gain).toBeGreaterThan(0); expect(m.payback!).toBeLessThanOrEqual(left); }
+      }
+    }
+  });
+
+  it('建てる物は、一覧の「おすすめ」と同じ。独占が完成する工事は先頭', () => {
+    const s = createInitialCityState();
+    const build = townMoves(s, 'tokyo', 0, 200000, 1, 36).find(m => m.type === 'build')!;
+    expect(build.kind).toBe(previewBuild(s, 'tokyo', 0, 0, 200000, 1, 36).find(p => p.recommended)!.kind);
+    // 1つを残して自分の建物にすると、最後の1つが先頭に出る
+    let t = createInitialCityState();
+    const n = t.towns.obihiro.plots.length;
+    for (let i = 0; i < n - 1; i++) t = place(t, 'obihiro', i, 'res', 0);
+    const first = townMoves(t, 'obihiro', 0, 1e6, 1, 36)[0];
+    expect(first.type).toBe('build');
+    expect(first.reasons).toContain('completes_monopoly');
   });
 });

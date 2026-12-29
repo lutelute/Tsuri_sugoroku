@@ -2,7 +2,6 @@
 // 最終決算（ye.final）は、番付を4位から1人ずつ明かし（押せば早送り）、称号の判子を押し、最後に1位へ金箔（晴れ舞台係）。
 import { useEffect } from 'react';
 import type { CSSProperties } from 'react';
-import type { CityTitle } from '../../game/cityAwards';
 import { useShallow } from 'zustand/react/shallow';
 import { playFanfare } from '../../utils/sound';
 import { useGameStore } from '../../store/useGameStore';
@@ -14,19 +13,7 @@ import Ruby from '../shared/Ruby';
 import QuestNextYear from './QuestNextYear';
 import { useRankReveal } from '../result/useRankReveal';
 import { isRankShown } from '../result/highlights';
-
-const RANK_MARK = ['壱', '弐', '参', '肆'];
-
-/** 称号ごとの判子の一文字（「九州・沖縄の顔役」のような長い称号も判子が読めるように） */
-const TITLE_GLYPH: Record<CityTitle['id'], string> = {
-  choja: '長',
-  jinko: '人',
-  denryoku: '電',
-  kanko: '観',
-  dokusen: '独',
-  kogai: '公',
-  kaoyaku: '顔',
-};
+import { TITLE_MARK } from './titleMark';
 
 function Money({ value, delay }: { value: number; delay: number }) {
   const shown = useCountUp(value, 1100, 0, delay);
@@ -63,9 +50,9 @@ export default function CityYearEndOverlay() {
       <div className="washi-card animate-bounce-in rounded-2xl w-[94%] max-w-md max-h-[92dvh] flex flex-col overflow-hidden">
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5" onPointerDown={isFinal && !done ? skip : undefined}>
         <div className="text-center mb-3">
-          <p className="text-[11px] tracking-[0.35em] text-[#7a5a2a]"><Ruby>{ye.final ? '千秋楽' : '年度末'}</Ruby></p>
+          <p className="text-[11px] tracking-[0.35em] text-[#7a5a2a]"><Ruby>{ye.final ? '最後の月' : '1年の終わり'}</Ruby></p>
           <h3 className="font-brush text-3xl text-[#2a2118]">
-            {ye.final ? <Ruby>最終決算</Ruby> : <>{ye.year}<Ruby>年度</Ruby> <Ruby>大決算</Ruby></>}
+            {ye.final ? <Ruby>最後のまとめ</Ruby> : <Ruby>{`${ye.year}年目のまとめ`}</Ruby>}
           </h3>
           {monthsLeft !== null && !ye.final && (
             <p className="text-xs text-[#6b5a44] mt-0.5"><Ruby>残り</Ruby><span className="tabular-nums">{monthsLeft}</span><Ruby>か月</Ruby></p>
@@ -87,7 +74,7 @@ export default function CityYearEndOverlay() {
                 style={{ '--d': `${200 + wait}ms` } as CSSProperties}
               >
                 <span className="w-7 h-7 shrink-0 rounded-md flex items-center justify-center font-mincho font-bold text-white" style={{ background: i === 0 ? '#c63a26' : '#7a5a2a' }}>
-                  {RANK_MARK[i] ?? i + 1}
+                  {i + 1}
                 </span>
                 {open ? (
                   <>
@@ -96,7 +83,7 @@ export default function CityYearEndOverlay() {
                     <span className="ml-auto text-right leading-tight">
                       <span className="block font-bold text-[#2a2118]"><Money value={r.assets} delay={isFinal ? 150 : 300 + wait} /></span>
                       <span className={`block text-[11px] tabular-nums ${r.assetsDelta >= 0 ? 'text-[#1f6b3a]' : 'text-[#a92e1d]'}`}>
-                        <Ruby>前年比</Ruby> {r.assetsDelta >= 0 ? '+' : '−'}¥{Math.abs(r.assetsDelta).toLocaleString()}
+                        <Ruby>去年より</Ruby> {r.assetsDelta >= 0 ? '+' : '−'}¥{Math.abs(r.assetsDelta).toLocaleString()}
                       </span>
                     </span>
                   </>
@@ -114,13 +101,13 @@ export default function CityYearEndOverlay() {
         {/* 称号 */}
         {ye.titles.length > 0 && (!isFinal || done) && (
           <div className="mb-4">
-            <p className="text-center text-xs text-[#7a5a2a] mb-2 tracking-widest"><Ruby>今年度の称号</Ruby></p>
+            <p className="text-center text-xs text-[#7a5a2a] mb-2 tracking-widest"><Ruby>今年の賞</Ruby></p>
             <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
               {ye.titles.map((t, i) => {
                 const p = players[t.playerIndex];
                 return (
                   <div key={`${t.id}-${t.name}`} className="fx-rise flex items-center gap-2 rounded-lg border px-2 py-1.5 bg-white/40 min-w-0" style={{ borderColor: p?.color, '--d': `${titleWait + i * 180}ms` } as CSSProperties}>
-                    <Stamp tone={t.prize < 0 ? 'sumi' : t.prize === 0 ? 'kin' : 'shu'} size={40} delay={titleWait + 100 + i * 180} tilt={-8}>{TITLE_GLYPH[t.id] ?? t.name.slice(0, 1)}</Stamp>
+                    <Stamp tone={t.prize < 0 ? 'sumi' : t.prize === 0 ? 'kin' : 'shu'} size={40} delay={titleWait + 100 + i * 180} tilt={-8} mark={TITLE_MARK[t.id]} />
                     <span className="min-w-0 flex-1 leading-tight">
                       <span className="block font-brush text-[15px] text-[#2a2118] leading-snug"><Ruby>{t.name}</Ruby></span>
                       <span className="flex items-center gap-1 text-xs font-bold text-[#2a2118] min-w-0">
@@ -129,8 +116,8 @@ export default function CityYearEndOverlay() {
                       </span>
                       <span className="block text-[10px] text-[#6b5a44]"><Ruby>{t.reason}</Ruby></span>
                       {t.prize === 0 ? (
-                        <span className="mt-0.5 inline-block rounded-sm border border-kin-600/50 bg-kin-300/30 px-1.5 text-[11px] font-bold text-[#7a5a2a] font-mincho" title="賞金はない。番付の名誉だけ">
-                          <Ruby>名誉</Ruby>
+                        <span className="mt-0.5 inline-block rounded-sm border border-kin-600/50 bg-kin-300/30 px-1.5 text-[11px] font-bold text-[#7a5a2a] font-mincho" title="賞金はないけど、総資産1位のしるし">
+                          <Ruby>1位</Ruby>
                         </span>
                       ) : (
                         <span className={`block text-[11px] font-bold tabular-nums ${t.prize > 0 ? 'text-[#1f6b3a]' : 'text-[#a92e1d]'}`}>
@@ -150,7 +137,7 @@ export default function CityYearEndOverlay() {
 
         </div>
         <div className="shrink-0 border-t border-[#9a6f24]/25 px-4 pt-2.5 pb-[max(12px,env(safe-area-inset-bottom))]">
-          <Button onClick={ack} variant="primary" size="md" className="w-full min-h-11 font-mincho tracking-widest"><Ruby>{ye.final ? '結果発表へ' : '新しい年度へ'}</Ruby></Button>
+          <Button onClick={ack} cap="Enter" variant="primary" size="md" className="w-full min-h-11 font-mincho tracking-widest"><Ruby>{ye.final ? '結果発表へ' : '次の年へ'}</Ruby></Button>
         </div>
       </div>
     </div>

@@ -127,7 +127,7 @@ function runGame(mode: GameMode, seed: number, speed: CpuSpeed = 'normal'): Game
     maxQueue = Math.max(maxQueue, useGameStore.getState().noticeQueue.length);
     for (let guard = 0; guard < 50; guard++) {
       const s = useGameStore.getState();
-      if (s.cityToast && s.cityBinboToast) throw new Error('瓦版と貧乏神のお知らせが同時に出ている');
+      if (s.cityToast && s.cityBinboToast) throw new Error('お知らせと貧乏神のお知らせが同時に出ている');
       if (s.cityToast) {
         notices.push({ t: clock, cpuTurn, kind: 'city', title: s.cityToast.title });
         s.dismissCityToast();
@@ -162,7 +162,7 @@ function runGame(mode: GameMode, seed: number, speed: CpuSpeed = 'normal'): Game
 
     // 月末の全画面（決算・年度末・貧乏神の悪さ）は人が閉じる
     if (phase === 'city_report' || phase === 'city_yearend') {
-      countMonth(phase === 'city_report' ? '決算' : '年度末');
+      countMonth(phase === 'city_report' ? 'まとめ' : '1年の終わり');
       const w = phase === 'city_report' ? HUMAN.reportMs : HUMAN.yearEndMs;
       monthEnd.interrupts++;
       monthEnd.presses++;
@@ -315,16 +315,16 @@ function replayQueue(notices: Notice[], speed: CpuSpeed) {
 }
 
 const NOTICE_CATS: [string, RegExp][] = [
-  ['CPUの工事', /：(建設|再開発|修繕|買収)$/],
-  ['月の決算', /月の決算$/],
+  ['CPUの工事', /：(建設|レベルアップ|修理|買い取り)$/],
+  ['月のまとめ', /月のまとめ$/],
   ['貧乏神の悪さ', /貧乏神の悪さ/],
   ['発展', /発展/],
-  ['釣果', /(釣った|逃げられた)/],
+  ['釣った魚', /(釣った|逃げられた)/],
   ['道中', /^道中/],
-  ['視察', /視察/],
+  ['見回り', /見回り/],
   ['カード', /カード/],
   ['一番乗り', /一番乗り/],
-  ['買い物・祭り・名産', /(買い物|：)/],
+  ['買い物・祭り・名物', /(買い物|：)/],
 ];
 
 function noticeBreakdown(notices: Notice[], rounds: number): string {
@@ -368,11 +368,11 @@ function summarize(label: string, games: GameResult[], speed: CpuSpeed) {
     `### ${label}（${games.length}局の平均）`,
     `- 1局: ${r1(avg(rounds, games.length))}巡 / 見積もり ${r1(minutes)}分（押すたびに考える時間 ${THINK_PER_PRESS_MS / 1000}秒で計算）`,
     `- 1巡（全員1回ずつ）: ${r1(stats.perRoundSec)}秒`,
-    `- 人の1手番: 押す ${r1(stats.humanPresses)}回 / 演出の待ち ${r1(stats.humanWaitSec)}秒${games[0].mode === 'fishing' ? ` / 釣り ${r1(avg(sum(g => g.human.fishing), hTurns))}回` : ''}`,
-    `- CPU の1手番: 待ち ${r1(stats.cpuWaitSec)}秒`,
+    `- 人の1番: 押す ${r1(stats.humanPresses)}回 / 演出の待ち ${r1(stats.humanWaitSec)}秒${games[0].mode === 'fishing' ? ` / 釣り ${r1(avg(sum(g => g.human.fishing), hTurns))}回` : ''}`,
+    `- CPU の1番: 待ち ${r1(stats.cpuWaitSec)}秒`,
     `- 月末（1巡あたり）: 全画面 ${r2(stats.monthInterrupts)}回 / 待ち ${r1(avg(sum(g => g.monthEnd.waitMs), rounds) / 1000)}秒` +
       (Object.keys(kinds).length ? `（1局あたり ${Object.entries(kinds).map(([k, v]) => `${k} ${r1(v / games.length)}`).join('・')}）` : ''),
-    `- お知らせ: 1巡 ${r1(avg(notices.length, rounds))}件（CPU の手番中 ${r1(stats.noticesPerCpuTurn)}件/手番）: ${noticeBreakdown(notices, rounds)}`,
+    `- お知らせ: 1巡 ${r1(avg(notices.length, rounds))}件（CPU の番中 ${r1(stats.noticesPerCpuTurn)}件/番）: ${noticeBreakdown(notices, rounds)}`,
     `- 順番待ち: 出るまでの待ち 平均${r1(avgLag / 1000)}秒・最大${r1(stats.maxLagSec)}秒 / 1件を見せる時間 平均${r1(avgShown / 1000)}秒 / 待ちの最大 ${Math.max(...games.map(g => g.maxQueue))}件`,
   ];
   return { lines, stats };
@@ -411,13 +411,13 @@ describe('テンポ: 1局を最後まで進める（止まらない・繰り返�
     report.push(...sm.lines);
   }, 120_000);
 
-  it('釣り旅（1人+CPU3人・最大80巡）が結果画面まで進む', () => {
+  it('すごろく（1人+CPU3人・最大80巡）が結果画面まで進む', () => {
     const games = [21, 22, 23].map(seed => runGame('fishing', seed));
     for (const g of games) {
       expect(g.stuck).toBeNull();
       expect(g.finished).toBe(true);
     }
-    const sm = summarize(`釣り旅 最大${DEFAULT_MAX_TURNS}巡・1人+CPU3人・CPUふつう`, games, 'normal');
+    const sm = summarize(`すごろく 最大${DEFAULT_MAX_TURNS}巡・1人+CPU3人・CPUふつう`, games, 'normal');
     report.push(...sm.lines);
   }, 120_000);
 });
@@ -442,30 +442,30 @@ describe('お知らせの順番待ち（ストア）', () => {
     expect(useGameStore.getState().noticeQueue).toEqual([]);
   });
 
-  it('いま出ている瓦版と同じ見出しの続報は、本文をつないで1件のまま（同じ文は並べずに「×2」）', () => {
+  it('いま出ているお知らせと同じ見出しの続報は、本文をつないで1件のまま（同じ文は並べずに「×2」）', () => {
     const st = useGameStore.getState();
     st.announce('CPU1：建設', '札幌に住宅を建てた');
-    st.announce('CPU1：建設', '札幌に商業を建てた');
-    st.announce('CPU1：建設', '札幌に商業を建てた');
-    expect(useGameStore.getState().cityToast?.body).toBe('札幌に住宅を建てた／札幌に商業を建てた ×2');
+    st.announce('CPU1：建設', '札幌にお店を建てた');
+    st.announce('CPU1：建設', '札幌にお店を建てた');
+    expect(useGameStore.getState().cityToast?.body).toBe('札幌に住宅を建てた／札幌にお店を建てた ×2');
     expect(useGameStore.getState().noticeQueue).toEqual([]);
   });
 
-  it('貧乏神のお知らせは瓦版と同時に出ず、瓦版を閉じてから出る', () => {
-    useGameStore.getState().announce('瓦版', '先に出る');
+  it('貧乏神のお知らせはお知らせと同時に出ず、お知らせを閉じてから出る', () => {
+    useGameStore.getState().announce('お知らせ', '先に出る');
     // すれ違いで貧乏神が移ったときの積み方（順番待ちの後ろに貧乏神のお知らせ）を再現する
     useGameStore.setState(s => ({ noticeQueue: [...s.noticeQueue, { kind: 'binbo', reason: 'pass', playerIndex: 1, fromIndex: 0, great: false }] }));
     expect(useGameStore.getState().cityBinboToast).toBeNull();
     useGameStore.getState().dismissCityToast();
     expect(useGameStore.getState().cityToast).toBeNull();
     expect(useGameStore.getState().cityBinboToast?.playerIndex).toBe(1);
-    useGameStore.getState().announce('次の瓦版', '貧乏神の後');
+    useGameStore.getState().announce('次のお知らせ', '貧乏神の後');
     expect(useGameStore.getState().cityToast).toBeNull();
     useGameStore.getState().dismissBinboToast();
-    expect(useGameStore.getState().cityToast?.title).toBe('次の瓦版');
+    expect(useGameStore.getState().cityToast?.title).toBe('次のお知らせ');
   });
 
-  it('溢れたら古い瓦版から捨て、待ちは上限を超えない', () => {
+  it('溢れたら古いお知らせから捨て、待ちは上限を超えない', () => {
     const st = useGameStore.getState();
     for (let i = 0; i < 10; i++) st.announce(`見出し${i}`, '本文');
     const q = useGameStore.getState().noticeQueue;
@@ -473,7 +473,7 @@ describe('お知らせの順番待ち（ストア）', () => {
     expect(q.map(n => (n.kind === 'city' ? n.title : ''))).toEqual(['見出し6', '見出し7', '見出し8', '見出し9']);
   });
 
-  it('月末をまとめて閉じると、決算を閉じて貧乏神の悪さはお知らせに回る', () => {
+  it('月末をまとめて閉じると、まとめを閉じて貧乏神の悪さはお知らせに回る', () => {
     useGameStore.setState({
       turnPhase: 'city_report',
       cityBinboEvent: { playerIndex: 0, kind: 'waste', message: '貧乏神が無駄遣いした', great: false, moneyDelta: -500 },
@@ -486,7 +486,7 @@ describe('お知らせの順番待ち（ストア）', () => {
     expect(s.cityToast?.body).toBe('貧乏神が無駄遣いした');
   });
 
-  it('年度末の画面からまとめて閉じても次の手番へ進む', () => {
+  it('1年の終わりの画面からまとめて閉じても次の番へ進む', () => {
     useGameStore.setState({ turnPhase: 'city_yearend', cityBinboEvent: null });
     useGameStore.getState().skipMonthEnd();
     expect(useGameStore.getState().turnPhase).toBe('idle');

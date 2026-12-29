@@ -4,7 +4,7 @@
 // 描画側は CSS 変数 + transform で段階を切り替える（React の再描画なし）。
 import { BOARD_NODES } from '../../data/boardNodes';
 import type { BoardNode } from '../../game/types';
-import { nodeRadius } from './mapTheme';
+import { nodePop, nodeRadius } from './mapTheme';
 
 export type LabelLod = 'near' | 'mid' | 'far';
 
@@ -64,7 +64,7 @@ function layoutFor(lod: LabelLod, nodes: BoardNode[]): Map<string, { off: [numbe
   const discs: Box[] = [];
   for (const n of nodes) {
     const r = nodeRadius(n) + (n.type === 'route' ? 1 : 1.5);
-    discs.push({ x0: n.x - r, y0: n.y - r, x1: n.x + r, y1: n.y + r });
+    discs.push({ x0: n.x - r, y0: n.y - r - nodePop(n), x1: n.x + r, y1: n.y + r + (n.type === 'route' ? 0 : 1.5) });
   }
   const placed: Box[] = [];
   const order = nodes.filter(n => n.type !== 'route').sort((a, b) => priority(a) - priority(b));
@@ -80,7 +80,7 @@ function layoutFor(lod: LabelLod, nodes: BoardNode[]): Map<string, { off: [numbe
     for (const d of DIRS) {
       // ラベル中心 = マス中心 + 方向 × (半径 + 余白 + ラベル半幅/半高)
       const cx = n.x + d.dx * (R + gap + w / 2);
-      const cy = n.y + d.dy * (R + gap + h / 2);
+      const cy = n.y + d.dy * (R + gap + h / 2 + (d.dy < 0 ? nodePop(n) : 2));
       const box: Box = { x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 };
       let labelHit = 0;
       for (const p of placed) labelHit += overlap(box, p);
@@ -110,7 +110,7 @@ function computeAll(): Map<string, LabelPlacement> {
     const nr = near.get(n.id);
     const md = mid.get(n.id);
     const fr = far.get(n.id);
-    const fallback: [number, number] = [0, nodeRadius(n) + 8];
+    const fallback: [number, number] = [0, nodeRadius(n) + 10];
     res.set(n.id, {
       near: nr?.off ?? fallback,
       mid: md?.off ?? nr?.off ?? fallback,

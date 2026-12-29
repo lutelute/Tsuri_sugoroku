@@ -15,22 +15,24 @@ import { RANKS, TOP_RANK, growWorld, nextRank, takeCensus } from '../game/kuni/n
 import type { Census } from '../game/kuni/nation';
 import { cleanFlag } from '../game/kuni/basics';
 import { cleanName, createNation, freshIsle, unpackNation } from '../game/kuni/save';
+import { putCheck } from '../game/kuni/put';
 import type { Nation } from '../game/kuni/save';
 import { FOLKS, HOME, LINK_NAMES, NO_TALLY, SEA_CHAPTER, SEA_RANK, SIDES, awayDays, back, bridgeCells, canBuild, clouds, exploreCost, folkAsk, growCost, isFriend, landAt, linkCost, linkKey, nextIsle, seaIncome, tallyOf, townCost, wholeCensus } from '../game/kuni/sea';
 import type { Land, Side } from '../game/kuni/sea';
 import { GROW_LEAST, ISLE_GEN, growLand, isleLoot, landArea, skinned, townPlan } from '../game/kuni/isles';
 import { INVENTIONS, LAST_CHAPTER, advance, askOf, askReady, chapterOf, chaptersOf, chestLoot, gateOpen, homeOpen, skipCost } from '../game/kuni/story';
 import type { Quest } from '../game/kuni/story';
-import { KAKERA_MAX, boardBonus, boardKakera, clearKakera, digBoost, foeKakera, forgeRun, foundKakera, hasPerk, homeCost, isBossFloor, oreKakera, restGain, stoneKakera, stoneTime, TWIN, yieldOf } from '../game/kuni/mugen';
+import { KAKERA_MAX, boardBonus, boardKakera, clearKakera, digBoost, foeKakera, forgeRun, foundKakera, hasPerk, homeCost, isBossFloor, oreKakera, reachOf, restGain, stoneKakera, stoneTime, TWIN, yieldOf } from '../game/kuni/mugen';
 import type { Home, Mugen } from '../game/kuni/mugen';
 import { homeBed, homeChanges, homeFits, homeNeeds } from '../game/kuni/home';
 import { CREW, IDEA_KEY, PLAN_KEY, isNews, morningCrew, wishOf } from '../game/kuni/crew';
 import { mixItems, nameMixes, slotFor, usedSlots } from '../game/kuni/mix';
-import { SHOW_MAX, baitOf, landFish, rollFish, visitKakera, visitors } from '../game/kuni/tsuri';
+import { SHOW_MAX, baitOf, landFish, luckOf, rollFish, visitKakera, visitors } from '../game/kuni/tsuri';
 import type { BaitId, Fish, Landed, Water } from '../game/kuni/tsuri';
 import { FISH_KINDS, GLOWS } from '../game/kuni/fishArt';
 import { createPit, pitLoot } from '../game/kuni/pit';
 import type { Pit } from '../game/kuni/pit';
+import { TOUCHES, chestKakera, createDive, pearls, seaKakera, seaLoot, shellKakera } from '../game/kuni/umi';
 import { YOKAI, isBoss } from '../game/kuni/creatures';
 import type { YokaiKind } from '../game/kuni/creatures';
 import { loadKuniPocket, loadUserEncyclopedia, loadUserKuni } from '../lib/firestore';
@@ -63,11 +65,11 @@ const GROW_MAX = 24;
 export type KuniStatus = 'closed' | 'loading' | 'none' | 'ready' | 'locked' | 'newer';
 export type KuniNotice = 'conflict' | 'offline' | null;
 
-/** むげんの あな に入っている間のこと。閉じたら消える（かけらと物は、その場で島の持ち物に入る） */
+/** むげんの あな（か、うみの そこ。pit.sea がある）に入っている間のこと。閉じたら消える（かけらと物は、その場で島の持ち物に入る） */
 export interface PitRun {
   pit: Pit;
   light: LightMap;
-  /** めあての のこり（ようかい・ほしいし の数） */
+  /** めあての のこり（ようかい・ほしいし・しんじゅがい・ぬしに さわる 数） */
   left: number;
   /** ふういんが とけて、つぎの かいへ行ける */
   open: boolean;
@@ -79,6 +81,8 @@ export interface PitRun {
 export type Face = readonly [number, number, number];
 /** つれた ときに見せること。n は つれた数（ときどき 2ひき） */
 export type Catch = Omit<Landed, 't'> & { n: number };
+/** あみで すくった 魚1ぴき */
+export type Netted = Omit<Landed, 't'> & { fish: Fish };
 
 interface KuniState {
   status: KuniStatus;
@@ -142,6 +146,13 @@ interface KuniState {
   /** 穴に落ちた: つぎの かいへ。ごほうびの かけらを返す */
   pitNext: () => number;
   leavePit: () => void;
+  /** うみの そこ: ふかさ depth へ もぐる（もぐりかぶとが 要る）。もぐれなければ false */
+  enterSea: (depth: number) => boolean;
+  openShell: (x: number, y: number, z: number) => Items | null;
+  /** ぬしに さわった。3かい目で ずかんに のる（そのときだけ 返す） */
+  touchNushi: () => Netted | null;
+  /** あみで すくった 魚たち */
+  netFish: (list: readonly Fish[]) => Netted[];
   build: (bp: Blueprint, x: number, y: number, z: number, rot: number) => 'ok' | 'outside' | 'missing';
   craft: (out: string, times: number) => boolean;
   undo: () => void;
@@ -493,7 +504,7 @@ export const useKuniStore = create<KuniState>((set, get) => {
 
   // ----- むげんの あな -----
   function dive(pit: Pit, keep: Pick<PitRun, 'gained' | 'cleared' | 'best0'>): void {
-    const left = pit.goal === 'boss' ? 1 : pit.goal === 'foes' ? pit.foes.length : pit.stones.length;
+    const left = pit.goal === 'boss' ? 1 : pit.goal === 'nushi' ? TOUCHES : pit.goal === 'foes' ? pit.foes.length : pit.stones.length;
     set({ pit: { pit, light: computeLight(pit.world), left, open: false, ...keep } });
     if (left <= 0) oneLess(0);
   }
@@ -505,6 +516,24 @@ export const useKuniStore = create<KuniState>((set, get) => {
     const touched = relight(r.pit.world, r.light, changes.map(c => c.i));
     for (const c of changes) touchChunks(touched, ...posOf(c.i));
     listeners.forEach(fn => fn({ style, changes, light: r.light, dirty: touched, pit: true }));
+  }
+  /** その ふかさの海。めずらしい魚の出やすさは もぐりかぶとで決まる */
+  const seaAt = (n: Nation, depth: number): Pit => createDive(depth, 1 + Math.floor(Math.random() * 1e9), { yokai: n.yokai, luck: luckOf(Math.max(1, bestTier(n.items, 'kabuto')), n.mugen.plus.kabuto) });
+  /** すくった魚を ずかんに入れて、もらえる物を1度に足す */
+  function scoop(n: Nation, list: readonly Fish[], more: Items, log: Record<string, number>): Netted[] {
+    let t = n.tsuri;
+    let items: Items = { ...more };
+    let idea = 0;
+    const out = list.map(fish => {
+      const { t: next, ...r } = landFish(t, fish, { best: get().pit?.pit.floor ?? 1 }, 1, true);
+      t = next;
+      items = addItems(items, r.items);
+      idea += r.idea;
+      return { ...r, fish };
+    });
+    patch({ tsuri: t, idea: n.idea + idea, items: addItems(n.items, items), bar: fillBar(n.bar, items), log: tally(n.log, log) });
+    earn(countOf(items, 'kakera'));
+    return out;
   }
   function earn(kakera: number): void {
     const r = get().pit;
@@ -587,7 +616,7 @@ export const useKuniStore = create<KuniState>((set, get) => {
     if (p.ticks) touchIsle(n.at);
     // るすばんの間に、島じまから とどいた船
     const days = n.mugen.home || n.lands.length > 1 ? awayDays(n.mugen.seen, Date.now()) : 0;
-    const sea = seaIncome(n.lands, n.links, n.mugen.best);
+    const sea = seaIncome(n.lands, n.links, reachOf(n.mugen));
     const ships: Items = days ? addItems({}, { ...sea.items, ...(sea.kakera ? { kakera: sea.kakera } : {}) }, days) : {};
     const shipped = Object.keys(ships).length > 0;
     commit([], { gathered: n.gathered + got, items: addItems(addItems(n.items, p.items), ships), got: taken, plans: [...n.plans, ...learnt], idea, fish: n.fish, base: n.base }, 'load');
@@ -668,19 +697,10 @@ export const useKuniStore = create<KuniState>((set, get) => {
     place: (x, y, z, key) => {
       const n = get().nation;
       const def = BLOCK_BY_KEY.get(key);
-      if (!n || !def || def.hidden || !inWorld(x, y, z) || y >= H - 1 || !mayBuild(n)) return false;
+      if (!n || !def || !mayBuild(n) || putCheck(n.world, x, y, z, key) !== 'ok') return false;
       if (!n.free && countOf(n.items, key) <= 0) return false;
       const i = idx(x, y, z);
       const old = BLOCK_BY_ID[n.world[i]];
-      if (old && old.shape !== 'cross' && old.shape !== 'liquid') return false;
-      const under = BLOCK_BY_ID[at(n.world, x, y - 1, z)];
-      if (def.needsGround && (!under || (under.solid < 0.5 && under.key !== key))) return false;
-      if (def.wall) {
-        // たいまつ・はしご: 床か、よこの壁に付ける（はしごは、はしごの続きにも）
-        const side = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => BLOCK_BY_ID[at(n.world, x + dx, y, z + dz)]?.opaque);
-        const chain = def.climb && [y - 1, y + 1].some(k => BLOCK_BY_ID[at(n.world, x, k, z)]?.climb);
-        if (!side && !chain && !(under && under.solid >= 0.5)) return false;
-      }
       let items = n.free ? n.items : addItems(n.items, { [key]: -1 });
       if (old) items = addItems(items, dropOf(old.id));
       commit([{ i, from: n.world[i], to: def.id }], { items, placed: n.placed + 1, log: tally(n.log, { [`put:${key}`]: 1 }) }, 'place', { undoable: true });
@@ -796,7 +816,7 @@ export const useKuniStore = create<KuniState>((set, get) => {
       const r = get().pit;
       if (!n || !r || get().pitDigTime(x, y, z) === null) return null;
       const { changes, got, ores, stars } = digUp(n, r.pit.world, x, y, z, face);
-      const kakera = stars * stoneKakera(r.pit.floor) + ores * oreKakera({ ...n.mugen, best: r.pit.floor });
+      const kakera = stars * stoneKakera(r.pit.floor) + ores * oreKakera({ best: r.pit.floor });
       if (kakera) got.kakera = kakera;
       stir(changes, 'break');
       patch({ items: addItems(n.items, got), bar: fillBar(n.bar, got), log: tally(n.log, stars ? { ...prefixed(got), star: stars } : prefixed(got)) });
@@ -808,7 +828,7 @@ export const useKuniStore = create<KuniState>((set, get) => {
       const n = get().nation;
       const r = get().pit;
       if (!n || !r || BLOCK_BY_ID[at(r.pit.world, x, y, z)]?.use !== 'chest') return null;
-      const got = addItems(pitLoot(r.pit.floor, Math.random), { kakera: Math.ceil(clearKakera(r.pit.floor) * 0.8) });
+      const got = r.pit.sea ? addItems(seaLoot(r.pit.floor, Math.random), { kakera: chestKakera(r.pit.floor) }) : addItems(pitLoot(r.pit.floor, Math.random), { kakera: Math.ceil(clearKakera(r.pit.floor) * 0.8) });
       stir([{ i: idx(x, y, z), from: at(r.pit.world, x, y, z), to: AIR }], 'break');
       patch({ items: addItems(n.items, got), bar: fillBar(n.bar, got) });
       earn(got.kakera);
@@ -829,12 +849,50 @@ export const useKuniStore = create<KuniState>((set, get) => {
       const r = get().pit;
       if (!n || !r) return 0;
       const floor = r.pit.floor + 1;
+      if (r.pit.sea) {
+        const kakera = seaKakera(r.pit.floor);
+        mugen({ deep: Math.max(n.mugen.deep, floor) }, { items: addItems(n.items, { kakera }), log: tally(n.log, { dive: 1 }) });
+        dive(seaAt(n, floor), { gained: r.gained + kakera, cleared: r.cleared + 1, best0: r.best0 });
+        return kakera;
+      }
       const kakera = clearKakera(r.pit.floor);
       mugen({ best: Math.max(n.mugen.best, floor) }, { items: addItems(n.items, { kakera }), log: tally(n.log, isBossFloor(r.pit.floor) ? { floor: 1, nushi: 1 } : { floor: 1 }) });
       dive(createPit(floor, 1 + Math.floor(Math.random() * 1e9), n.yokai), { gained: r.gained + kakera, cleared: r.cleared + 1, best0: r.best0 });
       return kakera;
     },
     leavePit: () => { if (get().pit) { set({ pit: null }); saveSoon(); } },
+    enterSea: depth => {
+      const n = get().nation;
+      if (!n || (bestTier(n.items, 'kabuto') < 1 && !n.free)) return false;
+      dive(seaAt(n, depth), { gained: 0, cleared: 0, best0: n.mugen.deep });
+      if (n.mugen.deep < depth) mugen({ deep: depth });
+      return true;
+    },
+    openShell: (x, y, z) => {
+      const n = get().nation;
+      const r = get().pit;
+      if (!n || !r || BLOCK_BY_ID[at(r.pit.world, x, y, z)]?.use !== 'shell') return null;
+      const got: Items = { shinju: pearls(r.pit.floor), kakera: shellKakera(r.pit.floor) };
+      stir([{ i: idx(x, y, z), from: at(r.pit.world, x, y, z), to: AIR }], 'break');
+      patch({ items: addItems(n.items, got), bar: fillBar(n.bar, got), log: tally(n.log, { shell: 1 }) });
+      earn(got.kakera);
+      oneLess(1);
+      return got;
+    },
+    touchNushi: () => {
+      const n = get().nation;
+      const r = get().pit;
+      const boss = r?.pit.sea?.nushi;
+      if (!n || !r || !boss || r.open) return null;
+      const last = r.left <= 1;
+      const got = last ? scoop(n, [{ k: boss.k, g: 0, cm: boss.cm }], { shinju: 2 + pearls(r.pit.floor) }, { umi_nushi: 1 })[0] : null;
+      oneLess(1);
+      return got;
+    },
+    netFish: list => {
+      const n = get().nation;
+      return n && get().pit?.pit.sea && list.length ? scoop(n, list, {}, { ami: list.length }) : [];
+    },
 
     undo: () => {
       const n = get().nation;
@@ -875,7 +933,7 @@ export const useKuniStore = create<KuniState>((set, get) => {
       // すいぞくかんの おきゃくさん
       const paid = visitKakera(visitors(n.tsuri, c.tank), n.mugen);
       if (paid) got.kakera = paid;
-      const sea = seaIncome(n.lands, n.links, n.mugen.best);
+      const sea = seaIncome(n.lands, n.links, reachOf(n.mugen));
       const ships = sea.kakera ? { ...sea.items, kakera: sea.kakera } : sea.items;
       commit(landOf(n).uid ? [] : growWorld(n.world, Math.random), { items: addItems(addItems(n.items, got), ships) }, 'grow');
       return addItems(got, ships);

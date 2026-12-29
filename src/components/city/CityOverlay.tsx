@@ -21,6 +21,9 @@ import CardShop from './CardShop';
 import SpecialtyCard from './SpecialtyCard';
 import TownTraitBadges from './TownTraitBadges';
 import TownScene from './TownScene';
+import TownMoves from './TownMoves';
+import type { TownMove } from '../../game/cityAdvice';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import TownFishBand from './TownFishBand';
 import MayorSection from './MayorSection';
 import RailSection from './RailSection';
@@ -48,7 +51,7 @@ function DemandBar({ label, value }: { label: string; value: number }) {
   const h = Math.abs(v) / 2; // 0..1
   const pos = v >= 0;
   return (
-    <div className="flex flex-col items-center gap-0.5" title={`${label}の需要 ${value > 0 ? '+' : ''}${value}`}>
+    <div className="flex flex-col items-center gap-0.5" title={`${label}の必要度 ${value > 0 ? '+' : ''}${value}`}>
       <div className="relative w-3 h-10 bg-ai-950/60 rounded-sm border border-kin-500/20 overflow-hidden">
         <div className="absolute left-0 right-0 top-1/2 h-px bg-washi/30" />
         <div
@@ -56,7 +59,7 @@ function DemandBar({ label, value }: { label: string; value: number }) {
           style={pos ? { bottom: '50%', height: `${h * 50}%` } : { top: '50%', height: `${h * 50}%` }}
         />
       </div>
-      <span className="text-[10px] text-washi/70 font-mincho">{label}</span>
+      <span className="text-[10px] text-washi/70"><Ruby>{label}</Ruby></span>
     </div>
   );
 }
@@ -88,6 +91,7 @@ export default function CityOverlay() {
   );
   const [selected, setSelected] = useState<number | null>(null);
   const [showShop, setShowShop] = useState(false);
+  const advice = useSettingsStore(s => s.adviceEnabled);
   const buyCityCard = useGameStore(s => s.buyCityCard);
   const cityBuySpecialty = useGameStore(s => s.cityBuySpecialty);
   const cityEnact = useGameStore(s => s.cityEnact);
@@ -149,6 +153,22 @@ export default function CityOverlay() {
     return plotIncome(p, nodeId, st, p.kind === 'power' ? poweredTownsWithBuildings(city, nodeId) : 0);
   };
 
+  // おすすめの工事: 1回押せばその工事をする
+  const doMove = (m: TownMove) => {
+    if (m.type === 'build') act(() => cityBuild(m.plot, m.kind!), () => { playBuild(); noteEarned(m.gain, m.kind); });
+    else if (m.type === 'upgrade') act(() => cityUpgrade(m.plot), () => { playBuild(); noteEarned(m.gain, null); });
+    else if (m.type === 'renovate') act(() => cityRenovate(m.plot), playBuild);
+    else if (m.type === 'specialty') act(() => cityBuySpecialty(), playStamp);
+    else buyOut(m.plot, m.gain);
+  };
+  /** 買い取る。買い取られた CPU のひとことは、お知らせを増やさずこの札に添える */
+  const buyOut = (plot: number, gain: number | null) => {
+    const victim = players[town.plots[plot]?.owner ?? -1];
+    const line = victim ? cpuLine(victim, 'acquired', turn + plot) : null;
+    const quote = victim && line ? { name: victim.name, color: victim.color, line } : undefined;
+    act(() => cityAcquire(plot), () => { playStamp(); if (gain !== null) noteEarned(gain, null, quote); });
+  };
+
   const hasShop = node.type === 'shop' || !!node.shopTier;
   const isCapital = node.type === 'capital' && !!node.capitalEventId;
   const isRest = node.type === 'rest';
@@ -174,12 +194,12 @@ export default function CityOverlay() {
               <Ruby>{TOWN_CLASS_INFO[info.cls].name}</Ruby>
             </span>
             {tier > 0 && (
-              <span className="text-[11px] px-2 py-0.5 rounded-full bg-shu-600/30 border border-shu-400/50 text-shu-100 font-mincho" title="人口が増えると発展度が上がり、区画と地価が増える">
-                <Ruby>発展度</Ruby> {TIER_LABEL[tier]}
+              <span className="text-[11px] px-2 py-0.5 rounded-full bg-shu-600/30 border border-shu-400/50 text-shu-100 font-mincho" title="人口が増えると町レベルが上がり、土地が増えて、土地の値段も上がる">
+                <Ruby>町レベル</Ruby> {TIER_LABEL[tier]}
               </span>
             )}
-            <span className="text-[11px] text-washi/55" title="建設費と資産価値に効く（発展度・幸福度・公害で変わる）">
-              <Ruby>地価</Ruby> ×{land.toFixed(2)}
+            <span className="text-[11px] text-washi/55" title="高いほど、建てるお金も建物の価値も高くなる（町レベル・幸福度・公害で変わる）">
+              <Ruby>土地の値段</Ruby> ×{land.toFixed(2)}
               {Math.abs(land - info.landValue) >= 0.01 && (
                 <span className={land > info.landValue ? 'text-emerald-300' : 'text-shu-400'}> {land > info.landValue ? '▲' : '▼'}</span>
               )}
@@ -190,18 +210,18 @@ export default function CityOverlay() {
               </span>
             )}
             {inspected && (
-              <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-700/30 border border-emerald-400/40 text-emerald-200" title="次の月末、この町のあなたの建物は発展しやすい">
-                <Ruby>視察済み</Ruby>
+              <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-700/30 border border-emerald-400/40 text-emerald-200" title="次の月末、この町のあなたの建物は育ちやすい">
+                <Ruby>見回りずみ</Ruby>
               </span>
             )}
             {recoveryLeft > 0 && (
               <span
                 data-guide="recovery"
                 className="text-[11px] px-2 py-0.5 rounded-full bg-kin-500/25 border border-kin-400/55 text-kin-100 font-mincho inline-flex items-center gap-1"
-                title={`建設・再開発・空き家の修理が${recoveryOff}割引き。住宅・商業の需要も上がる`}
+                title={`建設・レベルアップ・空き家の修理が${recoveryOff}割引き。住宅とお店の必要度も上がる`}
               >
                 <RecoveryIcon size={14} />
-                <Ruby>復興特需</Ruby> <Ruby>あと</Ruby><span className="tabular-nums">{recoveryLeft}</span><Ruby>か月</Ruby>（{recoveryOff}<Ruby>割引き</Ruby>）
+                <Ruby>復興中</Ruby> <Ruby>あと</Ruby><span className="tabular-nums">{recoveryLeft}</span><Ruby>か月</Ruby>（{recoveryOff}<Ruby>割引き</Ruby>）
               </span>
             )}
           </div>
@@ -226,6 +246,11 @@ export default function CityOverlay() {
           onSelect={i => { setSelected(selected === i ? null : i); setError(null); }}
           guide
         />
+
+        {/* おすすめの工事（区画を選んでいる間は、その区画の操作に場所をゆずる） */}
+        {advice && selected === null && actionsLeft > 0 && (
+          <TownMoves city={city} nodeId={nodeId} playerIndex={currentPlayerIndex} money={player.money} turn={turn} monthsLeft={monthsLeft} onMove={doMove} />
+        )}
 
         {/* 選択中の区画の操作 */}
         {selected !== null && sel === null && (
@@ -254,11 +279,11 @@ export default function CityOverlay() {
               <div className="min-w-0">
                 <p className="text-sm font-bold font-mincho text-washi">
                   <Ruby>{BUILDING_INFO[sel.kind].name}</Ruby>
-                  {isUpgradable(sel.kind) && <span className="text-kin-300 text-xs ml-1"><Ruby>等級</Ruby>{sel.level}</span>}
+                  {isUpgradable(sel.kind) && <span className="text-kin-300 text-xs ml-1"><Ruby>レベル</Ruby>{sel.level}</span>}
                   <span className="text-xs ml-2" style={{ color: players[sel.owner]?.color }}>{players[sel.owner]?.name}</span>
                 </p>
                 <p className="text-[11px] text-washi/55"><Ruby>{BUILDING_INFO[sel.kind].desc}</Ruby></p>
-                <p className="text-[11px] text-washi/70"><Ruby>今月の見込み</Ruby>: <span className="tabular-nums">{incomeOf(selected) >= 0 ? '+' : ''}¥{incomeOf(selected).toLocaleString()}</span></p>
+                <p className="text-[11px] text-washi/70"><Ruby>今月の予想</Ruby>: <span className="tabular-nums">{incomeOf(selected) >= 0 ? '+' : ''}¥{incomeOf(selected).toLocaleString()}</span></p>
               </div>
             </div>
             {sel.owner === currentPlayerIndex && sel.vacant ? (
@@ -269,7 +294,7 @@ export default function CityOverlay() {
                 className="w-full min-h-11"
                 disabled={actionsLeft <= 0 || player.money < renovateCost(sel, nodeId, town)}
               >
-                <Ruby>空き家を直して入居者を呼び戻す</Ruby> ¥{renovateCost(sel, nodeId, town).toLocaleString()}
+                <Ruby>空き家を直して、住む人を呼びもどす</Ruby> ¥{renovateCost(sel, nodeId, town).toLocaleString()}
               </Button>
             ) : sel.owner === currentPlayerIndex ? (
               isUpgradable(sel.kind) && sel.level < MAX_BUILDING_LEVEL ? (
@@ -285,32 +310,25 @@ export default function CityOverlay() {
                     className="w-full min-h-11"
                     disabled={actionsLeft <= 0 || player.money < upgradeCost(sel, nodeId, town)}
                   >
-                    <Ruby>再開発して等級を上げる</Ruby> ¥{upgradeCost(sel, nodeId, town).toLocaleString()}
+                    <Ruby>お金をかけてレベルを上げる</Ruby> ¥{upgradeCost(sel, nodeId, town).toLocaleString()}
                   </Button>
                 </>
               ) : (
                 <p className="text-[11px] text-washi/45 text-center">
-                  <Ruby>{isUpgradable(sel.kind) ? '最高等級です' : 'この建物は再開発できません'}</Ruby>
+                  <Ruby>{isUpgradable(sel.kind) ? 'もう最高レベルだよ' : 'この建物はレベルを上げられないよ'}</Ruby>
                 </p>
               )
             ) : (
               <>
                 <PlotActionPreview city={city} nodeId={nodeId} plotIndex={selected} playerIndex={currentPlayerIndex} mode="acquire" monthsLeft={monthsLeft} />
                 <Button
-                  onClick={() => {
-                    const pv = previewAcquire(city, nodeId, selected, currentPlayerIndex);
-                    // 買収された CPU のひとこと（お知らせは増やさず、この札に添える）
-                    const victim = players[sel.owner];
-                    const line = cpuLine(victim, 'acquired', turn + selected);
-                    const quote = victim && line ? { name: victim.name, color: victim.color, line } : undefined;
-                    act(() => cityAcquire(selected), () => { playStamp(); if (pv) noteEarned(pv.gain, null, quote); });
-                  }}
+                  onClick={() => buyOut(selected, previewAcquire(city, nodeId, selected, currentPlayerIndex)?.gain ?? null)}
                   variant="danger"
                   size="sm"
                   className="w-full min-h-11"
                   disabled={actionsLeft <= 0 || player.money < acquireCost(sel, nodeId, town)}
                 >
-                  <Ruby>買収する</Ruby> ¥{acquireCost(sel, nodeId, town).toLocaleString()}（<Ruby>代金は持ち主へ</Ruby>）
+                  <Ruby>買い取る</Ruby> ¥{acquireCost(sel, nodeId, town).toLocaleString()}（<Ruby>お金は持ち主へ</Ruby>）
                 </Button>
               </>
             )}
@@ -329,10 +347,10 @@ export default function CityOverlay() {
             <Stat label="公害" value={st.pollution.toFixed(1)} tone={st.pollution >= 4 ? 'text-shu-400' : 'text-washi'} />
             <Stat label="電力" value={st.powered ? '送電中' : 'なし'} tone={st.powered ? 'text-kin-300' : 'text-shu-400'} />
           </div>
-          <div className="flex gap-1.5 bg-ai-950/40 rounded-lg px-2 py-1 border border-kin-500/15" aria-label="需要">
-            <DemandBar label="住" value={st.demand.r} />
-            <DemandBar label="商" value={st.demand.c} />
-            <DemandBar label="工" value={st.demand.i} />
+          <div className="flex gap-1.5 bg-ai-950/40 rounded-lg px-2 py-1 border border-kin-500/15" aria-label="必要度">
+            <DemandBar label="住宅" value={st.demand.r} />
+            <DemandBar label="お店" value={st.demand.c} />
+            <DemandBar label="工場" value={st.demand.i} />
           </div>
         </div>
         {/* 見込み札（損得係）: この町に足りないもの */}
@@ -347,7 +365,7 @@ export default function CityOverlay() {
         {/* 区画 */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs text-washi/60"><Ruby>区画</Ruby>（<Ruby>タップで選択</Ruby>）</span>
+            <span className="text-xs text-washi/60"><Ruby>土地</Ruby>（<Ruby>タップで選択</Ruby>）</span>
             <span className={`text-xs ${actionsLeft > 0 ? 'text-kin-300' : 'text-washi/40'}`}>
               <Ruby>工事</Ruby> <span className="tabular-nums">{actionsLeft}</span>/<span className="tabular-nums">{actionsMax}</span> <Ruby>回</Ruby>
             </span>
@@ -360,6 +378,7 @@ export default function CityOverlay() {
                 <button
                   key={i}
                   onClick={() => { setSelected(isSel ? null : i); setError(null); }}
+                  data-cap={i < 9 ? i + 1 : undefined}
                   className={`relative h-[74px] rounded-lg border transition cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
                     isSel ? 'ring-2 ring-kin-300 bg-ai-600/60' : 'bg-ai-900/50 hover:bg-ai-700/60'
                   }`}
@@ -372,7 +391,7 @@ export default function CityOverlay() {
                         <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 z-10 text-[9px] px-1.5 rounded bg-washi/85 text-sumi font-bold"><Ruby>空き家</Ruby></span>
                       )}
                       {!p.vacant && (p.lowMonths ?? 0) > 0 && (
-                        <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 z-10 text-[8.5px] px-1 rounded bg-shu-600/85 text-white whitespace-nowrap" title="需要が低い状態が続くと空き家になる。訪れる（視察）とリセットされる">
+                        <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 z-10 text-[8.5px] px-1 rounded bg-shu-600/85 text-white whitespace-nowrap" title="必要度が低いままだと空き家になる。この町に来れば、残りの月数が元に戻る">
                           <Ruby>あと</Ruby>{CITY_ECONOMY.vacancyMonths - (p.lowMonths ?? 0)}<Ruby>か月で空き家</Ruby>
                         </span>
                       )}
@@ -466,7 +485,7 @@ export default function CityOverlay() {
             )}
             {isRest && (
               <Button onClick={() => setTurnPhase('rest')} variant="secondary" size="sm" className="min-h-11">
-                <span className="inline-flex items-center gap-1.5"><Icon name="repair" size={15} /><Ruby>湯治（装備修理）</Ruby></span>
+                <span className="inline-flex items-center gap-1.5"><Icon name="repair" size={15} /><Ruby>温泉で道具を直す</Ruby></span>
               </Button>
             )}
           </div>
@@ -483,9 +502,9 @@ export default function CityOverlay() {
           <span data-guide="actions-left" className={`shrink-0 text-xs font-mincho ${actionsLeft > 0 ? 'text-kin-300' : 'text-washi/45'}`}>
             <Ruby>工事</Ruby> <span className="tabular-nums text-sm font-bold">{actionsLeft}</span>/<span className="tabular-nums">{actionsMax}</span>
           </span>
-          <Button onClick={() => setTurnPhase('turn_end')} variant="gold" size="md" className="flex-1 min-h-11 font-mincho tracking-widest">
+          <Button cap="Enter" onClick={() => setTurnPhase('turn_end')} variant="gold" size="md" className="flex-1 min-h-11 font-mincho tracking-widest">
             <Ruby>町を出る</Ruby>
-            <span className="text-xs tracking-normal opacity-80 ml-1">（<Ruby>手番を終える</Ruby>）</span>
+            <span className="text-xs tracking-normal opacity-80 ml-1">（<Ruby>番を終わる</Ruby>）</span>
           </Button>
         </div>
       </div>

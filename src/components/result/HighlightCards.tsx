@@ -18,13 +18,9 @@ import { RESULT_TEXT, REGION_NAME } from '../title/stageText';
 import {
   findBigCatch, catchWeightKg, newSpeciesCounts, regionCatches, findBestMonth, findBiggestTown, tallyTitles,
 } from './highlights';
+import { TITLE_MARK } from '../city/titleMark';
 
 const FISH_BY_ID = new Map(FISH_DATABASE.map(f => [f.id, f]));
-
-/** 称号の判子の一文字（年度末の大決算と同じ） */
-const TITLE_GLYPH: Record<CityTitle['id'], string> = {
-  choja: '長', jinko: '人', denryoku: '電', kanko: '観', dokusen: '独', kogai: '公', kaoyaku: '顔',
-};
 
 function Who({ player }: { player: Player | undefined }) {
   if (!player) return null;
@@ -127,7 +123,7 @@ export function FishingHighlights({ players, encyclopedias, initialEncyclopedias
             <>
               <p className="hr-hl-main font-brush"><Ruby>{REGION_NAME[bestRegion.region]}</Ruby></p>
               <p className="hr-hl-sub"><Who player={players[bestRegion.playerIndex]} /><span className="ml-1.5 tabular-nums">{bestRegion.species}<Ruby>種類</Ruby></span></p>
-              <p className="hr-hl-sub opacity-75 tabular-nums"><Ruby>{`あと${Math.max(1, REGION_COMPLETE_SPECIES - bestRegion.species)}種類で制覇`}</Ruby></p>
+              <p className="hr-hl-sub opacity-75 tabular-nums"><Ruby>{`あと${Math.max(1, REGION_COMPLETE_SPECIES - bestRegion.species)}種類で全部`}</Ruby></p>
             </>
           )}
         </Card>
@@ -180,7 +176,7 @@ export function CityHighlights({ city, players, titleHistory, turn }: CityHighli
   const bestIndex = best ? city.history.findIndex(h => h.turn === best.turn) : -1;
   const topPlayer = tally.top !== null ? players[tally.top] : undefined;
   // 同じ称号を何年も取ったら、判子は1つにまとめる
-  const glyphs = [...new Set(tally.topTitles.map(t => TITLE_GLYPH[t.id] ?? t.name.slice(0, 1)))].slice(0, 5);
+  const marks = [...new Set(tally.topTitles.map(t => TITLE_MARK[t.id]))].slice(0, 5);
 
   return (
     <Section>
@@ -208,8 +204,8 @@ export function CityHighlights({ city, players, titleHistory, turn }: CityHighli
       {tally.top !== null ? (
         <Card icon="crown" label={RESULT_TEXT.titles} delay={450}>
           <div className="flex flex-wrap gap-1.5 mb-1.5">
-            {glyphs.map((g, i) => (
-              <Stamp key={g} tone={g === '長' ? 'kin' : 'shu'} size={38} delay={700 + i * 150} tilt={i % 2 ? 7 : -8} silent={i > 0}>{g}</Stamp>
+            {marks.map((g, i) => (
+              <Stamp key={g} tone={g === 'coin' ? 'kin' : 'shu'} size={38} delay={700 + i * 150} tilt={i % 2 ? 7 : -8} silent={i > 0} mark={g} />
             ))}
           </div>
           <p className="hr-hl-sub"><Who player={topPlayer} /><span className="ml-1.5 font-bold tabular-nums">{tally.counts[tally.top]}つ</span></p>

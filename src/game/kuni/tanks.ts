@@ -15,6 +15,8 @@ export interface Tank {
 }
 /** これより大きい水は、海か池とみなす */
 export const TANK_MAX = 5000;
+/** 横の面の この分の1は ガラスであること（まどに ふれただけの池は、すいそうに しない） */
+const GLASS_PART = 12;
 const MIZU = bid('mizu');
 export const GLASS: ReadonlySet<number> = new Set(['glass', 'glass_aka', 'glass_ao', 'glass_ki', 'glass_midori', 'mado'].map(bid));
 const IS_GLASS = (() => { const a = new Uint8Array(256); for (const g of GLASS) a[g] = 1; return a; })();
@@ -46,6 +48,8 @@ function fill(w: World, seen: Uint8Array, from: number): Tank | null {
   seen[from] = 1;
   const t: Tank = { cells, x0: W, x1: 0, y0: H, y1: 0, z0: D, z1: 0, open: false, room: 0 };
   let sea = false;
+  /** 横の面のうち、ガラス・なにも無い所・ぜんぶ */
+  let [glass, bare, sides] = [0, 0, 0];
   for (let k = 0; k < cells.length; k++) {
     const [x, y, z] = posOf(cells[k]);
     t.x0 = Math.min(t.x0, x); t.x1 = Math.max(t.x1, x); t.y0 = Math.min(t.y0, y); t.y1 = Math.max(t.y1, y); t.z0 = Math.min(t.z0, z); t.z1 = Math.max(t.z1, z);
@@ -56,12 +60,13 @@ function fill(w: World, seen: Uint8Array, from: number): Tank | null {
       const [a, b, c] = [x + dx, y + dy, z + dz];
       if (a < 0 || c < 0 || b < 0 || a >= W || c >= D || b >= H) continue;
       const q = idx(a, b, c);
-      if (w[q] !== MIZU || seen[q]) continue;
+      if (w[q] !== MIZU) { if (IS_GLASS[w[q]]) glass++; if (dy === 0) { sides++; if (w[q] === AIR) bare++; } continue; }
+      if (seen[q]) continue;
       seen[q] = 1;
       cells.push(q);
     }
   }
-  if (sea || cells.length < 2) return null;
+  if (sea || cells.length < 2 || glass * GLASS_PART < sides || bare * 2 > sides) return null;
   t.room = roomOf(cells.length);
   return t;
 }

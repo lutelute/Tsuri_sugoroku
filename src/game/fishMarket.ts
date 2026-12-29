@@ -85,15 +85,15 @@ export function fisheryOf(state: CityState, nodeId: string, stats: TownStats | u
   const M = FISH_MARKET;
   if (!stats) return { level: 'normal', label: 'ふつう', priceMul: 1, note: '' };
   if (stats.pollution >= M.ruinedPollution) {
-    return { level: 'ruined', label: 'ひどく荒れ', priceMul: M.ruinedPriceMul, select: { commonOnly: true }, note: '公害がひどく、小物しか出ない。公園を建てると戻る' };
+    return { level: 'ruined', label: 'とても悪い', priceMul: M.ruinedPriceMul, select: { commonOnly: true }, note: '公害がひどくて、小さい魚しか出ない。公園を建てると良くなる' };
   }
   if (stats.pollution >= M.roughPollution) {
-    return { level: 'rough', label: '荒れ', priceMul: M.roughPriceMul, note: '工場の公害で漁場が荒れている。公園を建てると戻る' };
+    return { level: 'rough', label: '悪い', priceMul: M.roughPriceMul, note: '工場の公害で、釣り場の状態が悪い。公園を建てると良くなる' };
   }
   if (stats.happiness >= M.richHappiness) {
-    return { level: 'rich', label: '豊か', priceMul: 1, select: { rareMul: M.richRareMul }, note: '幸福度が高く、めずらしい魚が出やすい' };
+    return { level: 'rich', label: '良い', priceMul: 1, select: { rareMul: M.richRareMul }, note: '幸福度が高く、めずらしい魚が出やすい' };
   }
-  return { level: 'normal', label: 'ふつう', priceMul: 1, note: '商業地と漁港があると、魚が高く売れる' };
+  return { level: 'normal', label: 'ふつう', priceMul: 1, note: 'お店と漁港があると、魚が高く売れる' };
 }
 
 export interface FishPriceParts {
@@ -117,8 +117,8 @@ export function fishPriceParts(state: CityState, nodeId: string, turn: number, s
 /** 売値の内訳を1行にする（等倍のものは省く）。例: 「賑わい ×1.8・漁場 荒れ ×0.6・物価 ×2」。全部等倍なら空文字 */
 export function priceBreakdownText(parts: FishPriceParts): string {
   const out: string[] = [];
-  if (parts.bustle !== 1) out.push(`賑わい ×${parts.bustle}`);
-  if (parts.fishery.priceMul !== 1) out.push(`漁場 ${parts.fishery.label} ×${parts.fishery.priceMul}`);
+  if (parts.bustle !== 1) out.push(`にぎわい ×${parts.bustle}`);
+  if (parts.fishery.priceMul !== 1) out.push(`釣り場の状態 ${parts.fishery.label} ×${parts.fishery.priceMul}`);
   if (parts.scale !== 1) out.push(`物価 ×${parts.scale}`);
   return out.join('・');
 }
@@ -173,7 +173,7 @@ export function derbyPrize(turn: number): number {
 /** 上部の季節の札に出す名前と説明（7月だけ。それ以外は null）。例: { name: '釣り大会', desc: '水揚げ1位に ¥3,000' } */
 export function derbySeasonLabel(turn: number): { name: string; desc: string } | null {
   if (!isDerbyTurn(turn)) return null;
-  return { name: DERBY_HEADLINE_PREFIX, desc: `水揚げ1位に ¥${derbyPrize(turn).toLocaleString()}` };
+  return { name: DERBY_HEADLINE_PREFIX, desc: `魚の売上1位に ¥${derbyPrize(turn).toLocaleString()}` };
 }
 
 /** 釣果の売値を釣り大会に数える。7月でなければ何もしない（同じ state を返す） */
@@ -235,7 +235,7 @@ export function settleDerby(state: CityState, turn: number, names: string[]): De
     winners: st.leaders,
     prize,
     top: st.top,
-    headline: `${DERBY_HEADLINE_PREFIX}: ${who}が優勝（水揚げ ¥${st.top.toLocaleString()}）賞金 ¥${prize.toLocaleString()}`,
+    headline: `${DERBY_HEADLINE_PREFIX}: ${who}が優勝（魚の売上 ¥${st.top.toLocaleString()}）賞金 ¥${prize.toLocaleString()}`,
   };
 }
 

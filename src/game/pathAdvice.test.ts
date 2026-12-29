@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { rankPaths, describePath, topPaths, pathContextOf, pathAim, ADVICE_TOP } from './pathAdvice';
-import type { RankedPath } from './pathAdvice';
+import type { PathTagKind, RankedPath } from './pathAdvice';
 import { chooseCpuPath, scorePath, pathScoreParts } from './cpuAI';
 import type { PathContext } from './cpuAI';
 import { createInitialCityState, build, visitorFees } from './city';
@@ -97,17 +97,17 @@ describe('行き先のおすすめ: まちづくり', () => {
     expect(describePath({ ...base, city: { ...base.city!, rails: { r_choshi_tokyo: 0 } } }, 0).warns).toEqual([]);
   });
 
-  it('あと少しで独占の町は「独占まであと N 区画」', () => {
+  it('あと少しで独占の町は「独占まであと N つ」', () => {
     let city = cityCtx().city!;
     const n = city.towns.choshi.plots.length;
     for (let i = 0; i < n - 1; i++) city = place(city, 'choshi', i, 'res', 0);
     const r = describePath(cityCtx({ paths: [AWAY], city }), 0);
     expect(r.tag.kind).toBe('monopoly');
-    expect(r.tag.label).toBe('独占まであと1区画');
+    expect(r.tag.label).toBe('独占まであと1つ');
     expect(r.tags.map(t => t.kind)).toContain('inspect');
   });
 
-  it('貧乏神がとりついていると、押し付けられる道に札が付く', () => {
+  it('貧乏神がとりついていると、移すられる道に札が付く', () => {
     const ctx = cityCtx({ paths: [AWAY, TOWARD], player: makePlayer({ money: 0 }), binboHolder: 0, playerNodes: ['tokyo', 'r_choshi_tokyo'] });
     const ranked = rankPaths(ctx);
     expect(ranked[0].nodeId).toBe('choshi');
@@ -124,7 +124,7 @@ describe('行き先のおすすめ: まちづくり', () => {
   });
 });
 
-describe('行き先のおすすめ: 釣り旅', () => {
+describe('行き先のおすすめ: すごろく', () => {
   it('凶のマスより名所が上で、凶には注意の札', () => {
     const ranked = rankPaths(fishingCtx({ paths: [['start', 'x', 'tottori'], ['start', 'y', 'choshi']] }));
     expect(NODE_MAP.get('choshi')?.type).toBe('fishing_special');
@@ -188,14 +188,30 @@ describe('並べ方', () => {
     }
   });
 
-  it('地図に輪を出すのは上位3つまで。2つ目・3つ目は理由のあるものだけ', () => {
+  it('おすすめは3つまで。2つ目・3つ目は理由のあるものだけ', () => {
     const mk = (index: number, hasReason: boolean): RankedPath => ({ index, nodeId: `n${index}`, score: 10 - index, tag: { kind: 'road', label: '', short: '' }, tags: [], warns: [], hasReason });
-    expect(topPaths([mk(0, false), mk(1, true), mk(2, false), mk(3, true)]).map(r => r.index)).toEqual([0, 1]);
+    expect(topPaths([mk(0, false), mk(1, true), mk(2, false), mk(3, true)]).map(r => r.index)).toEqual([0, 1, 3]);
     expect(topPaths([mk(0, true), mk(1, true), mk(2, true), mk(3, true)])).toHaveLength(ADVICE_TOP);
     expect(topPaths([])).toEqual([]);
   });
 
-  it('ストアの状態から道選びの状況を作る（釣り旅は締め切りを最後の巡とみなす）', () => {
+  it('2つ目・3つ目は、ねらいのちがう行き先を先に出す', () => {
+    const tag = (kind: PathTagKind) => ({ kind, label: kind, short: kind });
+    const mk = (index: number, ...kinds: PathTagKind[]): RankedPath => ({ index, nodeId: `n${index}`, score: 10 - index, tag: tag(kinds[0]), tags: kinds.map(tag), warns: [], hasReason: true });
+    // 特別な釣り場と釣り場は同じねらい。お祭りと温泉を先に出す
+    expect(topPaths([mk(0, 'special'), mk(1, 'fishing'), mk(2, 'fishing'), mk(3, 'festival'), mk(4, 'rest')]).map(r => r.index)).toEqual([0, 3, 4]);
+    // いちばんの理由が同じでも、別の理由があればそれを札にする
+    const two = topPaths([mk(0, 'fishing'), mk(1, 'fishing', 'goal_toward')]);
+    expect(two.map(r => r.tag.kind)).toEqual(['fishing', 'goal_toward']);
+    // 釣り場しか無くても、いちばんゴールに近づく道を1つ入れる
+    const ahead = topPaths([mk(0, 'fishing'), mk(1, 'fishing'), { ...mk(2, 'fishing'), goalLeft: 20 }, { ...mk(3, 'road'), hasReason: false, goalLeft: 17 }]);
+    expect(ahead.map(r => r.index)).toEqual([0, 3, 1]);
+    expect(ahead[1].tag.kind).toBe('goal_toward');
+    // ねらいが1つしか無ければ、点の高い順
+    expect(topPaths([mk(0, 'fishing'), mk(1, 'fishing'), mk(2, 'fishing'), mk(3, 'fishing')]).map(r => r.index)).toEqual([0, 1, 2]);
+  });
+
+  it('ストアの状態から道選びの状況を作る（すごろくは締め切りを最後の巡とみなす）', () => {
     const base = {
       players: [makePlayer(), makePlayer({ id: 1, currentNode: 'choshi' })],
       currentPlayerIndex: 1,
@@ -278,14 +294,14 @@ describe('札と狙いの文', () => {
       'destination', 'toward', 'build', 'recovery', 'inspect', 'rescue', 'monopoly', 'binbo', 'village_good', 'special', 'fishing', 'festival',
       'shop', 'start', 'event_good', 'event_random', 'rest', 'goal', 'goal_toward', 'road', 'card', 'town',
     ] as const;
-    const aims = kinds.map(kind => pathAim(ctx, { ...base, tag: { kind, label: '独占まであと1区画', short: '' } }));
+    const aims = kinds.map(kind => pathAim(ctx, { ...base, tag: { kind, label: '独占まであと1つ', short: '' } }));
     expect(aims.flatMap(unread)).toEqual([]);
     expect(new Set(aims).size).toBeGreaterThanOrEqual(kinds.length - 3); // shop/start と road/card/town は同じ文
     const reading = (text: string) => toRubySegments(text).map(s => s.r ?? s.t).join('');
     expect(reading('目的地に着く')).toBe('もくてきちにつく');
     expect(reading('目的地に近づく')).toBe('もくてきちにちかづく');
     expect(reading('建てられる町')).toBe('たてられるまち');
-    expect(reading('自分の町を視察')).toBe('じぶんのまちをしさつ');
+    expect(reading('自分の町を見回り')).toBe('じぶんのまちをみまわり');
     expect(reading('カードがもらえる村')).toBe('カードがもらえるむら');
     expect(reading(pathAim(ctx, { ...base, tag: { kind: 'build', label: '', short: '' } }))).toBe('ちょうしにたてにいく');
     expect(reading(pathAim(ctx, { ...base, tag: { kind: 'toward', label: '', short: '' } }))).toBe('もくてきちのせんだいへいそぐ');

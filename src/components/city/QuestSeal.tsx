@@ -1,6 +1,9 @@
+import Mark from '../shared/Mark';
+import type { MarkName } from '../../game/markName';
+
 interface QuestSealProps {
-  /** 判子の一文字（建・旗・魚 など。cityQuests.ts の QuestDef.glyph） */
-  glyph: string;
+  /** 絵の記号（cityQuests.ts の QuestDef.mark） */
+  mark: MarkName;
   /** 達成した（朱で塗る） */
   done?: boolean;
   /** 一辺(px) */
@@ -10,14 +13,14 @@ interface QuestSealProps {
 }
 
 /** お題の印（動かない小さな判子）。達成すると朱で塗られる。飾りなので読み上げない。 */
-export default function QuestSeal({ glyph, done = false, size = 18, onWashi = false }: QuestSealProps) {
+export default function QuestSeal({ mark, done = false, size = 18, onWashi = false }: QuestSealProps) {
   return (
     <span
       aria-hidden="true"
       className={`qs-seal${done ? ' is-done' : ''}${onWashi ? ' on-washi' : ''}`}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.62) }}
+      style={{ width: size, height: size }}
     >
-      {glyph}
+      <Mark name={mark} size={Math.round(size * 0.74)} cut="rgba(20,14,8,0.6)" />
     </span>
   );
 }

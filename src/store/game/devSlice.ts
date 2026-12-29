@@ -103,7 +103,7 @@ export const createDevSlice: GameSlice<DevActions> = (set, get) => ({
       });
     } else {
       const card = drawCityEvent('bad');
-      const forced = { ...card, id: `dev_${kind}`, name: kind === 'quake' ? '大鯰が暴れた' : '大王イカ上陸', description: '（DEV）災害を発生させた', effect: { kind: 'disaster' as const, disaster: kind } };
+      const forced = { ...card, id: `dev_${kind}`, name: kind === 'quake' ? '大地震' : '大王イカが来た', description: '（DEV）災害を発生させた', effect: { kind: 'disaster' as const, disaster: kind } };
       set({ currentCityEvent: forced, lastCityEventOutcome: null, turnPhase: 'city_event' });
     }
   },

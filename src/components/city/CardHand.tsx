@@ -9,8 +9,9 @@ import Button from '../shared/Button';
 import Ruby from '../shared/Ruby';
 import BottomSheet from '../fx/BottomSheet';
 import { playCardFlip } from '../../utils/sound';
+import Mark from '../shared/Mark';
 
-/** 札の表（和紙地に色帯・大きな一文字・札名）。売り場でも使う */
+/** 札の表（和紙地に色帯・大きな絵の記号・札名）。売り場でも使う */
 export function CardFace({ id, width = 64, dim = false }: { id: CityCardId; width?: number; dim?: boolean }) {
   const info = CARD_INFO[id];
   const tone = CARD_CATEGORY_INFO[info.category];
@@ -37,10 +38,10 @@ export function CardFace({ id, width = 64, dim = false }: { id: CityCardId; widt
       >
         {tone.label}
       </div>
-      {/* 日の丸のような薄い円と、大きな一文字 */}
+      {/* 日の丸のような薄い円と、大きな絵の記号 */}
       <div className="absolute inset-x-0 flex items-center justify-center" style={{ top: '21%', bottom: '25%' }}>
         <span className="absolute rounded-full" style={{ width: width * 0.62, height: width * 0.62, background: `${tone.color}1f` }} />
-        <span className="relative font-brush leading-none" style={{ color: tone.color, fontSize: width * 0.55 }}>{info.glyph}</span>
+        <span className="relative leading-none" style={{ color: tone.color }}><Mark name={info.mark} size={width * 0.5} cut="#f6eed8" /></span>
       </div>
       {/* 札名 */}
       <div
@@ -55,7 +56,7 @@ export function CardFace({ id, width = 64, dim = false }: { id: CityCardId; widt
           className="seal absolute rounded-[3px] font-mincho leading-none"
           style={{ top: '22%', right: '7%', width: small ? 12 : 15, height: small ? 12 : 15, fontSize: small ? 7 : 9 }}
         >
-          稀
+          ★
         </span>
       )}
     </div>
@@ -150,7 +151,7 @@ export default function CardHand({ hand, timing, onUse, disabled = false, compac
   })();
 
   const cards = (
-    <div data-guide="hand" className={`flex items-end justify-center ${compact ? 'gap-1.5' : ''}`} role="list" aria-label={`手札 ${hand.length}枚`}>
+    <div data-guide="hand" className={`flex items-end justify-center ${compact ? 'gap-1.5' : ''}`} role="list" aria-label={`手持ちのカード ${hand.length}枚`}>
       {hand.map((id, i) => {
         const info = CARD_INFO[id];
         const usable = !disabled && canUseAt(id, timing);
@@ -194,7 +195,7 @@ export default function CardHand({ hand, timing, onUse, disabled = false, compac
     <div className={`flex flex-col items-center ${compact ? 'gap-1 w-full' : 'gap-2'}`} onKeyDown={onKey}>
       {cards}
       <span className="text-[10px] font-mincho tracking-widest text-washi/60">
-        <Ruby>手札</Ruby> {hand.length}/{MAX_HAND}・<Ruby>札を押すと説明</Ruby>
+        <Ruby>手持ちのカード</Ruby> {hand.length}/{MAX_HAND}・<Ruby>カードを押すと説明</Ruby>
       </span>
       {sheet}
     </div>

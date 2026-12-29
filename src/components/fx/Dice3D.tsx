@@ -45,7 +45,7 @@ export default function Dice3D({ value, rollId, rolling, durationMs, size = 104,
         onClick={onClick}
         disabled={!onClick}
         className="rounded-2xl enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-kin-300"
-        aria-label={onClick ? 'サイコロを振る' : rollId > 0 && !rolling ? `出目 ${value}` : 'サイコロ'}
+        aria-label={onClick ? 'サイコロを振る' : rollId > 0 && !rolling ? `サイコロの目 ${value}` : 'サイコロ'}
       >
         <div
           className={`fx-dice-hop ${rolling ? 'is-rolling' : idle ? 'is-idle' : ''}`}

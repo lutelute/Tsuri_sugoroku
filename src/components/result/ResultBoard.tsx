@@ -44,8 +44,6 @@ export interface ResultEntry {
   stats: ResultStat[];
 }
 
-const RANK_MARK = ['壱', '弐', '参', '肆'];
-
 function formatTotal(v: number, unit: 'pt' | 'yen'): string {
   return unit === 'yen' ? `¥${v.toLocaleString()}` : `${v.toLocaleString()}pt`;
 }
@@ -163,7 +161,7 @@ function RankCard({ entry, rank, max, unit, veiled, cardRef }: CardProps) {
     <div className="relative" ref={cardRef}>
       <div className={`hr-rank ${veiled ? 'is-veiled' : 'is-shown'}`} aria-hidden={veiled || undefined}>
         <div className="flex items-center gap-2 min-w-0">
-          {veiled ? <span className="w-9 h-9 shrink-0" /> : <Stamp tone="ai" size={36} tilt={-6} delay={80}>{RANK_MARK[rank] ?? String(rank + 1)}</Stamp>}
+          {veiled ? <span className="w-9 h-9 shrink-0" /> : <Stamp tone="ai" size={36} tilt={-6} delay={80}>{String(rank + 1)}</Stamp>}
           <Pawn color={entry.color} label={entry.pawnLabel} size={36} />
           <span className="font-mincho font-bold text-washi text-lg truncate">{entry.name}</span>
           <span className="ml-auto font-mincho font-extrabold text-kin-300 text-xl shrink-0">
@@ -192,7 +190,7 @@ function RankCard({ entry, rank, max, unit, veiled, cardRef }: CardProps) {
       </div>
       {veiled && (
         <div className="hr-veil">
-          <span className="hr-veil-rank font-mincho">{RANK_MARK[rank] ?? rank + 1}</span>
+          <span className="hr-veil-rank font-mincho">{rank + 1}</span>
           <span className="font-mincho tracking-[0.4em] text-washi/45">？？？</span>
         </div>
       )}

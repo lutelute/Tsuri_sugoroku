@@ -37,7 +37,7 @@ export default function LoginScreen() {
           </h2>
         </div>
         <p className="text-sm text-washi/50 text-center mb-6 mt-3">
-          <Ruby>データをクラウドに保存して、どの端末からでも遊べます</Ruby>
+          <Ruby>記録をインターネットに保存して、ほかの機器でも続きから遊べます</Ruby>
         </p>
 
         {error && (

@@ -22,6 +22,7 @@ import { playerSpecialtyCount } from './citySpecialties';
 import { NODE_MAP } from '../data/boardNodes';
 import { BOARD_EDGES } from '../data/boardEdges';
 import { random } from '../utils/random';
+import type { MarkName } from './markName';
 
 // ===== 型 =====
 
@@ -86,8 +87,8 @@ export interface QuestDef {
   yearly: boolean;
   /** 札に出す短い名前 */
   short: string;
-  /** 判子の一文字 */
-  glyph: string;
+  /** 絵の記号 */
+  mark: MarkName;
   label: (n: number) => string;
 }
 
@@ -109,22 +110,22 @@ export const QUEST_GROUPS: QuestGroup[] = ['build', 'rival', 'life'];
 
 export const QUEST_GROUP_LABEL: Record<QuestGroup, string> = {
   build: '建てる',
-  rival: '駆け引き',
-  life: 'くらし',
+  rival: '作戦',
+  life: '町の人',
 };
 
 export const QUEST_DEFS: QuestDef[] = [
-  { id: 'build_count', group: 'build', need: [5, 8, 10, 12], fromYear: 1, yearly: true, short: '建設', glyph: '建', label: n => `今年、建物を${n}軒建てる` },
-  { id: 'build_regions', group: 'build', need: [3, 4, 5, 5], fromYear: 1, yearly: true, short: '地方めぐり', glyph: '巡', label: n => `今年、${n}つの地方で工事をする` },
-  { id: 'level3', group: 'build', need: [1, 3, 6, 10], fromYear: 1, yearly: false, short: '等級3', glyph: '参', label: n => `等級3の建物を${n}軒持つ` },
-  { id: 'tier_sum', group: 'build', need: [1, 4, 8, 12], fromYear: 1, yearly: false, short: '発展度', glyph: '展', label: n => `建物のある町の発展度を合わせて${n}にする` },
-  { id: 'dest_first', group: 'rival', need: [1, 2, 2, 3], fromYear: 1, yearly: true, short: '一番乗り', glyph: '旗', label: n => `今年、目的地に${n}回一番乗りする` },
-  { id: 'specialty', group: 'rival', need: [1, 2, 3, 4], fromYear: 1, yearly: false, short: '名産', glyph: '産', label: n => `名産を${n}つ持つ` },
-  { id: 'monopoly', group: 'rival', need: [1, 2, 3, 4], fromYear: 1, yearly: false, short: '独占', glyph: '独', label: n => `町を${n}つ独占する` },
-  { id: 'mayor', group: 'rival', need: [1, 2, 4, 6], fromYear: 2, yearly: false, short: '町長', glyph: '長', label: n => `${n}つの町で町長をつとめる` },
-  { id: 'rail', group: 'rival', need: [1, 3, 5, 8], fromYear: 2, yearly: false, short: '線路', glyph: '鉄', label: n => `線路を${n}区間持つ` },
-  { id: 'fish_species', group: 'life', need: [3, 5, 6, 8], fromYear: 1, yearly: true, short: '釣り', glyph: '魚', label: n => `今年、魚を${n}種類釣る` },
-  { id: 'happy_towns', group: 'life', need: [1, 2, 4, 6], fromYear: 1, yearly: false, short: '幸福な町', glyph: '福', label: n => `建物のある町のうち${n}つを幸福度${QUEST_ECONOMY.happyLevel}以上にする` },
+  { id: 'build_count', group: 'build', need: [5, 8, 10, 12], fromYear: 1, yearly: true, short: '建てる', mark: 'hammer', label: n => `今年、建物を${n}軒建てる` },
+  { id: 'build_regions', group: 'build', need: [3, 4, 5, 5], fromYear: 1, yearly: true, short: 'あちこちの地方', mark: 'map', label: n => `今年、${n}つの地方で建てる` },
+  { id: 'level3', group: 'build', need: [1, 3, 6, 10], fromYear: 1, yearly: false, short: 'レベル3', mark: 'star', label: n => `レベル3の建物を${n}軒持つ` },
+  { id: 'tier_sum', group: 'build', need: [1, 4, 8, 12], fromYear: 1, yearly: false, short: '町レベル', mark: 'town', label: n => `建物のある町の、町レベルを合わせて${n}にする` },
+  { id: 'dest_first', group: 'rival', need: [1, 2, 2, 3], fromYear: 1, yearly: true, short: '一番乗り', mark: 'flag', label: n => `今年、目的地に${n}回一番乗りする` },
+  { id: 'specialty', group: 'rival', need: [1, 2, 3, 4], fromYear: 1, yearly: false, short: '名物', mark: 'gift', label: n => `名物を${n}つ持つ` },
+  { id: 'monopoly', group: 'rival', need: [1, 2, 3, 4], fromYear: 1, yearly: false, short: '独占', mark: 'crown', label: n => `町を${n}つ独占する` },
+  { id: 'mayor', group: 'rival', need: [1, 2, 4, 6], fromYear: 2, yearly: false, short: '町長', mark: 'ribbon', label: n => `${n}つの町で町長になる` },
+  { id: 'rail', group: 'rival', need: [1, 3, 5, 8], fromYear: 2, yearly: false, short: '線路', mark: 'train', label: n => `線路を${n}つ持つ` },
+  { id: 'fish_species', group: 'life', need: [3, 5, 6, 8], fromYear: 1, yearly: true, short: '釣り', mark: 'fish', label: n => `今年、魚を${n}種類釣る` },
+  { id: 'happy_towns', group: 'life', need: [1, 2, 4, 6], fromYear: 1, yearly: false, short: '幸せな町', mark: 'smile', label: n => `建物のある町のうち${n}つの幸福度を${QUEST_ECONOMY.happyLevel}以上にする` },
 ];
 
 const DEF_BY_ID = new Map<QuestId, QuestDef>(QUEST_DEFS.map(d => [d.id, d]));
@@ -406,7 +407,7 @@ export function forceQuestDone(city: CityState, playerIndex: number): { city: Ci
 
 /** お知らせ・決算の見出しに出す文（「「今年、建物を5軒建てる」賞金 ¥4,500（一番乗りで1.5倍）」） */
 export function questAwardText(a: QuestAward): string {
-  return `「${questLabel(a)}」賞金 ¥${a.prize.toLocaleString()}${a.first ? `（最初の達成で${QUEST_ECONOMY.firstMul}倍）` : ''}`;
+  return `「${questLabel(a)}」賞金 ¥${a.prize.toLocaleString()}${a.first ? `（最初に達成すると${QUEST_ECONOMY.firstMul}倍）` : ''}`;
 }
 
 // ===== 引く =====

@@ -23,7 +23,7 @@ describe('いちばんの大物', () => {
     expect(big?.value).toBeCloseTo(560);
   });
 
-  it('イベント札・祭りでもらった魚は選ばない（大漁の追加は自分の釣果）', () => {
+  it('イベント札・祭りでもらった魚は選ばない（大漁の追加は自分の釣った魚）', () => {
     expect(isSelfCaught(c('tai', 1))).toBe(true);
     expect(isSelfCaught(c('tai', 1, { via: 'tairyou' }))).toBe(true);
     expect(isSelfCaught(c('tai', 1, { via: 'event' }))).toBe(false);
@@ -39,7 +39,7 @@ describe('いちばんの大物', () => {
     expect(findBigCatch([{ caughtFish: [c('unknown', 2)] }], FISH)).toBeNull();
   });
 
-  it('重さは釣果の画面と同じ式', () => {
+  it('重さは釣った魚の画面と同じ式', () => {
     expect(catchWeightKg(fish('x', 1), 1.5)).toBe('7.0');
   });
 });
@@ -92,7 +92,7 @@ describe('いちばん大きな町', () => {
   });
 });
 
-describe('取った称号', () => {
+describe('取った賞', () => {
   const t = (id: CityTitle['id'], playerIndex: number, prize = 1000): CityTitle => ({ id, name: id, playerIndex, reason: '', prize });
   it('年度ごとの記録から席ごとに数え、公害大王（罰金）は数えない', () => {
     const tally = tallyTitles([

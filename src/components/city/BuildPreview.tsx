@@ -105,7 +105,7 @@ export function BuildOptions({ city, nodeId, plotIndex, playerIndex, money, turn
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
         {previews.map(p => <BuildOption key={p.kind} p={p} canAct={canAct} discountTenths={discountTenths} onBuild={onBuild} />)}
       </div>
-      <ul className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-washi/55" aria-label="印の見かた">
+      <ul className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-washi/55" aria-label="マークの見かた">
         {VERDICT_LEGEND.map(l => (
           <li key={l.verdict} className="inline-flex items-center gap-1">
             <VerdictMark verdict={l.verdict} size={11} />

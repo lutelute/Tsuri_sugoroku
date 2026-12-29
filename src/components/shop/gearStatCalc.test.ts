@@ -34,7 +34,7 @@ describe('道具の能力の棒（gearStatCalc）', () => {
     }
   });
 
-  it('竿は合わせ、リールは巻きと糸の強さ、ルアーは当たりがいちばん伸びる', () => {
+  it('釣りざおは合わせ、リールは巻きと糸の強さ、ルアーは当たりがいちばん伸びる', () => {
     const eq = createInitialEquipment();
     const gain = (type: 'rod' | 'reel' | 'lure') => Object.fromEntries(gearStatRows(eq, type, 5).map(r => [r.ability, r.next - r.now]));
     const rod = gain('rod');
@@ -56,7 +56,7 @@ describe('道具の能力の棒（gearStatCalc）', () => {
     expect(gearCompare(bare, 'lure', 1)).toBe(1);
   });
 
-  it('耐久の色は 50・20 を境に変わる', () => {
+  it('丈夫さの色は 50・20 を境に変わる', () => {
     expect(durabilityTone(100)).toBe('good');
     expect(durabilityTone(51)).toBe('good');
     expect(durabilityTone(50)).toBe('warn');

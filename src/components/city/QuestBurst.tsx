@@ -46,7 +46,7 @@ export default function QuestBurst() {
         <Stamp tone="shu" size={66} delay={140} tilt={-9}>達成</Stamp>
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 text-[11px] text-[#7a5a2a] font-mincho">
-            <span className="tracking-[0.3em]"><Ruby>お題</Ruby></span>
+            <span className="tracking-[0.3em]"><Ruby>目標</Ruby></span>
             {who && (
               <span className="inline-flex items-center gap-1 min-w-0 font-bold text-[#2a2118]">
                 <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: who.color }} />

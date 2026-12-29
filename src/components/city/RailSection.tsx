@@ -73,7 +73,7 @@ export default function RailSection({ city, townId, playerIndex, money, actionsL
           </span>
         ) : (
           <Button onClick={() => onLay(o.routeId)} variant="gold" size="sm" disabled={disabled} className="shrink-0 min-h-10">
-            <Ruby>{sea ? '航路を開く' : '敷く'}</Ruby> <span className="tabular-nums">¥{o.price.toLocaleString()}</span>
+            <Ruby>{sea ? '船の道を作る' : '線路を作る'}</Ruby> <span className="tabular-nums">¥{o.price.toLocaleString()}</span>
           </Button>
         )}
       </li>
@@ -90,9 +90,9 @@ export default function RailSection({ city, townId, playerIndex, money, actionsL
       >
         <span className="flex items-center gap-2 min-w-0">
           <RailGlyph width={22} />
-          <span className="font-mincho font-bold text-kin-300"><Ruby>線路を敷く</Ruby></span>
+          <span className="font-mincho font-bold text-kin-300"><Ruby>線路を作る</Ruby></span>
           <span className="text-[10px] text-washi/55 truncate">
-            （<Ruby>隣の中継マス</Ruby> {opts.length}）
+            （<Ruby>となりの道のマス</Ruby> {opts.length}）
           </span>
         </span>
         <span className="text-washi/50 text-xs" aria-hidden="true">{open ? '▲' : '▼'}</span>
@@ -100,16 +100,16 @@ export default function RailSection({ city, townId, playerIndex, money, actionsL
       {open && (
         <div className="px-3 pb-3 space-y-1.5">
           {!ownsHere && (
-            <p className="text-[11px] text-shu-200"><Ruby>自分の建物がある町でだけ敷ける</Ruby></p>
+            <p className="text-[11px] text-shu-200"><Ruby>自分の建物がある町でだけ作れる</Ruby></p>
           )}
           <ul className="space-y-1.5">{opts.map(row)}</ul>
           <p className="text-[10px] text-washi/55 leading-relaxed">
-            <Ruby>{`線路のある中継マスは歩数を使わずに通り抜ける（止まれない）。つながった町は${RAIL_ECONOMY.linkSegments}区間先まで人口と働き口を分け合う。`}</Ruby>
-            <Ruby>{`他の人が通るたびに運賃¥${RAIL_ECONOMY.fare}。維持費は1区間につき毎月¥${RAIL_ECONOMY.upkeep}。`}</Ruby>
+            <Ruby>{`線路のある道のマスは、サイコロの数をへらさずに通れる（止まれない）。つながった町は${RAIL_ECONOMY.linkSegments}つ先まで、人が仕事や買い物に行き来できる。`}</Ruby>
+            <Ruby>{`他の人が通るたびに運賃¥${RAIL_ECONOMY.fare}。線路1つにつき、毎月の維持費が¥${RAIL_ECONOMY.upkeep}。`}</Ruby>
           </p>
           {mine > 0 && (
             <p className="text-[10px] text-kin-200/80">
-              <Ruby>{`自分の線路 ${mine}区間（維持費 毎月¥${(mine * RAIL_ECONOMY.upkeep).toLocaleString()}）`}</Ruby>
+              <Ruby>{`自分の線路 ${mine}つ（維持費 毎月¥${(mine * RAIL_ECONOMY.upkeep).toLocaleString()}）`}</Ruby>
             </p>
           )}
         </div>

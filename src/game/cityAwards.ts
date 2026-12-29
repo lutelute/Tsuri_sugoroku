@@ -31,13 +31,13 @@ export interface YearEndResult {
 // 長者（総資産1位）は名誉だけ。首位に賞金を足すと逃げ切りやすくなるため（難易度調整係の計測: 称号の賞金が序盤収入の6.5%）。
 // 顔役は地方ごとに付くので、複数の地方を独占すると重なる。1つあたりは控えめにする。
 const TITLE_DEF: Record<CityTitle['id'], { name: string; prize: number }> = {
-  choja: { name: '長者', prize: 0 },
+  choja: { name: '大金持ち', prize: 0 },
   jinko: { name: '人口王', prize: 2500 },
   denryoku: { name: '電力王', prize: 2000 },
-  kanko: { name: '観光大臣', prize: 2000 },
+  kanko: { name: '観光王', prize: 2000 },
   dokusen: { name: '独占王', prize: 2500 },
   kogai: { name: '公害大王', prize: -1500 },
-  kaoyaku: { name: '顔役', prize: 1000 },
+  kaoyaku: { name: '名物王', prize: 1000 },
 };
 
 /** 1位を返す（全員0なら誰にも与えない。同点は先の席） */
@@ -120,14 +120,14 @@ export function computeYearEnd(state: CityState, moneys: number[], turn: number,
   const pop = scores.map(s => s.population);
   add('jinko', topOf(pop), `人口 ${Math.max(0, ...pop).toLocaleString()}人`);
   const pw = poweredBy.map(s => s.size);
-  add('denryoku', topOf(pw), `送電先 ${Math.max(0, ...pw)}町`);
-  add('kanko', topOf(tourism), `観光名所の等級 計${Math.max(0, ...tourism)}`);
+  add('denryoku', topOf(pw), `電気を送る町 ${Math.max(0, ...pw)}町`);
+  add('kanko', topOf(tourism), `観光名所のレベル 計${Math.max(0, ...tourism)}`);
   add('dokusen', topOf(monopolies), `独占 ${Math.max(0, ...monopolies)}町`);
-  add('kogai', kogai, `公害 ${worstPol.toFixed(1)} の町の工場主`);
+  add('kogai', kogai, `公害 ${worstPol.toFixed(1)} の町の工場の持ち主`);
   // 地方の名産をすべて持つ「○○の顔役」（地方ごとに1つ）
   for (const [region, who] of Object.entries(regionalMonopolies(state.specialties)) as [Region, number][]) {
     if (who === undefined || who >= n) continue;
-    titles.push({ id: 'kaoyaku', name: specialtyTitle(region), playerIndex: who, reason: '地方の名産をすべて所有', prize: TITLE_DEF.kaoyaku.prize * scale });
+    titles.push({ id: 'kaoyaku', name: specialtyTitle(region), playerIndex: who, reason: '地方の名物を全部持っている', prize: TITLE_DEF.kaoyaku.prize * scale });
   }
 
   return { year, ranking, titles };

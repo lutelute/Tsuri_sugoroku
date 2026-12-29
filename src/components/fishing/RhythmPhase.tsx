@@ -12,6 +12,7 @@ import { GaugeLabel, ProgressGauge } from './scene/Gauges';
 import MiniGameIntro from './MiniGameIntro';
 import FinishFlash from './FinishFlash';
 import Ruby from '../shared/Ruby';
+import { useTapKey } from './useTapKey';
 
 // ===== 難易度（ミニゲーム係） =====
 /** 玉の数 */
@@ -47,10 +48,10 @@ interface Note {
 }
 
 const JUDGE_TEXT: Record<Judge, { text: string; className: string }> = {
-  perfect: { text: '会心！', className: 'text-kin-300' },
+  perfect: { text: 'ぴったり！', className: 'text-kin-300' },
   good: { text: 'よし！', className: 'text-ai-200' },
   miss: { text: 'おしい…', className: 'text-shu-400' },
-  empty: { text: '空振り', className: 'text-washi/60' },
+  empty: { text: 'ミス', className: 'text-washi/60' },
 };
 
 interface RhythmPhaseProps {
@@ -164,7 +165,7 @@ function RhythmGame({ fish, equipment, headStart = false, onSuccess, onFail }: R
     return () => cancelAnimationFrame(raf);
   }, [started, fish.rarity, fallMs, total, goodMs, isDone]);
 
-  const handleTap = (e: React.PointerEvent) => {
+  const handleTap = (e: React.PointerEvent | KeyboardEvent) => {
     e.preventDefault();
     if (!started || isDone() || startAtRef.current === 0) return;
     const t = performance.now() - startAtRef.current;
@@ -188,6 +189,7 @@ function RhythmGame({ fish, equipment, headStart = false, onSuccess, onFail }: R
     commitNotes(notesRef.current.map(n => (n.id === id ? { ...n, judged: true } : n)));
     applyJudge(judge);
   };
+  useTapKey(handleTap);
 
   const judgedCount = notes.filter(n => n.judged).length;
   const fb = feedback ? JUDGE_TEXT[feedback.judge] : null;
@@ -204,7 +206,7 @@ function RhythmGame({ fish, equipment, headStart = false, onSuccess, onFail }: R
       </div>
 
       <div className="relative z-[1] w-full max-w-md md:max-w-3xl lg:max-w-5xl shrink-0">
-        <GaugeLabel left="寄せ" right={`${Math.round(progress)}%`} />
+        <GaugeLabel left="ゲージ" right={`${Math.round(progress)}%`} />
         <ProgressGauge ratio={progress / 100} />
       </div>
 
@@ -257,7 +259,7 @@ function RhythmGame({ fish, equipment, headStart = false, onSuccess, onFail }: R
       <p className="relative z-[1] text-xs text-washi/70 mt-2 shrink-0 fg-tall-only"><Ruby>玉が線に重なったらタップ</Ruby></p>
 
       {!started && (
-        <MiniGameIntro game="rhythm" bonusText={headStart ? `会心の合わせ: 寄せ +${HEAD_START_PROGRESS}%` : undefined} onDone={() => setStarted(true)} />
+        <MiniGameIntro game="rhythm" bonusText={headStart ? `ぴったり！ ゲージ +${HEAD_START_PROGRESS}%` : undefined} onDone={() => setStarted(true)} />
       )}
       {finished && <FinishFlash state={finished} fishId={fish.id} rarity={fish.rarity} />}
     </div>

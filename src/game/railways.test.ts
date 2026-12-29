@@ -34,29 +34,29 @@ function withRails(s: CityState, rails: RailMap): CityState {
 const TOKAIDO = ['r_tokyo_yokohama', 'r_yokohama_kamakura', 'r_kamakura_odawara', 'r_odawara_shizuoka'];
 
 describe('線路の値段と敷く条件', () => {
-  it('値段は中継マスの地形で決まる（街道・川 / 峠 / 海路）', () => {
+  it('値段は道のマスの地形で決まる（道・川 / 峠 / 海路）', () => {
     expect(railPrice('r_tokyo_yokohama')).toBe(RAIL_ECONOMY.price.town);
     expect(railPrice('r_nikko_tokyo')).toBe(RAIL_ECONOMY.price.river);
     expect(railPrice('r_maebashi_tokyo')).toBe(RAIL_ECONOMY.price.mountain);
     expect(railPrice('r_tokyo_chichibu')).toBe(RAIL_ECONOMY.price.sea);
     expect([RAIL_ECONOMY.price.town, RAIL_ECONOMY.price.river, RAIL_ECONOMY.price.mountain, RAIL_ECONOMY.price.sea]).toEqual([3000, 3000, 4500, 6000]);
-    expect(railThemeLabel('r_tokyo_chichibu')).toBe('航路');
-    expect(railThemeLabel('r_maebashi_tokyo')).toBe('峠');
+    expect(railThemeLabel('r_tokyo_chichibu')).toBe('船の道');
+    expect(railThemeLabel('r_maebashi_tokyo')).toBe('山の線路');
   });
 
-  it('全ての中継マスに値段がつき、両端は2つ', () => {
+  it('全ての道のマスに値段がつき、両端は2つ', () => {
     const routes = BOARD_NODES.filter(n => n.type === 'route');
     expect(routes.length).toBeGreaterThan(100);
     for (const r of routes) expect(railPrice(r.id)).toBeGreaterThan(0);
   });
 
-  it('自分の建物がある町に隣り合う中継マスにだけ敷ける', () => {
+  it('自分の建物がある町に隣り合う道のマスにだけ敷ける', () => {
     let s = createInitialCityState();
     expect(canLayRail(s, 'tokyo', 'r_tokyo_yokohama', 0, 1e6)).toContain('自分の建物');
     s = place(s, 'tokyo', 0, 'res', 0);
     expect(canLayRail(s, 'tokyo', 'r_tokyo_yokohama', 0, 1e6)).toBeNull();
-    expect(canLayRail(s, 'tokyo', 'r_yokohama_kamakura', 0, 1e6)).toContain('隣り合う');
-    expect(canLayRail(s, 'tokyo', 'yokohama', 0, 1e6)).toContain('隣り合う');
+    expect(canLayRail(s, 'tokyo', 'r_yokohama_kamakura', 0, 1e6)).toContain('となりの道のマスではない');
+    expect(canLayRail(s, 'tokyo', 'yokohama', 0, 1e6)).toContain('となりの道のマスではない');
     expect(canLayRail(s, 'r_tokyo_yokohama', 'r_tokyo_yokohama', 0, 1e6)).toContain('町ではない');
     expect(canLayRail(s, 'tokyo', 'r_tokyo_yokohama', 0, 2999)).toBe('お金が足りない');
     // 他の人の建物しかない町では敷けない
@@ -76,10 +76,10 @@ describe('線路の値段と敷く条件', () => {
     expect(canLayRail(r.state, 'tokyo', 'r_tokyo_yokohama', 0, 1e6)).toContain('自分の線路');
     expect(canLayRail(r.state, 'tokyo', 'r_tokyo_yokohama', 1, 1e6)).toContain('他の人の線路');
     const sea = layRail(r.state, 'tokyo', 'r_tokyo_chichibu', 1, 1e6);
-    expect(sea.ok && sea.message).toContain('航路');
+    expect(sea.ok && sea.message).toContain('船の道');
   });
 
-  it('railOptions: 町の隣の中継マスを、向こう側の町・値段・敷けるかと一緒に並べる', () => {
+  it('railOptions: 町の隣の道のマスを、向こう側の町・値段・敷けるかと一緒に並べる', () => {
     let s = place(createInitialCityState(), 'tokyo', 0, 'res', 0);
     s = withRails(s, { r_tokyo_yokohama: 1 });
     const opts = railOptions(s, 'tokyo', 0, 4000);
@@ -112,7 +112,7 @@ describe('線路の上は歩数を使わずに通り抜ける', () => {
     expect(paths.find(p => p[p.length - 1] === 'yokohama')).toEqual(['tokyo', 'r_tokyo_yokohama', 'yokohama']);
   });
 
-  it('線路が続けば、町から町へ1歩ずつ進める（中継マスの分の歩数がいらない）', () => {
+  it('線路が続けば、町から町へ1歩ずつ進める（道のマスの分の歩数がいらない）', () => {
     const pass = railPassSet(Object.fromEntries(TOKAIDO.map(r => [r, 0])));
     // 盤面では小田原は6マス先。東海道に線路があれば3歩（横浜・鎌倉・小田原）で着く
     const three = getReachableNodes('tokyo', 3, [], pass);
@@ -122,7 +122,7 @@ describe('線路の上は歩数を使わずに通り抜ける', () => {
     for (const p of three) for (const r of TOKAIDO) expect(p[p.length - 1]).not.toBe(r);
   });
 
-  it('どこから何歩で動いても、終点は線路の上にならず、数える歩数は出目以下', () => {
+  it('どこから何歩で動いても、終点は線路の上にならず、数える歩数はサイコロの目以下', () => {
     const railed: RailMap = {};
     BOARD_NODES.filter(n => n.type === 'route').forEach((n, i) => {
       if (i % 3 === 0) railed[n.id] = i % 2;
@@ -251,7 +251,7 @@ describe('線路でつながった町は近所になる', () => {
     expect(mergeRailNeighbors(board, undefined, 'tokyo', () => true)).toBe(board);
   });
 
-  it('遠い町の人口と働き口が線路で届く。公害は届かない', () => {
+  it('遠い町の人口と仕事が線路で届く。公害は届かない', () => {
     let s = createInitialCityState();
     s = place(s, 'tokyo', 0, 'com', 0);
     // 小田原（東京から盤面で6マス）に住宅と工業

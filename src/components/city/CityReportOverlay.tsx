@@ -32,7 +32,7 @@ function ReportRow({ r, player, index, top }: { r: CityPlayerReport; player: Pla
             className="fx-stamp shrink-0 rounded px-1.5 py-0.5 text-[11px]"
             style={{ animationDelay: `${d + 700}ms`, rotate: '-8deg', borderWidth: 2 }}
           >
-            <Ruby>稼ぎ頭</Ruby>
+            <Ruby>一番かせいだ</Ruby>
           </span>
         )}
         <span className="ml-auto shrink-0 text-right tabular-nums text-[#1f6b3a] font-bold">+¥{income.toLocaleString()}</span>
@@ -48,7 +48,7 @@ function ReportRow({ r, player, index, top }: { r: CityPlayerReport; player: Pla
           )}
         </span>
         <span className="whitespace-nowrap">
-          <Ruby>発展</Ruby>{' '}
+          <Ruby>レベルアップ</Ruby>{' '}
           {r.grown > 0 && (
             <span className="fx-pop font-bold text-[12px] text-[#1f6b3a]" style={{ '--d': `${d + 500}ms`, textShadow: '0 0 8px rgba(47,158,110,0.45)' } as CSSProperties}>
               ▲{r.grown}
@@ -64,13 +64,13 @@ function ReportRow({ r, player, index, top }: { r: CityPlayerReport; player: Pla
         </span>
         {/* 町長と条例の内訳（収入・維持費に含まれている） */}
         {(r.mayorTax ?? 0) > 0 && (
-          <span className="whitespace-nowrap" title="町長として受け取った町税（収入に含む）"><Ruby>町税</Ruby> <b className="tabular-nums text-[#1f6b3a]">+¥{(r.mayorTax ?? 0).toLocaleString()}</b></span>
+          <span className="whitespace-nowrap" title="町長としてもらった町の税金（収入に入っている）"><Ruby>町の税金</Ruby> <b className="tabular-nums text-[#1f6b3a]">+¥{(r.mayorTax ?? 0).toLocaleString()}</b></span>
         )}
         {(r.taxPaid ?? 0) > 0 && (
-          <span className="whitespace-nowrap" title="ほかの町長に払った町税（維持費に含む）"><Ruby>町税の支払い</Ruby> <b className="tabular-nums text-[#a92e1d]">−¥{(r.taxPaid ?? 0).toLocaleString()}</b></span>
+          <span className="whitespace-nowrap" title="ほかの町長に払った町の税金（維持費に入っている）"><Ruby>払った税金</Ruby> <b className="tabular-nums text-[#a92e1d]">−¥{(r.taxPaid ?? 0).toLocaleString()}</b></span>
         )}
         {(r.ordinanceCost ?? 0) > 0 && (
-          <span className="whitespace-nowrap" title="町長として払った条例の負担（維持費に含む）"><Ruby>条例の負担</Ruby> <b className="tabular-nums text-[#a92e1d]">−¥{(r.ordinanceCost ?? 0).toLocaleString()}</b></span>
+          <span className="whitespace-nowrap" title="町長として払った、町の決まりのお金（維持費に入っている）"><Ruby>町の決まり</Ruby> <b className="tabular-nums text-[#a92e1d]">−¥{(r.ordinanceCost ?? 0).toLocaleString()}</b></span>
         )}
       </div>
     </div>
@@ -109,9 +109,9 @@ export default function CityReportOverlay() {
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5">
         {/* 紙面の題字 */}
         <div className="relative text-center mb-3 pb-2 border-b-2 border-double border-[#9a6f24]/50">
-          <p className="text-[11px] tracking-[0.3em] text-[#7a5a2a]"><Ruby>市政だより</Ruby></p>
+          <p className="text-[11px] tracking-[0.3em] text-[#7a5a2a]"><Ruby>町のニュース</Ruby></p>
           <h3 className="font-brush text-3xl text-[#2a2118] leading-tight">
-            {cal.year}<Ruby>年目</Ruby> {cal.month}<Ruby>月の決算</Ruby>
+            {cal.year}<Ruby>年目</Ruby> {cal.month}<Ruby>月のまとめ</Ruby>
           </h3>
           {left !== null && (
             <p className="text-xs text-[#6b5a44] mt-0.5">
@@ -119,7 +119,7 @@ export default function CityReportOverlay() {
             </p>
           )}
           <span className="absolute -right-1 -top-1">
-            <Stamp tone="shu" size={40} delay={180} tilt={10}>決算</Stamp>
+            <Stamp tone="shu" size={40} delay={180} tilt={10}>まとめ</Stamp>
           </span>
         </div>
 
@@ -140,17 +140,17 @@ export default function CityReportOverlay() {
             style={{ animationDelay: `${afterRows + i * 120 + 250}ms` }}
           >
             <p className="flex items-center gap-1.5 text-sm font-bold text-[#a92e1d] font-mincho">
-              <span className="fx-stamp is-sumi shrink-0 rounded px-1 text-[11px]" style={{ borderWidth: 2, animationDelay: `${afterRows + i * 120 + 150}ms` }}><Ruby>災</Ruby></span>
+              <span className="fx-stamp is-sumi shrink-0 rounded px-1 text-[11px]" style={{ borderWidth: 2, animationDelay: `${afterRows + i * 120 + 150}ms` }}><Ruby>災害</Ruby></span>
               <span><Ruby>{d.title}</Ruby>（<Ruby>{d.area}</Ruby>）</span>
             </p>
             {d.damages.length === 0 ? (
-              <p className="text-xs text-[#6b5a44]"><Ruby>幸い被害はなかった</Ruby></p>
+              <p className="text-xs text-[#6b5a44]"><Ruby>こわれた建物はなかった</Ruby></p>
             ) : (
               <ul className="text-[11px] text-[#4a3a28] max-h-24 overflow-y-auto">
                 {d.damages.map((x, j) => (
                   <li key={j}>
                     <span className="inline-block w-2 h-2 rounded-full mr-1" style={{ backgroundColor: players[x.owner]?.color }} />
-                    <Ruby>{getTownInfo(x.nodeId)?.name ?? x.nodeId}</Ruby>の<Ruby>{BUILDING_INFO[x.kind].name}</Ruby>が{x.destroyed ? '全壊' : '損壊'}
+                    <Ruby>{getTownInfo(x.nodeId)?.name ?? x.nodeId}</Ruby>の<Ruby>{BUILDING_INFO[x.kind].name}</Ruby>が{x.destroyed ? '全部こわれた' : '一部がこわれた'}
                   </li>
                 ))}
               </ul>
@@ -168,7 +168,7 @@ export default function CityReportOverlay() {
             <p className="flex items-center gap-1.5 text-sm font-bold text-[#1f6b3a] font-mincho">
               <RecoveryIcon size={16} />
               <Ruby>見舞金</Ruby>
-              <span className="text-[10px] font-normal text-[#6b5a44]"><Ruby>全壊した建物の建設費の</Ruby>{Math.round(RECOVERY.aidRate * 100)}%</span>
+              <span className="text-[10px] font-normal text-[#6b5a44]"><Ruby>全部こわれた建物の建設費の</Ruby>{Math.round(RECOVERY.aidRate * 100)}%</span>
             </p>
             <ul className="text-[11px] text-[#4a3a28]">
               {report.players.map((r, i) =>
@@ -197,7 +197,7 @@ export default function CityReportOverlay() {
 
         </div>
         <div className="shrink-0 border-t border-[#9a6f24]/25 px-4 pt-2.5 pb-[max(12px,env(safe-area-inset-bottom))]">
-          <Button onClick={ack} variant="primary" size="md" className="w-full min-h-11 font-mincho tracking-widest"><Ruby>次の月へ</Ruby></Button>
+          <Button onClick={ack} cap="Enter" variant="primary" size="md" className="w-full min-h-11 font-mincho tracking-widest"><Ruby>次の月へ</Ruby></Button>
         </div>
       </div>
     </div>

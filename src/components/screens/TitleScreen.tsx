@@ -169,7 +169,7 @@ export default function TitleScreen() {
               <button
                 onClick={toggleAdvice}
                 className={pill}
-                title="分かれ道で、行き先のおすすめ（金の輪と理由）を出す・出さない"
+                title="分かれ道で、おすすめの行き先を出す・出さない"
                 aria-pressed={adviceEnabled}
               >
                 おすすめ {adviceEnabled ? 'ON' : 'OFF'}
@@ -177,7 +177,7 @@ export default function TitleScreen() {
               <button
                 onClick={cycleFishArt}
                 className={pill}
-                title="魚の絵の描き方を切り替え（木版・描き分け・魚拓・もとの絵）"
+                title="魚の絵を切り替える（版画・くわしい絵・魚拓・シンプル）"
               >
                 <Ruby>{`魚の絵 ${FISH_ART_LABELS[fishArt]}`}</Ruby>
               </button>
@@ -212,7 +212,7 @@ export default function TitleScreen() {
               </span>
             </h1>
             <p className="hr-sub font-mincho animate-ink-rise" style={{ animationDelay: '0.26s' }}>
-              <Ruby>釣り旅 ・ まちづくり ・ くにづくり</Ruby>
+              <Ruby>すごろく ・ まちづくり ・ くにづくり</Ruby>
             </p>
             <p className="hr-version">v{APP_VERSION}</p>
           </header>
@@ -221,14 +221,15 @@ export default function TitleScreen() {
         {/* 遊び方の札と、そのほかの入り口 */}
         <div className="hr-menu">
           <p className="hr-pick font-mincho fx-rise" style={{ '--d': '250ms' } as React.CSSProperties}>
-            <span><Ruby>あそびかたを選んでスタート</Ruby></span>
+            <span><Ruby>遊びを選んでスタート</Ruby></span>
           </p>
           <div className="hr-modes">
             <ModeCard
               mode="fishing"
-              title="釣り旅"
+              title="すごろく"
               desc={`魚${FISH_DATABASE.length}種を釣りながら、ゴールの那覇をめざす`}
-              ariaLabel="釣り旅であそぶ"
+              ariaLabel="すごろくであそぶ"
+              cap="1"
               onClick={() => startWith('fishing')}
               cta
               delay={350}
@@ -236,8 +237,9 @@ export default function TitleScreen() {
             <ModeCard
               mode="city"
               title="まちづくり"
-              desc="町に建物を建てて育て、長者番付の頂点へ"
+              desc="町に建物を建てて育て、総資産1位をめざす"
               ariaLabel="まちづくりであそぶ"
+              cap="2"
               onClick={() => startWith('city')}
               cta
               delay={470}
@@ -248,6 +250,7 @@ export default function TitleScreen() {
           {savedExists && (
             <Button
               onClick={resumeGame}
+              cap="Enter"
               variant="secondary"
               size="lg"
               className="w-full mt-3 text-center font-mincho tracking-widest !bg-ai-900/70"
@@ -262,7 +265,7 @@ export default function TitleScreen() {
               <Icon name="info" size={20} className="text-kin-300" /> <Ruby>遊び方</Ruby>
             </button>
             <button onClick={() => setShowRanking(true)} className={subBtn}>
-              <Icon name="trophy" size={20} className="text-kin-300" /> <Ruby>番付</Ruby>
+              <Icon name="trophy" size={20} className="text-kin-300" /> <Ruby>ランキング</Ruby>
             </button>
             <button onClick={handleShowEncyclopedia} className={subBtn}>
               <Icon name="book" size={20} className="text-kin-300" /> <Ruby>図鑑</Ruby>
@@ -280,7 +283,7 @@ export default function TitleScreen() {
 
         {/* フッター */}
         <p className="hr-foot font-mincho">
-          <Ruby>稚内から那覇まで、釣って・建てて・日本一へ</Ruby>
+          <Ruby>稚内から那覇まで、日本じゅうを旅しよう</Ruby>
         </p>
       </div>
 

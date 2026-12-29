@@ -82,13 +82,13 @@ export default function OrdinanceCard({ kind, active, byName, byColor }: Ordinan
       <OrdinanceIcon kind={kind} size={34} />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[10px] tracking-[0.2em] text-[#7a5a2a]"><Ruby>条例</Ruby></span>
+          <span className="text-[10px] tracking-[0.2em] text-[#7a5a2a]"><Ruby>町の決まり</Ruby></span>
           <span className="font-mincho font-bold text-[#2a2118]"><Ruby>{info.name}</Ruby></span>
           {!active && <span className="text-[10px] px-1.5 rounded bg-[#6b5a44] text-[#fbf6e8]"><Ruby>お休み中</Ruby></span>}
         </p>
         <p className="text-[11px] text-[#4a3a28] leading-snug"><Ruby>{info.effect}</Ruby></p>
         <p className="text-[10px] text-[#6b5a44] leading-snug">
-          <Ruby>町長の負担</Ruby>：<Ruby>{info.burden}</Ruby>
+          <Ruby>町長が払うお金</Ruby>：<Ruby>{info.burden}</Ruby>
           {byName && (
             <>
               {' '}・<span className="font-bold" style={{ color: byColor }}>{byName}</span><Ruby>が決めた</Ruby>

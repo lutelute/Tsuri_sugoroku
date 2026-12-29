@@ -71,10 +71,15 @@ export const MAP_BOUNDS = { minX: -60, minY: -140, maxX: 1320, maxY: 1560 };
 /** マスの描画半径（ノード・ラベル・町のスカイラインで共有） */
 export function nodeRadius(node: { type: string }): number {
   switch (node.type) {
-    case 'capital': return 10;
+    case 'capital':
     case 'start':
-    case 'goal': return 9.5;
-    case 'route': return 3.6;
-    default: return 7.5;
+    case 'goal': return 12.5;
+    case 'route': return 4;
+    default: return 10;
   }
+}
+
+/** 丸の上へはみ出す絵の高さ（地名や家並みをよける） */
+export function nodePop(node: { type: string }): number {
+  return node.type === 'route' ? 0 : nodeRadius(node) * 0.55;
 }

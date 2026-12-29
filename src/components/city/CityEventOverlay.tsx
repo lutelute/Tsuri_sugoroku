@@ -17,9 +17,9 @@ import { cityEventArtFor } from '../event/eventArtPick';
 const OUTCOME_SOUND_DELAY_MS = 380;
 
 const TYPE_STYLE = {
-  good: { seal: '吉', tone: 'shu', label: '吉報', flash: '#fff1c4', accent: '#1f6b3a' },
-  bad: { seal: '凶', tone: 'sumi', label: '凶報', flash: '#e34a33', accent: '#a92e1d' },
-  random: { seal: '籤', tone: 'ai', label: '運試し', flash: '#cfe0ff', accent: '#24496e' },
+  good: { mark: 'good', tone: 'shu', label: 'いいこと', flash: '#fff1c4', accent: '#1f6b3a' },
+  bad: { mark: 'bad', tone: 'sumi', label: 'こまったこと', flash: '#e34a33', accent: '#a92e1d' },
+  random: { mark: 'question', tone: 'ai', label: 'なにがおきるかな', flash: '#cfe0ff', accent: '#24496e' },
 } as const;
 
 function MoneyDelta({ delta }: { delta: number }) {
@@ -73,11 +73,11 @@ export default function CityEventOverlay() {
               <EventArt spec={cityEventArtFor(card)} tone={card.type} className="mb-3" />
               <div className="flex items-center justify-center gap-2 mb-2">
                 <span className="h-px w-8" style={{ background: style.accent, opacity: 0.5 }} />
-                <span className="text-[11px] tracking-[0.35em] font-mincho" style={{ color: style.accent }}><Ruby>まちの出来事</Ruby>・<Ruby>{style.label}</Ruby></span>
+                <span className="text-[11px] tracking-[0.35em] font-mincho" style={{ color: style.accent }}><Ruby>町の出来事</Ruby>・<Ruby>{style.label}</Ruby></span>
                 <span className="h-px w-8" style={{ background: style.accent, opacity: 0.5 }} />
               </div>
               <div className="flex items-center justify-center gap-3 mb-2">
-                {flipped && <Stamp tone={style.tone} size={50} delay={420} tilt={-10}>{style.seal}</Stamp>}
+                {flipped && <Stamp tone={style.tone} size={50} delay={420} tilt={-10} mark={style.mark} />}
                 <h3 className="font-brush text-3xl leading-tight text-[#2a2118]"><Ruby>{card.name}</Ruby></h3>
               </div>
               <p className="text-[#4a3a28] mb-4 text-sm leading-relaxed"><Ruby>{card.description}</Ruby></p>
@@ -92,7 +92,7 @@ export default function CityEventOverlay() {
                         <li key={i} className="fx-rise flex items-center gap-1.5" style={{ '--d': `${500 + i * 70}ms` } as React.CSSProperties}>
                           <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: players[d.owner]?.color }} />
                           <Ruby>{getTownInfo(d.nodeId)?.name ?? d.nodeId}</Ruby>の<Ruby>{BUILDING_INFO[d.kind].name}</Ruby>
-                          <span className={`font-bold ${d.destroyed ? 'text-[#a92e1d]' : 'text-[#9a6f24]'}`}>{d.destroyed ? '全壊' : '損壊'}</span>
+                          <span className={`font-bold ${d.destroyed ? 'text-[#a92e1d]' : 'text-[#9a6f24]'}`}>{d.destroyed ? '全部こわれた' : '一部がこわれた'}</span>
                         </li>
                       ))}
                     </ul>
@@ -100,14 +100,14 @@ export default function CityEventOverlay() {
                 </div>
               )}
 
-              <Button onClick={ack} variant="primary" size="md" className="w-full">OK</Button>
+              <Button onClick={ack} cap="Enter" variant="primary" size="md" className="w-full">OK</Button>
             </div>
 
             {/* 裏（伏せた札） */}
             <div className="fx-flip-face fx-flip-back fx-card-back flex flex-col items-center justify-center gap-4 p-6" inert={flipped}>
-              <p className="text-[11px] tracking-[0.4em] text-kin-300/85 font-mincho"><Ruby>まちの出来事</Ruby></p>
-              <Stamp tone={style.tone} size={80} tilt={-6} silent>{style.seal}</Stamp>
-              <Button onClick={reveal} variant="gold" size="md" className="w-full max-w-[220px]"><Ruby>カードをめくる</Ruby></Button>
+              <p className="text-[11px] tracking-[0.4em] text-kin-300/85 font-mincho"><Ruby>町の出来事</Ruby></p>
+              <Stamp tone={style.tone} size={80} tilt={-6} silent mark={style.mark} />
+              <Button onClick={reveal} cap="Enter" variant="gold" size="md" className="w-full max-w-[220px]"><Ruby>カードをめくる</Ruby></Button>
             </div>
           </div>
         </div>

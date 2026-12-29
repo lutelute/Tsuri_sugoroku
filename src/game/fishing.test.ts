@@ -40,7 +40,7 @@ describe('getStrikeGreenZone', () => {
 });
 
 describe('getEffectiveLevel', () => {
-  it('初期装備(全Lv1)のstrike実効レベルは1.0', () => {
+  it('はじめの道具(全Lv1)のstrike実効レベルは1.0', () => {
     const eq = createInitialEquipment();
     expect(getEffectiveLevel(eq, 'strike')).toBeCloseTo(1.0, 5);
   });
@@ -56,7 +56,7 @@ describe('getEffectiveLevel', () => {
 });
 
 describe('generateFishSize', () => {
-  it('装備なしでも 0.5〜2.0 の範囲に収まる', () => {
+  it('道具なしでも 0.5〜2.0 の範囲に収まる', () => {
     setRandomSource(mulberry32(99));
     for (let i = 0; i < 2000; i++) {
       const s = generateFishSize();
@@ -67,7 +67,7 @@ describe('generateFishSize', () => {
 });
 
 describe('selectFish', () => {
-  it('ルアー未装着なら必ずコモンを返す', () => {
+  it('ルアーなしなら必ずふつうを返す', () => {
     setRandomSource(mulberry32(5));
     const rod = createEquipmentItem('rod', 1);
     const reel = createEquipmentItem('reel', 1);
@@ -109,7 +109,7 @@ describe('checkTairyou', () => {
 });
 
 describe('createCaughtFish', () => {
-  it('指定情報とサイズ(>=0.5)を持つ釣果を生成', () => {
+  it('指定情報とサイズ(>=0.5)を持つ釣った魚を生成', () => {
     setRandomSource(mulberry32(11));
     const caught = createCaughtFish('test_fish', 'tokyo', 7);
     expect(caught.fishId).toBe('test_fish');
@@ -144,7 +144,7 @@ function draw(n: number, seed: number, eq: PlayerEquipment, special: boolean, bo
   return { ids, rarities, calls };
 }
 
-describe('selectFish の補正（漁場・仕掛け）', () => {
+describe('selectFish の補正（釣り場の状態・仕掛け）', () => {
   it('補正を渡さない・空の補正・等倍の補正は、同じ魚を同じ乱数の回数で返す（既定の釣りを変えない）', () => {
     for (const lv of [1, 3, 5]) {
       for (const [special, boat] of [[false, false], [true, false], [true, true]] as const) {
@@ -156,19 +156,19 @@ describe('selectFish の補正（漁場・仕掛け）', () => {
     }
   });
 
-  it('maxRarity: それより上のレア度は出ない（数ねらいはコモンとアンコモンだけ）', () => {
+  it('maxRarity: それより上のレア度は出ない（数をねらうはふつうとややレアだけ）', () => {
     const r = draw(400, 7, gear(5), true, false, { maxRarity: 'uncommon' }).rarities;
     expect(r.rare + r.legendary + r.mythical).toBe(0);
     expect(r.common).toBeGreaterThan(0);
     expect(r.uncommon).toBeGreaterThan(0);
   });
 
-  it('commonOnly: コモンしか出ない（ひどく荒れた漁場）。船でもコモン', () => {
+  it('commonOnly: ふつうしか出ない（ひどく荒れた釣り場の状態）。船でもふつう', () => {
     expect(draw(200, 8, gear(5), true, false, { commonOnly: true }).rarities.common).toBe(200);
     expect(draw(100, 8, gear(5), true, true, { commonOnly: true }).rarities.common).toBe(100);
   });
 
-  it('rareMul でレア以上が増え、commonMul でコモンが減る（大物ねらい）', () => {
+  it('rareMul でレア以上が増え、commonMul でふつうが減る（大物をねらう）', () => {
     const high = (r: Record<FishRarity, number>) => r.rare + r.legendary + r.mythical;
     const base = draw(3000, 9, gear(3), false, false).rarities;
     const boosted = draw(3000, 9, gear(3), false, false, { rareMul: 2.5, commonMul: 0.4 }).rarities;
@@ -207,8 +207,8 @@ describe('selectFish の補正（漁場・仕掛け）', () => {
   });
 });
 
-describe('仕掛け（数ねらい・ふつう・大物ねらい）', () => {
-  it('3つあり、ふつうは補正なし・1回ぶん。大物ねらいは2回ぶんで、逃がすと傷みが倍', () => {
+describe('仕掛け（数をねらう・ふつう・大物をねらう）', () => {
+  it('3つあり、ふつうは補正なし・1回ぶん。大物をねらうは2回ぶんで、逃がすと傷みが倍', () => {
     expect(RIG_ORDER).toEqual(['kazu', 'futsu', 'oomono']);
     expect(RIGS.futsu.select).toBeUndefined();
     expect(RIGS.futsu).toMatchObject({ biteMul: 1, tairyouAdd: 0, slots: 1, escapeWearMul: 1 });
@@ -222,25 +222,25 @@ describe('仕掛け（数ねらい・ふつう・大物ねらい）', () => {
     expect(RIGS.oomono.select?.commonMul).toBeLessThan(1);
   });
 
-  it('大物ねらいは竿 Lv2 以上と、残り2回ぶんの枠が要る', () => {
-    expect(rigBlockReason('oomono', gear(1), 3)).toBe('竿 Lv2 から');
+  it('大物をねらうは釣りざお Lv2 以上と、残り2回ぶんの枠が要る', () => {
+    expect(rigBlockReason('oomono', gear(1), 3)).toBe('釣りざお Lv2 から');
     expect(rigBlockReason('oomono', gear(2), 3)).toBeNull();
     expect(rigBlockReason('oomono', gear(2), 2)).toBeNull();
     expect(rigBlockReason('oomono', gear(2), 1)).toBe('2回ぶん使う（残り1回）');
     expect(rigBlockReason('kazu', gear(1), 1)).toBeNull();
     expect(rigBlockReason('futsu', gear(1), 1)).toBeNull();
-    expect(rigBlockReason('futsu', gear(1), 0)).toBe('この手番はもう釣れない');
-    expect(rigBlockReason('oomono', gear(2), 0)).toBe('この手番はもう釣れない');
+    expect(rigBlockReason('futsu', gear(1), 0)).toBe('この番はもう釣れない');
+    expect(rigBlockReason('oomono', gear(2), 0)).toBe('この番はもう釣れない');
   });
 
-  it('竿が無ければどれも選べない', () => {
+  it('釣りざおが無ければどれも選べない', () => {
     const noRod: PlayerEquipment = { equipped: { rod: null, reel: null, lure: null }, inventory: [] };
-    for (const r of RIG_ORDER) expect(rigBlockReason(r, noRod, 3)).toBe('竿がない');
+    for (const r of RIG_ORDER) expect(rigBlockReason(r, noRod, 3)).toBe('釣りざおがない');
   });
 });
 
-describe('雑魚は手早く（canQuickCatch）', () => {
-  it('コモンは「巻き」2.5 以上、アンコモンは 3.5 以上。レア以上は省かない', () => {
+describe('かんたん釣り（canQuickCatch）', () => {
+  it('ふつうは「巻き」2.5 以上、ややレアは 3.5 以上。レア以上は省かない', () => {
     expect(QUICK_CATCH_LEVEL).toEqual({ common: 2.5, uncommon: 3.5 });
     expect(canQuickCatch('common', gear(2))).toBe(false);
     expect(canQuickCatch('common', gear(3))).toBe(true);
@@ -309,7 +309,7 @@ describe('釣り場の札（summarizeSpot）', () => {
     expect(summarizeSpot('choshi', 'kanto', eq, true, allSeen).unseen).toBe(0);
   });
 
-  it('漁場がひどく荒れていると、いちばんの大物もコモンになる', () => {
+  it('釣り場の状態がひどく荒れていると、いちばんの大物もふつうになる', () => {
     const s = summarizeSpot('choshi', 'kanto', gear(5), true, {}, { commonOnly: true });
     expect(s.best?.rarity).toBe('common');
   });
@@ -332,7 +332,7 @@ describe('地域制覇までの残り（regionProgress）', () => {
 });
 
 describe('1匹の売値の見込み（expectedSellPrice）', () => {
-  it('候補が無ければ0。Lv1 の道具ではコモンとアンコモンの間', () => {
+  it('候補が無ければ0。Lv1 の道具ではふつうとややレアの間', () => {
     expect(expectedSellPrice([], gear(1))).toBe(0);
     const eq = gear(1);
     const v = expectedSellPrice(fishOdds('choshi', 'kanto', eq, false), eq);

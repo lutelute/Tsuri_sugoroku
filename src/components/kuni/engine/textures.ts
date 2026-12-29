@@ -498,6 +498,23 @@ const DRAW: Record<(typeof TILE_NAMES)[number], (p: Px) => void> = {
   face_kappa: p => { p.grain('#5aa04a', 0.05); p.rect(0, 0, 15, 3, '#2a3a24').rect(3, 0, 12, 1, '#bfe8f4'); for (const x of [2, 11]) p.rect(x, 5, x + 2, 8, '#fff7dc').rect(x + 1, 6, x + 1, 8, '#1a1510'); p.rect(4, 9, 11, 13, '#f2c23a').rect(4, 11, 11, 11, '#a8761a').rect(6, 10, 6, 10, '#a8761a').rect(9, 10, 9, 10, '#a8761a'); },
   face_kabe: p => { DRAW.ishigaki(p); p.rect(2, 4, 6, 5, '#2a2622').rect(9, 4, 13, 5, '#2a2622'); for (const x of [3, 10]) p.rect(x, 6, x + 2, 8, '#fff7dc').rect(x + 1, 7, x + 1, 8, '#1a1510'); p.rect(4, 11, 11, 12, '#2a2622'); },
   face_gasha: p => { p.grain('#efe8d8', 0.05); for (const x of [2, 9]) p.rect(x, 4, x + 4, 8, '#160f14').rect(x + 1, 5, x + 2, 7, '#c0301e').set(x + 1, 5, '#ffd34a'); p.rect(7, 9, 8, 10, '#160f14'); p.rect(2, 12, 13, 15, '#160f14'); for (let x = 2; x < 14; x += 2) p.rect(x, 12, x, 15, '#efe8d8'); for (const [x, y] of [[4, 1], [5, 2], [11, 0], [10, 1]]) p.set(x, y, '#a89a84'); },
+  // ----- うみの そこ -----
+  kaisou: p => {
+    for (const [x, s] of [[3, 0], [7, 2], [11, 1]] as const) for (let y = 0; y < 16; y++) {
+      const q = x + [0, 1, 1, 0, -1, -1][(y + s * 2) % 6];
+      p.set(q, y, '#4f9a4a'); p.set(q + 1, y, '#2f6e3c');
+      if ((y + s) % 4 === 0) { p.set(q + 2, y, '#7fc05a'); p.set(q + 3, y - 1, '#a4dc74'); }
+      if ((y + s) % 4 === 2) { p.set(q - 1, y, '#7fc05a'); p.set(q - 2, y - 1, '#a4dc74'); }
+    }
+    p.clear('#3f8a44');
+  },
+  sango_b: p => { p.grain('#f0a08e', 0.05); for (const [x, y] of [[2, 2], [8, 1], [13, 5], [4, 7], [10, 8], [1, 12], [7, 13], [13, 13]]) p.rect(x, y, x + 1, y + 1, '#c8685e').set(x, y, '#a84a48'); p.specks(14, ['#ffd0c0', '#ffbcae']); },
+  sango_ao: p => { for (const [x, y0, c] of [[3, 5, '#3f8fd8'], [8, 2, '#5fb8f0'], [12, 7, '#3f8fd8']] as const) { p.rect(x, y0, x, 15, c); for (let k = 0; k < 3; k++) { const y = y0 + 2 + k * 3; p.set(x - 1, y, c); p.set(x - 2, y - 1, c); p.set(x + 1, y + 1, c); p.set(x + 2, y, c); p.set(x - 2, y - 2, '#c8ecff'); p.set(x + 2, y - 1, '#c8ecff'); } p.set(x, y0, '#c8ecff'); } p.clear('#3f8fd8'); },
+  kurage: p => { p.grain('#ffd8ec', 0.03); p.rect(0, 0, 15, 2, '#fff4fa'); for (const [x, y] of [[3, 5], [9, 4], [6, 9], [12, 10], [2, 12]]) p.rect(x, y, x + 1, y + 1, '#ffffff'); for (const x of [1, 6, 11]) p.rect(x, 13, x + 2, 15, '#f2a7d0'); },
+  shinju_b: p => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) p.set(x, y, ['#f6f0f8', '#fbe8f0', '#e8f2fb', '#f4f8ee'][Math.floor((x + y * 2) / 5) % 4], 0.98 + p.rnd() * 0.05); for (let k = 0; k < 16; k++) { p.set(k, 15, '#cdbfd8'); p.set(15, k, '#d8cce2'); } p.rect(3, 2, 6, 3, '#ffffff').rect(2, 4, 3, 5, '#ffffff'); },
+  kai: p => { p.grain('#8a6a9c', 0.04); for (const x of [1, 4, 7, 10, 13]) p.rect(x, 0, x, 15, '#6a4a7e').rect(x + 1, 0, x + 1, 15, '#c0a0d4'); for (const y of [4, 10]) p.rect(0, y, 15, y, '#a888bc'); },
+  kai_uchi: p => { p.grain('#ffd6e0', 0.03); p.rect(0, 0, 15, 1, '#c0a0d4').rect(0, 14, 15, 15, '#c0a0d4').rect(0, 0, 1, 15, '#c0a0d4').rect(14, 0, 15, 15, '#c0a0d4'); p.rect(4, 5, 11, 10, '#fff4f6'); },
+  ryu_kawara: p => { tiled('#2fa89a')(p); for (let x = 0; x < 16; x += 4) p.set(x + 2, 3, '#f0c04a').set(x, 11, '#f0c04a'); },
   flag: p => { p.rect(0, 0, 15, 15, '#f4ecd8'); },
   pal: p => { p.rect(0, 0, 15, 15, '#ff00ff'); PAL.forEach((c, i) => p.set(i % 16, i >> 4, c)); },
 };

@@ -441,3 +441,32 @@ idle → roulette → path_selection(分岐あり) or node_action →
 - ガラスは `mesher.ts` の `glassFace` が、となりもガラスなら わくを描かない。
 - 確かめ方: DEV を Command（Meta）を押しながら押すと ずかんがうまる（`devFish(種類の数)`）。`?gallery=kunifish&mode=kinds|glows&glow=N` で魚の一覧。撮影の場面は `kuni-fish`。「いまだ！」はゆれているので、Playwright の `click()` では間に合わない（`mouse.click` か `engine.hook()`）。
 
+
+## v6.5.0 うみの そこと ふね（2026-12-29）
+
+詳細は `CHANGELOG.md`。ユーザーの指示: 「どんどん追加」。
+
+- 決まりは `src/game/kuni/umi.ts`（7つの海 `SEAS`・深さ・息 `airOf`・貝・ぬし・地形 `createDive`・泳げる所 `swimField`・ながれもの `DRIFTS`）と `umiWorks.ts`（建物。`Blueprint.deep` = 要る深さ）。海の底は「あな」と同じ仕組みで動く保存しない別の世界（`Pit.sea`）なので、作り方は自由に変えてよい。保存に入るのは `mugen.deep`（いちばん深い所。無くてもよい欄）と `log` だけで、`SAVE_V` は5のまま。
+- 描画と動き `src/components/kuni/engine/`: `reef.ts`（海の生き物・群れ・うずまき・ぬし・うずしお・手の道具）・`boat.ts`（ふね。`Boat.update` は島の中身だけで決まるので `boat.test.ts` から動かせる）。`engine.ts` は、海の中では `swim`、船では `row`、ほかは `walk`。泳ぐ体は `surface()` で歩く体に戻す。
+- **魚の色は `colorAt()` の番号に `FISH_PAL` を足して `stick` / `lit` に渡す**（足し忘れると茶色や黒になる）。`Glows` の関数は中で足している。
+- 船は保存しない（島を開くと、しまった状態）。`unboat()` は降りるとき・見わたすとき・あなから戻されたときに呼ぶ。歩いて島の外へ出る決まり（橋が要る）と違い、船は `seas.beside(side)` があれば渡れる。島の箱の角には小島があるので、そこに当たると自動で上陸する。
+- 画面は `KuniUmi.tsx`（海の中の札・息・あみ・ぬし）と `KuniPlay.tsx`（`onSea`・`onBoat`）、CSS は `index.css` 末尾の `um-`。
+- 空いているブロックの番号は 152〜159。
+- 確かめ方: 撮影の場面 `kuni-umi`・`kuni-fune`。深い所へは `window.__kuni.store.getState().enterSea(深さ)`（かぶとが要る）。遊び方の撮影は `kuni-howto`・`kuni-howto2` に分けた。
+
+
+## v6.6.0 地図の絵・ことばの見直し・パソコンの操作（2026-12-29）
+
+詳細は `CHANGELOG.md`。ユーザーの指示: 「文字とか日本語で普通使わないのが多い。全体見直してほしい」「剣が上手く使えなかった，道具がうまく持てなかった」「PCで利用も考えて」「すごろくのマスのカードの言葉が日本語でみたことない」「ポイント(地理)の見た目，十分いいのに改善できる」。
+
+- **ことば**: 画面の文は、小学生がふだん聞く言葉だけにする。コードの名前（`ordinance`・`quest`・`specialty`・`acquire` など）や古いコメントの「条例・お題・名産・買収・再開発・視察・需要・番付・発展度」は、画面では「町の決まり・目標・名物・買い取り・レベルアップ・見回り・必要度・ランキング・町レベル」。カードの文は `eventCards.test.ts` が、効き目と合っているか・読めるか・古い言い方が戻っていないかを見る。
+- **地図のマス** `src/components/map/pointArt/`: `towns`・`places`（町ごとの絵。中心 (0,0)・丸の半径 12、上は −20 くらいまではみ出してよい）・`kit`（部品）・`geom`・`look`（種類の色と選び方）・`PointToken`（地図の札）・`PointPicture`（地図の外に出すとき）。町マスを足したら絵も足す（`pointArt.test.ts`）。一覧は開発ビルドの `?gallery=points`。
+- 上へはみ出す高さは `mapTheme.nodePop`。地名・家並みの置き場所はこれをよける。引いた地図では `.pt-art`・`.pt-badge` を隠し、色の丸だけにする。家並みの倍率は `townPlacement.TOWN_SCALE` と index.css の `.tw-town` をそろえる。
+- **分かれ道の札**: `pathAdvice.topPaths` が、ねらい（釣り・お祭り・ゴールへ…）のちがう3つを選ぶ。CPU の道選びは `rankPaths` の先頭のまま（点は変えていない）。
+- **おすすめの工事**: `cityAdvice.townMoves`（今のお金でできて、終わりまでに元が取れる物だけ）→ `TownMoves.tsx`。設定の「おすすめ」を切ると、分かれ道の札と一緒に消える。
+- **キー**: ボタンに `data-cap="Enter" | "1".."9" | "Esc" | 文字`（`Button` は `cap`）を付けると `useBoardKeys` が押す。いちばん手前の押せる物だけが効く。釣りの連打は `useTapKey`、地図は `useMapKeys`、くには `KuniPlay` と `kuniText.KEY_ROWS`。`[data-cap]` の `position` は `@layer base` に置く（外に書くと Tailwind に勝って崩れる）。
+- **水そうの魚**は島の番号と一緒に持つ（`engine/aquarium.ts`。島を移ったら入れ替える）。**浮くようかい**は、床から手の届く高さより上がらない（`mobs.ts`）。
+- **カードめくり**（`.fx-flip-*`）は、`backface-visibility` だけに頼らず `visibility` でも裏と表を入れ替える。ヘッドレスの WebKit は `backface-visibility` を効かせず、後ろに書いた面を上に描く（実機の Safari で同じかは未確認）。
+- 撮影 `scripts/shots.mjs` は画面の文言（`clickText`・`clickLabel`）で押す。文言を変えたら一緒に直す（「飛ばした場面」が出たらまずこれを疑う）。
+- **置く所**は `src/game/kuni/put.ts` の `putSpot`（足もとなら前へずらす・宙なら下へ）だけが決める。ストアの `place`・画面の `onPlace`・描画の わく（`EngineEvents.spot`）が同じ答えを使う。クリックは「手に持った物を使う」（`engine.tap` に `this.tool` を渡す）、右クリックはいつでも置く。ブロックを持ったまま左を `HOLD_MS` より長く押すと掘る。
+- **うごきの れんしゅう**（接頭辞 `do-`）: 手順と文は `components/kuni/dousa.ts`、動く絵は `DousaArt.tsx`、紙と札は `KuniDousa.tsx`。できたかは `KuniPlay` の `tick(id, 量)` が数える（みまわす・あるく・はしる・ジャンプは `engine.pose()`、ほかは押した知らせ）。控えは localStorage の `tsuri_kuni_dousa` だけで、島の保存には入れない。動きを足したら `DOUSA`・絵の `Hand`/`Result`・数える所の3つを足す。撮影の場面は `kuni-dousa`（ほかの場面は `kuniStart` が さそいを閉じる）。

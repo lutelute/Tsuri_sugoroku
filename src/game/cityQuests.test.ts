@@ -49,8 +49,8 @@ function withQuests(items: QuestItem[], playerCount = 2, year = 1, stage: Region
 
 const item = (id: QuestId, need: number, done: number[] = []): QuestItem => ({ id, need, done });
 
-describe('お題: 候補の表', () => {
-  it('建てる・駆け引き・くらしの3組があり、どの組にも1年目から引けるお題がある', () => {
+describe('目標: 候補の表', () => {
+  it('建てる・駆け引き・くらしの3組があり、どの組にも1年目から引ける目標がある', () => {
     expect(QUEST_GROUPS).toEqual(['build', 'rival', 'life']);
     for (const g of QUEST_GROUPS) {
       expect(QUEST_GROUP_LABEL[g]).toBeTruthy();
@@ -69,7 +69,7 @@ describe('お題: 候補の表', () => {
     expect(questDef('rail').fromYear).toBe(2);
   });
 
-  it('お題の文・組の名前・舞台の名前の漢字には、すべてふりがなが振られる', () => {
+  it('目標の文・組の名前・舞台の名前の漢字には、すべてふりがなが振られる', () => {
     const KANJI = /[㐀-䶿一-鿿々]/;
     const texts = [
       ...QUEST_DEFS.flatMap(d => [...d.need.map(n => d.label(n)), d.short]),
@@ -77,9 +77,9 @@ describe('お題: 候補の表', () => {
       ...STAGE_PAIRS.map(p => stageLabel(p)),
       questAwardText({ playerIndex: 0, id: 'build_count', need: 5, prize: 4500, first: true }),
       // 画面の文（QuestChip・QuestSheet・QuestBurst・QuestNextYear・瓦版の見出し）
-      'お題', '舞台', '今年の舞台', '年度', '今年度のお題', '来年度のお題', '来年度の舞台', '賞金', '最初の達成', '達成', '倍', 'お題達成！', '閉じる',
+      '目標', '舞台', '注目の地方', '年', '今年の目標', '来年の目標', '来年の舞台', '賞金', '最初の達成', '達成', '倍', '目標達成！', '閉じる',
       '目的地は舞台の地方に出やすい',
-      `誰でも達成できる。最初に達成した人は賞金${QUEST_ECONOMY.firstMul}倍。お題は4月に新しくなる。`,
+      `誰でも達成できる。最初に達成した人は賞金${QUEST_ECONOMY.firstMul}倍。目標は4月に新しくなる。`,
       `最初に達成した人は賞金${QUEST_ECONOMY.firstMul}倍`,
     ];
     const missing = texts.flatMap(t => toRubySegments(t).filter(s => !s.r && KANJI.test(s.t)).map(s => `${s.t}（${t}）`));
@@ -87,8 +87,8 @@ describe('お題: 候補の表', () => {
   });
 });
 
-describe('お題: 年度と賞金', () => {
-  it('4月（1・13・25・37巡目）に引く。年度は12巡ごと', () => {
+describe('目標: 年度と賞金', () => {
+  it('4月（1・13・25・37ターン目）に引く。年度は12巡ごと', () => {
     expect([1, 13, 25, 37].every(isQuestDrawTurn)).toBe(true);
     expect([2, 12, 14, 24, 36].some(isQuestDrawTurn)).toBe(false);
     expect([1, 12, 13, 24, 25, 36, 37].map(questYearOf)).toEqual([1, 1, 2, 2, 3, 3, 4]);
@@ -103,7 +103,7 @@ describe('お題: 年度と賞金', () => {
   });
 });
 
-describe('今年の舞台', () => {
+describe('注目の地方', () => {
   it('舞台の組は盤の上で隣り合う地方で、どの組にも目的地の候補（県庁）が2つ以上ある', () => {
     expect(STAGE_PAIRS.length).toBeGreaterThanOrEqual(8);
     const capitals = BOARD_NODES.filter(n => n.type === 'capital');
@@ -180,7 +180,7 @@ describe('今年の舞台', () => {
   });
 });
 
-describe('お題: 引く', () => {
+describe('目標: 引く', () => {
   it('組ごとに1つずつ、乱数3回で引く。1年目に町長と鉄道は出ない', () => {
     const city = createInitialCityState();
     const seen = new Set<QuestId>();
@@ -201,7 +201,7 @@ describe('お題: 引く', () => {
     expect(seen.size).toBe(QUEST_DEFS.filter(d => d.fromYear === 1).length);
   });
 
-  it('2年目からは町長と鉄道も出る。数は年の表のとおり。去年と同じお題は続かない', () => {
+  it('2年目からは町長と鉄道も出る。数は年の表のとおり。去年と同じ目標は続かない', () => {
     const city = createInitialCityState();
     const seen = new Set<QuestId>();
     for (let seed = 1; seed <= 80; seed++) {
@@ -218,7 +218,7 @@ describe('お題: 引く', () => {
     expect(seen.has('rail')).toBe(true);
   });
 
-  it('もう届いている人がいるお題は引かない。どれも届いていたら、いちばん多い人より1つ多い数にする', () => {
+  it('もう届いている人がいる目標は引かない。どれも届いていたら、いちばん多い人より1つ多い数にする', () => {
     // 席0が名産を2つ持っている → 2年目（数2）の「名産」は引かれない
     let city = createInitialCityState();
     city = { ...city, specialties: { [SPECIALTY_IDS[0]]: 0, [SPECIALTY_IDS[1]]: 0 } };
@@ -237,7 +237,7 @@ describe('お題: 引く', () => {
     expect(life.need).toBe(have + 1);
   });
 
-  it('openQuestYear は舞台とお題を引き直し、今年ぶんの数を空に戻す（乱数は4回）', () => {
+  it('openQuestYear は舞台と目標を引き直し、今年ぶんの数を空に戻す（乱数は4回）', () => {
     setRandomSource(mulberry32(5));
     let city = createQuestCityState(3);
     city = tallyWork(city, 0, 'tokyo', true);
@@ -254,7 +254,7 @@ describe('お題: 引く', () => {
     expect(next.towns).toBe(city.towns); // お題のほかは変えない
   });
 
-  it('お題の無い古いセーブでも、次の4月に引ける', () => {
+  it('目標の無い古いセーブでも、次の4月に引ける', () => {
     setRandomSource(mulberry32(2));
     const old = createInitialCityState();
     expect(old.quests).toBeUndefined();
@@ -266,7 +266,7 @@ describe('お題: 引く', () => {
     expect(next.quests!.items.map(i => i.need)).toEqual(next.quests!.items.map(i => questDef(i.id).need[2]));
   });
 
-  it('新しい対局は1年目のお題と舞台つきで始まる（乱数は 舞台1 + 目的地2 + お題3）', () => {
+  it('新しいゲームは1年目の目標と舞台つきで始まる（乱数は 舞台1 + 目的地2 + 目標3）', () => {
     for (let seed = 1; seed <= 10; seed++) {
       const c = countingRandom(seed);
       const city = createQuestCityState(4);
@@ -281,7 +281,7 @@ describe('お題: 引く', () => {
   });
 });
 
-describe('お題: 数える', () => {
+describe('目標: 数える', () => {
   it('建てた数と、工事をした地方を数える（同じ地方は1回）', () => {
     let city = withQuests([item('build_count', 5), item('build_regions', 3)]);
     city = tallyWork(city, 0, 'tokyo', true);
@@ -315,7 +315,7 @@ describe('お題: 数える', () => {
     expect(questProgress(city, 'fish_species', 0)).toBe(2);
   });
 
-  it('持ち物のお題: 等級3・発展度・名産・独占・町長・線路・幸福な町', () => {
+  it('持ち物の目標: レベル3・町レベル・名物・独占・町長・線路・幸福な町', () => {
     let city = withQuests([]);
     // 等級3
     city = place(city, 'tokyo', 0, 'res', 0, 3);
@@ -353,7 +353,7 @@ describe('お題: 数える', () => {
   });
 });
 
-describe('お題: 達成の判定と賞金', () => {
+describe('目標: 達成の判定と賞金', () => {
   it('数に届いた人が達成する。最初の人は1.5倍、後の人は等倍。1人1回だけ', () => {
     let city = withQuests([item('build_count', 2), item('dest_first', 1), item('fish_species', 3)]);
     city = tallyWork(city, 0, 'tokyo', true);
@@ -401,15 +401,15 @@ describe('お題: 達成の判定と賞金', () => {
     expect(rows[0].label).toBe(questLabel({ id: 'specialty', need: 1 }));
   });
 
-  it('お知らせの文に、お題と賞金と「最初の達成」が入る', () => {
+  it('お知らせの文に、目標と賞金と「最初に達成」が入る', () => {
     const first = questAwardText({ playerIndex: 0, id: 'build_count', need: 5, prize: 4500, first: true });
     expect(first).toContain('今年、建物を5軒建てる');
     expect(first).toContain('¥4,500');
-    expect(first).toContain('最初の達成');
-    expect(questAwardText({ playerIndex: 0, id: 'rail', need: 3, prize: 6000, first: false })).not.toContain('最初の達成');
+    expect(first).toContain('最初に達成');
+    expect(questAwardText({ playerIndex: 0, id: 'rail', need: 3, prize: 6000, first: false })).not.toContain('最初に達成');
   });
 
-  it('開発用: まだのお題を1つ達成にできる', () => {
+  it('開発用: まだの目標を1つ達成にできる', () => {
     const city = withQuests([item('build_count', 5, [0]), item('dest_first', 1), item('fish_species', 3)]);
     const r = forceQuestDone(city, 0)!;
     expect(r.award).toEqual({ playerIndex: 0, id: 'dest_first', need: 1, first: true, prize: questPrize(1, true) });

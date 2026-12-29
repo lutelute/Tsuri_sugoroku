@@ -849,13 +849,13 @@ function formatSummary(s: FishingSummary): string {
   L.push(`### ${s.label}（n=${s.n}）`);
   L.push(`ゴール到達率 ${s.goalRate}% / 到達巡(中央値) ${s.goalTurnMedian} / 試行 ${s.attemptsPerGame}回 成功率 ${s.successRate}%`);
   L.push(`所持金(中央値) ${Object.entries(s.moneyMedianAt).map(([t, v]) => `T${t}:¥${v}`).join(' ')} / 最高額(中央値) ¥${s.moneyMaxMedian}`);
-  L.push(`平均装備Lv ${Object.entries(s.avgLvAt).map(([t, v]) => `T${t}:${v}`).join(' ')} / 平均Lv3到達巡(中央値) ${s.lv3TurnMedian}（未到達 ${s.lv3Never}%）`);
+  L.push(`平均道具Lv ${Object.entries(s.avgLvAt).map(([t, v]) => `T${t}:${v}`).join(' ')} / 平均Lv3到達巡(中央値) ${s.lv3TurnMedian}（未到達 ${s.lv3Never}%）`);
   L.push(`買い替え ${s.upgradesPerGame}回 / 無料アップグレード ${s.freeUpgradesPerGame}回 / 店訪問 ${s.shopVisitsPerGame}回 / 船釣り ${s.boatTripsPerGame}回 / 祭りの選択 ${JSON.stringify(s.capitalChoices)}`);
   L.push(`k種以上を釣った地方の数(平均) ${JSON.stringify(s.regionsWith)}`);
   L.push('| 時期 | common | uncommon | rare | legendary | mythical |');
   L.push('|---|---|---|---|---|---|');
   for (const ph of ['early', 'mid', 'late'] as Phase[]) L.push(`| ${ph} | ${RARITIES.map(k => s.rarityShare[ph][k] + '%').join(' | ')} |`);
-  L.push(`| 釣果/局 | ${RARITIES.map(k => s.fishedPerGame[k]).join(' | ')} |`);
+  L.push(`| 釣った魚/局 | ${RARITIES.map(k => s.fishedPerGame[k]).join(' | ')} |`);
   L.push(`| イベント魚/局 | ${RARITIES.map(k => s.eventFishPerGame[k]).join(' | ')} |`);
   L.push(`| 到達率 | ${RARITIES.map(k => s.reachRate[k] + '%').join(' | ')} |`);
   L.push(`| 初回巡(中央値) | ${RARITIES.map(k => s.firstTurnMedian[k]).join(' | ')} |`);
@@ -1000,11 +1000,11 @@ function formatRig(s: RigSummary, base: RigSummary): string {
 
 const RIG_SWEEP = ENV.BALANCE_RIG_SWEEP; // 例: 'kazu.tairyouAdd=0.15,0.2,0.25;oomono.rareMul=2.5,3'（select の中身は rareMul / commonMul で指定）
 
-describe.skipIf(!RIG_SWEEP)('釣り旅: 仕掛けの数値の掃引（調整用）', () => {
+describe.skipIf(!RIG_SWEEP)('すごろく: 仕掛けの数値の掃引（調整用）', () => {
   it('掃引', () => {
     const G = Number(ENV.BALANCE_RIG_GAMES ?? 100);
     const base = runRig('futsu', G);
-    const out: string[] = ['| 設定 | 1局の得点 | 釣りで決まる部分 | 魚の点 | めずらしさ | 地域制覇 | 魚の売値 | 投げた回数・成功率 | 釣果/局 | 平均Lv3到達巡 | 8種以上の地方 |', '|---|---|---|---|---|---|---|---|---|---|---|', formatRig(base, base)];
+    const out: string[] = ['| 設定 | 1局の得点 | 釣りで決まる部分 | 魚の点 | めずらしさ | 地域制覇 | 魚の売値 | 投げた回数・成功率 | 釣った魚/局 | 平均Lv3到達巡 | 8種以上の地方 |', '|---|---|---|---|---|---|---|---|---|---|---|', formatRig(base, base)];
     for (const spec of RIG_SWEEP!.split(';')) {
       const [path, vals] = spec.split('=');
       const [rigId, key] = path.split('.') as [FishingRig, string];
@@ -1022,7 +1022,7 @@ describe.skipIf(!RIG_SWEEP)('釣り旅: 仕掛けの数値の掃引（調整用�
   }, 600_000);
 });
 
-describe.skipIf(!!CLOSE_SWEEP)('釣り旅: 仕掛けの比較（数ねらい・ふつう・大物ねらい）', () => {
+describe.skipIf(!!CLOSE_SWEEP)('すごろく: 仕掛けの比較（数をねらう・ふつう・大物をねらう）', () => {
   let rigs: Record<FishingRig, RigSummary>;
 
   beforeAll(() => {
@@ -1030,7 +1030,7 @@ describe.skipIf(!!CLOSE_SWEEP)('釣り旅: 仕掛けの比較（数ねらい・�
     rigs = Object.fromEntries(RIG_ORDER.map(r => [r, runRig(r, G)])) as Record<FishingRig, RigSummary>;
     report.push(
       `### 仕掛けの比較（1人・寄り道型・${G}局。選べるときはいつもその仕掛け。カッコ内は「ふつう」との比）`,
-      ['| 仕掛け | 1局の得点 | 釣りで決まる部分 | 魚の点 | めずらしさ | 地域制覇 | 魚の売値 | 投げた回数・成功率 | 釣果/局（common〜mythical） | 平均Lv3到達巡 | 8種以上の地方 |', '|---|---|---|---|---|---|---|---|---|---|---|',
+      ['| 仕掛け | 1局の得点 | 釣りで決まる部分 | 魚の点 | めずらしさ | 地域制覇 | 魚の売値 | 投げた回数・成功率 | 釣った魚/局（common〜mythical） | 平均Lv3到達巡 | 8種以上の地方 |', '|---|---|---|---|---|---|---|---|---|---|---|',
         ...RIG_ORDER.map(r => formatRig(rigs[r], rigs.futsu))].join('\n'),
     );
   }, 120_000);
@@ -1039,7 +1039,7 @@ describe.skipIf(!!CLOSE_SWEEP)('釣り旅: 仕掛けの比較（数ねらい・�
     expect(rigs.futsu.rigCasts).toBe(rigs.futsu.attempts);
   });
 
-  it('数ねらい・大物ねらいだけで釣っても、1局の得点は「ふつう」の2割以内に収まる（どれか一択にならない）', () => {
+  it('数をねらう・大物をねらうだけで釣っても、1局の得点は「ふつう」の2割以内に収まる（どれか一択にならない）', () => {
     for (const r of ['kazu', 'oomono'] as FishingRig[]) {
       const ratio = rigs[r].total / rigs.futsu.total;
       expect(ratio, `${RIGS[r].name}の得点の比`).toBeGreaterThanOrEqual(0.8);
@@ -1055,7 +1055,7 @@ describe.skipIf(!!CLOSE_SWEEP)('釣り旅: 仕掛けの比較（数ねらい・�
     }
   });
 
-  it('仕掛けに持ち味がある: 数ねらいは匹数と売値、大物ねらいはレア以上の匹数で「ふつう」を上回る', () => {
+  it('仕掛けに持ち味がある: 数をねらうは匹数と売値、大物をねらうはレア以上の匹数で「ふつう」を上回る', () => {
     const count = (s: RigSummary) => RARITIES.reduce((a, k) => a + s.fishedPerGame[k], 0);
     const high = (s: RigSummary) => s.fishedPerGame.rare + s.fishedPerGame.legendary + s.fishedPerGame.mythical;
     expect(count(rigs.kazu)).toBeGreaterThan(count(rigs.futsu));
@@ -1063,7 +1063,7 @@ describe.skipIf(!!CLOSE_SWEEP)('釣り旅: 仕掛けの比較（数ねらい・�
   });
 });
 
-describe.skipIf(!CLOSE_SWEEP)('釣り旅: 締め切り巡数の比較（調整用）', () => {
+describe.skipIf(!CLOSE_SWEEP)('すごろく: 締め切り巡数の比較（調整用）', () => {
   it('掃引', () => {
     const out: string[] = ['| 並び・締め切り | 巡数 | 勝率%（席順） | ゴールできた%（席順） | 1着が勝つ | ゴールせず勝つ | 勝者のゴール点の割合 |', '|---|---|---|---|---|---|---|'];
     const G = Number(ENV.BALANCE_CLOSE_GAMES ?? 100);
@@ -1071,7 +1071,7 @@ describe.skipIf(!CLOSE_SWEEP)('釣り旅: 締め切り巡数の比較（調整�
     const variants: { tag: string; o: GameOptions }[] = [
       { tag: '旧 締切10（v4.2）', o: { ...OLD, closeRounds: 10 } },
       { tag: '旧 締切8（v4.3.0）', o: { ...OLD, closeRounds: 8 } },
-      ...CLOSE_SWEEP!.split(',').map(Number).map(c => ({ tag: `新 締切${c}・40巡目まで続く・CPU締切を見る`, o: { closeRounds: c } as GameOptions })),
+      ...CLOSE_SWEEP!.split(',').map(Number).map(c => ({ tag: `新 締切${c}・40ターン目まで続く・CPU締切を見る`, o: { closeRounds: c } as GameOptions })),
     ];
     for (const { tag, o } of variants) {
       out.push(formatClose(runClose(`CPU4人 ${tag}`, ['cpu', 'cpu', 'cpu', 'cpu'], G, o)));
@@ -1084,7 +1084,7 @@ describe.skipIf(!CLOSE_SWEEP)('釣り旅: 締め切り巡数の比較（調整�
   }, 900_000);
 });
 
-describe.skipIf(!!CLOSE_SWEEP)('釣り旅バランス（ヘッドレス80巡シミュレーション）', () => {
+describe.skipIf(!!CLOSE_SWEEP)('すごろくバランス（ヘッドレス80巡シミュレーション）', () => {
   let solo: FishingSummary;
   let quad: FishingSummary;
   let raceDirect: FishingSummary;
@@ -1127,7 +1127,7 @@ describe.skipIf(!!CLOSE_SWEEP)('釣り旅バランス（ヘッドレス80巡シ�
     raceDirect = summarize('4人・直行型（1人）', directRows);
     raceWander = summarize('4人・寄り道型（直行型1人と同卓）', wanderRows);
     raceWinRate = (directWins / games) * 100;
-    report.push('## 釣り旅モード', formatSummary(solo), formatSummary(quad), formatSummary(raceDirect), formatSummary(raceWander));
+    report.push('## すごろくモード', formatSummary(solo), formatSummary(quad), formatSummary(raceDirect), formatSummary(raceWander));
     report.push(`4人・全員寄り道型でゴール1着が勝つ率 ${r2(firstFinisherWinRate)}%（均等なら25%）`);
     report.push(`直行型の勝率 ${r2(raceWinRate)}%（4人中1人なので公平なら25%）`);
     report.push(`### 締め切り ${GOAL_CLOSE_ROUNDS}巡`, '| 並び | 巡数 | 勝率%（席順） | ゴールできた%（席順） | 1着が勝つ | ゴールせず勝つ | 勝者のゴール点の割合 |', '|---|---|---|---|---|---|---|', formatClose(withCpu), formatClose(rushCpu));
@@ -1143,18 +1143,18 @@ describe.skipIf(!!CLOSE_SWEEP)('釣り旅バランス（ヘッドレス80巡シ�
 
   const highTier = (r: Record<FishRarity, number>) => r.rare + r.legendary + r.mythical;
 
-  it('序盤(Lv1装備)は common が主役で、レア以上は1割程度まで', () => {
+  it('序盤(Lv1道具)は common が主役で、レア以上は1割程度まで', () => {
     expect(solo.rarityShare.early.common).toBeGreaterThanOrEqual(55);
     expect(highTier(solo.rarityShare.early)).toBeLessThanOrEqual(12);
   });
 
-  it('中盤は rare が時々（10〜28%）、legendary はまだ珍しい', () => {
+  it('中盤は rare が時々（10〜28%）、legendary はまだめずらしい', () => {
     expect(solo.rarityShare.mid.rare).toBeGreaterThanOrEqual(10);
     expect(solo.rarityShare.mid.rare).toBeLessThanOrEqual(28);
     expect(solo.rarityShare.mid.legendary).toBeLessThanOrEqual(8);
   });
 
-  it('終盤は legendary/mythical に手が届く（釣果の8〜25%、幻の魚は1人プレイの25〜75%が出会う）', () => {
+  it('終盤は legendary/mythical に手が届く（釣った魚の8〜25%、幻の魚は1人プレイの25〜75%が出会う）', () => {
     const lm = solo.rarityShare.late.legendary + solo.rarityShare.late.mythical;
     expect(lm).toBeGreaterThanOrEqual(8);
     expect(lm).toBeLessThanOrEqual(25);
@@ -1162,12 +1162,12 @@ describe.skipIf(!!CLOSE_SWEEP)('釣り旅バランス（ヘッドレス80巡シ�
     expect(solo.reachRate.mythical).toBeLessThanOrEqual(75);
   });
 
-  it('装備の平均Lv3到達は中盤（全80巡の1/3〜2/3）', () => {
+  it('道具の平均Lv3到達は中盤（全80巡の1/3〜2/3）', () => {
     expect(solo.lv3TurnMedian).toBeGreaterThanOrEqual(DEFAULT_MAX_TURNS / 3);
     expect(solo.lv3TurnMedian).toBeLessThanOrEqual((DEFAULT_MAX_TURNS * 2) / 3);
   });
 
-  it('序盤にお金が足りなすぎない（20巡目の所持金 ≥ ¥5,000）', () => {
+  it('序盤にお金が足りなすぎない（20ターン目の所持金 ≥ ¥5,000）', () => {
     expect(solo.moneyMedianAt[20]).toBeGreaterThanOrEqual(5000);
   });
 
@@ -1202,7 +1202,7 @@ describe.skipIf(!!CLOSE_SWEEP)('釣り旅バランス（ヘッドレス80巡シ�
     expect(withCpu.finishShare).toBeLessThanOrEqual(30);
   });
 
-  it('締め切り: 人がゴールへ直行して早く終わらせる抜け道はない（CPU 相手の勝率3割以下・40巡目より前には終わらない）', () => {
+  it('締め切り: 人がゴールへ直行して早く終わらせる抜け道はない（CPU 相手の勝率3割以下・40ターン目より前には終わらない）', () => {
     expect(rushCpu.winRate[0]).toBeLessThanOrEqual(30);
     expect(rushCpu.roundsMedian).toBeGreaterThanOrEqual(Math.min(MIN_CLOSE_TURN, 30));
   });

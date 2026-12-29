@@ -4,7 +4,7 @@ import type { Cubic } from './rodPath';
 
 const rod: Cubic = [[88, 100], [85, 62], [77, 9], [69, 3]];
 
-describe('竿の曲線', () => {
+describe('釣りざおの曲線', () => {
   it('分けた2本は元の曲線の上でつながる', () => {
     const [a, b] = splitCubic(rod, 0.44);
     expect(a[0]).toEqual(rod[0]);

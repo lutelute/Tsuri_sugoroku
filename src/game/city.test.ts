@@ -37,7 +37,7 @@ describe('まちづくり: 町の定義', () => {
     expect(choshi.allowed).not.toContain('power');
   });
 
-  it('初期状態では全区画が空き、目的地が決まっている', () => {
+  it('初期状態では全土地が空き、目的地が決まっている', () => {
     setRandomSource(mulberry32(1));
     const s = createInitialCityState();
     resetRandomSource();
@@ -46,19 +46,19 @@ describe('まちづくり: 町の定義', () => {
     expect(s.destinationReward).toBeGreaterThan(2000);
   });
 
-  it('近隣の町は中継マスを挟んだ隣町', () => {
+  it('近隣の町は道のマスを挟んだ隣町', () => {
     const nb = townNeighbors('tokyo');
     expect(nb.length).toBeGreaterThan(0);
     for (const id of nb) expect(distancesFrom('tokyo').get(id)).toBeLessThanOrEqual(2);
   });
 
-  it('暦: 1巡目は1年目4月、10巡目は2年目1月', () => {
+  it('暦: 1ターン目は1年目4月、10ターン目は2年目1月', () => {
     expect(calendarLabel(1)).toEqual({ year: 1, month: 4 });
     expect(calendarLabel(10)).toEqual({ year: 2, month: 1 });
   });
 });
 
-describe('まちづくり: 建設・再開発・買収', () => {
+describe('まちづくり: 建設・レベルアップ・買い取り', () => {
   let s: CityState;
   beforeEach(() => {
     setRandomSource(mulberry32(7));
@@ -66,7 +66,7 @@ describe('まちづくり: 建設・再開発・買収', () => {
   });
   afterEach(() => resetRandomSource());
 
-  it('建設すると区画が埋まり、地価に応じた費用がかかる', () => {
+  it('建設すると土地が埋まり、土地の値段に応じた費用がかかる', () => {
     const r = build(s, 'tokyo', 0, 'res', 0, 100000, 1);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
@@ -77,7 +77,7 @@ describe('まちづくり: 建設・再開発・買収', () => {
     expect(s.towns.tokyo.plots[0]).toBeNull();
   });
 
-  it('お金不足・使用中区画・許可されない建物は失敗する', () => {
+  it('お金不足・使用中土地・許可されない建物は失敗する', () => {
     expect(build(s, 'tokyo', 0, 'res', 0, 10, 1).ok).toBe(false);
     const s2 = place(s, 'tokyo', 0, 'res');
     expect(build(s2, 'tokyo', 0, 'com', 1, 1e9, 1).ok).toBe(false);
@@ -86,7 +86,7 @@ describe('まちづくり: 建設・再開発・買収', () => {
     expect(build(s3, 'tokyo', 2, 'power', 0, 1e9, 1).ok).toBe(false); // 1町1基
   });
 
-  it('再開発で等級が上がり、公園は再開発できない', () => {
+  it('レベルアップでレベルが上がり、公園はレベルアップできない', () => {
     const s2 = place(place(s, 'tokyo', 0, 'res'), 'tokyo', 1, 'park');
     const up = upgrade(s2, 'tokyo', 0, 0, 1e9);
     expect(up.ok && up.state.towns.tokyo.plots[0]?.level).toBe(2);
@@ -94,7 +94,7 @@ describe('まちづくり: 建設・再開発・買収', () => {
     expect(upgrade(s2, 'tokyo', 0, 1, 1e9).ok).toBe(false); // 他人の建物
   });
 
-  it('買収すると持ち主が変わり、前の持ち主が返る', () => {
+  it('買い取ると持ち主が変わり、前の持ち主が返る', () => {
     const s2 = place(s, 'tokyo', 0, 'com', 1);
     const r = acquire(s2, 'tokyo', 0, 0, 1e9);
     expect(r.ok).toBe(true);
@@ -104,7 +104,7 @@ describe('まちづくり: 建設・再開発・買収', () => {
     expect(r.cost).toBeGreaterThan(buildCost('com', 'tokyo'));
   });
 
-  it('独占: 全区画を1人で埋めると独占', () => {
+  it('独占: 全土地を1人で埋めると独占', () => {
     let s2 = s;
     const n = s.towns.sakata.plots.length;
     for (let i = 0; i < n; i++) s2 = place(s2, 'sakata', i, i === 0 ? 'ind' : 'res', 0);
@@ -127,7 +127,7 @@ describe('まちづくり: シミュレーション', () => {
     expect(powered.has('naha')).toBe(false);
   });
 
-  it('工業は公害を出し、公園は吸収する', () => {
+  it('工場は公害を出し、公園は吸収する', () => {
     setRandomSource(mulberry32(3));
     let s = createInitialCityState();
     s = place(s, 'tokyo', 0, 'ind', 0, 3);
@@ -140,7 +140,7 @@ describe('まちづくり: シミュレーション', () => {
     expect(green.happiness).toBeGreaterThan(polluted.happiness);
   });
 
-  it('電気のない商工業は収入が大きく落ちる', () => {
+  it('電気のない商工場は収入が大きく落ちる', () => {
     setRandomSource(mulberry32(5));
     let s = createInitialCityState();
     s = place(s, 'tokyo', 0, 'res', 0, 3);
@@ -166,7 +166,7 @@ describe('まちづくり: シミュレーション', () => {
     expect(r.report.players[0].population).toBeGreaterThan(0);
   });
 
-  it('需要があれば町は自然に発展していく（長期）', () => {
+  it('必要度があれば町は自然に発展していく（長期）', () => {
     setRandomSource(mulberry32(21));
     let s = createInitialCityState();
     s = place(s, 'nagoya', 0, 'power', 0);
@@ -246,7 +246,7 @@ describe('まちづくり: 災害・イベント・目的地', () => {
     }
   });
 
-  it('総資産 = 所持金 + 建物の価値、漁港は釣果の手数料(portFeeRate)を持ち主へ', () => {
+  it('総資産 = 所持金 + 建物の価値、漁港は釣った魚の手数料(portFeeRate)を持ち主へ', () => {
     setRandomSource(mulberry32(2));
     let s = createInitialCityState();
     s = place(s, 'choshi', 0, 'port', 1);
@@ -262,7 +262,7 @@ describe('まちづくり: 災害・イベント・目的地', () => {
 describe('まちづくり: 季節・買い物代・目的地（第2弾）', () => {
   afterEach(() => resetRandomSource());
 
-  it('暦: 12月は年末商戦で商業の収入が増える', () => {
+  it('暦: 12月は年末商戦でお店の収入が増える', () => {
     setRandomSource(() => 0.99); // 成長・災害を起こさない
     let s = createInitialCityState();
     s = place(s, 'tokyo', 0, 'power', 0);
@@ -274,7 +274,7 @@ describe('まちづくり: 季節・買い物代・目的地（第2弾）', () =
     expect(dec).toBeGreaterThan(nov);
   });
 
-  it('買い物代: 他人の商業・観光に払い、自分の店と空き家は払わない。所持金の一定割合まで', () => {
+  it('買い物代: 他人のお店・観光に払い、自分の店と空き家は払わない。所持金の一定割合まで', () => {
     setRandomSource(mulberry32(3));
     let s = createInitialCityState();
     s = place(s, 'tokyo', 0, 'com', 1, 2);
@@ -301,7 +301,7 @@ describe('まちづくり: 季節・買い物代・目的地（第2弾）', () =
     expect(y3.reward).toBeGreaterThan(y1.reward);
   });
 
-  it('目的地の特需で需要が上がり、月末ごとに残り月数が減る', () => {
+  it('目的地の大にぎわいで必要度が上がり、月末ごとに残り月数が減る', () => {
     setRandomSource(() => 0.99);
     let s = createInitialCityState();
     s = place(s, 'sendai', 0, 'res', 0);
@@ -324,7 +324,7 @@ describe('まちづくり: 季節・買い物代・目的地（第2弾）', () =
 
 describe('まちづくり: 災害で町の状態が消えない', () => {
   afterEach(() => resetRandomSource());
-  it('地震で壊れても発展度・地価・もとの区画数は残る', () => {
+  it('地震で壊れても町レベル・土地の値段・もとの土地数は残る', () => {
     setRandomSource(() => 0);
     let s = createInitialCityState();
     s = place(s, 'tokyo', 0, 'res', 0, 2);

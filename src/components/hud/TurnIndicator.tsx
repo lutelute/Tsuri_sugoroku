@@ -17,21 +17,21 @@ const distanceToGoal = computeDistanceToGoal();
 
 const PHASE_LABELS: Record<string, string> = {
   idle: 'サイコロを振ろう',
-  roulette: 'サイコロ回転中...',
-  path_selection: '移動先を選んでください',
-  moving: '移動中...',
-  node_action: 'マスのアクション',
+  roulette: 'コロコロ…',
+  path_selection: '行き先を選ぼう',
+  moving: '進んでいるよ',
+  node_action: 'マスに着いた',
   fishing_choice: '釣り方を選ぼう',
-  fishing: '釣り中',
-  shop: 'ショップ',
-  event: 'イベント発生！',
-  rest: '休憩中',
-  capital_event: '祭り',
-  action_choice: 'アクション選択',
-  city: 'まちづくり',
-  city_event: 'まちの出来事',
-  city_report: '月末の決算',
-  turn_end: 'ターン終了',
+  fishing: '釣りの最中',
+  shop: '釣具店',
+  event: '何かが起きた！',
+  rest: 'ひと休み',
+  capital_event: 'お祭り',
+  action_choice: '何をする？',
+  city: '町づくり',
+  city_event: '町の出来事',
+  city_report: '月末のまとめ',
+  turn_end: '番の終わり',
 };
 
 export default function TurnIndicator() {
@@ -101,7 +101,7 @@ export default function TurnIndicator() {
           </>
         ) : (
           <span className="font-mincho text-washi/60 whitespace-nowrap shrink-0">
-            {turn}{maxTurns > 0 ? `/${maxTurns}` : ''} <Ruby>巡目</Ruby>
+            {turn}{maxTurns > 0 ? `/${maxTurns}` : ''} <Ruby>ターン目</Ruby>
           </span>
         )}
         <span className="text-kin-500/40 shrink-0">｜</span>
@@ -133,8 +133,8 @@ export default function TurnIndicator() {
         )}
         {node && <span className="hidden md:inline font-mincho truncate"><Ruby>{node.name}</Ruby></span>}
         {!isCity && firstFinishTurn != null && (
-          <span data-guide="deadline" className="shrink-0 whitespace-nowrap bg-shu-600/25 border border-shu-500/40 rounded-full px-2 py-0.5 text-shu-200 font-mincho text-xs" title="最初の人がゴールしたので、残り巡数で全体が終わる">
-            <Ruby>締切</Ruby><span className="hidden min-[420px]:inline"><Ruby>まで</Ruby></span> {Math.max(0, fishingLastTurn(firstFinishTurn, maxTurns) - turn + 1)}<Ruby>巡</Ruby>
+          <span data-guide="deadline" className="shrink-0 whitespace-nowrap bg-shu-600/25 border border-shu-500/40 rounded-full px-2 py-0.5 text-shu-200 font-mincho text-xs" title="最初の人がゴールしたので、あと少しで終わる">
+            <Ruby>終わり</Ruby><span className="hidden min-[420px]:inline"><Ruby>まで</Ruby></span> {Math.max(0, fishingLastTurn(firstFinishTurn, maxTurns) - turn + 1)}<Ruby>ターン</Ruby>
           </span>
         )}
         {!isCity && remainingDist !== undefined && remainingDist > 0 && (

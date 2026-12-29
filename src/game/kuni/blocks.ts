@@ -27,6 +27,8 @@ export const TILE_NAMES = [
   // しまじま
   'kumo', 'saboten', 'saboten_top', 'yashi', 'yashi_mi', 'sango', 'kurimu', 'kurimu_side', 'choko', 'kukki', 'ame', 'konpeito', 'purin_top', 'purin',
   'yuki_happa', 'sagan', 'magma', 'face_pengin', 'face_kani', 'face_tanuki',
+  // うみの そこ
+  'kaisou', 'sango_b', 'sango_ao', 'kurage', 'shinju_b', 'kai', 'kai_uchi', 'ryu_kawara',
 ] as const;
 /** まぜまぜで作ったブロックの番号の所。番号は島ごとに使い回す（中身は Nation.mugen.mix にある） */
 export const MIX_SLOTS = 96;
@@ -48,10 +50,10 @@ export interface BlockPart {
 }
 
 export type BlockCat = 'shizen' | 'chika' | 'tateru' | 'kurashi' | 'kazari' | 'iro' | 'maze';
-/** 道具の種類: つるはし・おの・シャベル・かたな */
-export type ToolKind = 'tsuru' | 'ono' | 'suki' | 'katana' | 'sao';
+/** 道具の種類: つるはし・おの・シャベル・かたな・つりざお・もぐりかぶと */
+export type ToolKind = 'tsuru' | 'ono' | 'suki' | 'katana' | 'sao' | 'kabuto';
 /** 押すと起きること */
-export type UseKind = 'door' | 'sleep' | 'chest' | 'drum' | 'firework' | 'craft';
+export type UseKind = 'door' | 'sleep' | 'chest' | 'drum' | 'firework' | 'craft' | 'shell';
 
 export interface BlockDef {
   id: number;
@@ -285,6 +287,21 @@ export const BLOCKS: readonly BlockDef[] = [
   cube(141, 'yuki_happa', 'ゆきの はっぱ', 'shizen', 'yuki_happa', leaf),
   cube(142, 'sagan', 'さばくの いし', 'shizen', 'sagan', rock(1.8, 1)),
   cube(143, 'magma', 'もえる いし', 'shizen', 'magma', rock(2.6, 2, { light: 8 })),
+  // うみの そこ（もぐって とる物と、しんじゅで つくる物）
+  cross(145, 'kaisou', 'かいそう', 'kaisou'),
+  cube(146, 'sango_b', 'さんごの いし', 'shizen', 'sango_b', rock(1.6, 1)),
+  cross(147, 'sango_ao', 'あおい さんご', 'sango_ao'),
+  parts(148, 'kurage', 'くらげの あかり', 'kurashi', [
+    { box: [3, 7, 3, 13, 13, 13], top: 'kurage', side: 'kurage' }, { box: [5, 13, 5, 11, 15, 11], top: 'kurage', side: 'kurage' },
+    { box: [4, 2, 4, 6, 7, 6], top: 'kurage', side: 'kurage' }, { box: [10, 3, 4, 12, 7, 6], top: 'kurage', side: 'kurage' }, { box: [4, 4, 10, 6, 7, 12], top: 'kurage', side: 'kurage' }, { box: [10, 1, 10, 12, 7, 12], top: 'kurage', side: 'kurage' },
+  ], { solid: 0, light: 14 }),
+  cube(149, 'shinju_b', 'しんじゅの ブロック', 'kazari', 'shinju_b', { light: 7 }),
+  cube(151, 'ryu_kawara', 'りゅうぐうの かわら', 'tateru', 'ryu_kawara'),
+  // 海の底にだけある貝（押すと ひらく）。島には置けない
+  parts(150, 'kai', 'しんじゅがい', 'shizen', [
+    { box: [1, 0, 1, 15, 4, 15], top: 'kai_uchi', side: 'kai' }, { box: [1, 4, 0, 15, 13, 3], top: 'kai', side: 'kai' },
+    { box: [6, 4, 7, 10, 8, 11], top: 'shinju_b', side: 'shinju_b' },
+  ], { light: 12, use: 'shell', fixed: true, hidden: true }),
   // むげんの あな にだけある物（島には置けない）
   cross(127, 'hoshi_ishi', 'ほしいし', 'hoshi_ishi', { cat: 'chika', light: 11, hard: 2.6, hidden: true, drop: { key: 'kakera', n: 1 } }),
   cube(128, 'fuin', 'ふういん', 'chika', 'fuin', { light: 7, fixed: true, hidden: true }),
@@ -335,6 +352,8 @@ export const MATERIALS = [
   { key: 'gyunyu', name: 'ぎゅうにゅう' },
   { key: 'esa_hikari', name: 'ひかる えさ' },
   { key: 'esa_niji', name: 'にじの えさ' },
+  { key: 'shinju', name: 'しんじゅ' },
+  { key: 'fune', name: 'ふね' },
 ] as const;
 export type MaterialKey = (typeof MATERIALS)[number]['key'];
 
@@ -350,7 +369,7 @@ export const FOOD_BY_KEY: ReadonlyMap<string, { key: string; name: string; heal:
 
 /** 道具。段が上がるほど速く、かたい物もこわせる。いちばん良い物が勝手に使われる（減らない） */
 export const TIERS = ['', 'きの', 'いしの', 'てつの', 'ダイヤの'] as const;
-export const TOOL_NAMES: Record<ToolKind, string> = { tsuru: 'つるはし', ono: 'おの', suki: 'シャベル', katana: 'かたな', sao: 'つりざお' };
+export const TOOL_NAMES: Record<ToolKind, string> = { tsuru: 'つるはし', ono: 'おの', suki: 'シャベル', katana: 'かたな', sao: 'つりざお', kabuto: 'もぐりかぶと' };
 export const TOP_TIER = TIERS.length - 1;
 export const TOOL_KINDS = Object.keys(TOOL_NAMES) as ToolKind[];
 export const toolKey = (k: ToolKind, tier: number): string => `${k}${tier}`;
@@ -386,7 +405,7 @@ export interface Recipe {
 
 const r = (out: string, n: number, input: Items, at: Station = 'te', gate?: string): Recipe => ({ out, n, in: input, at, gate });
 const TOOL_STUFF = ['', 'ita', 'ishi', 'tetsu', 'kongou'] as const;
-const TOOL_N: Record<ToolKind, number> = { tsuru: 3, ono: 3, suki: 1, katana: 2, sao: 2 };
+const TOOL_N: Record<ToolKind, number> = { tsuru: 3, ono: 3, suki: 1, katana: 2, sao: 2, kabuto: 4 };
 
 /** つくりかた。上から順に画面へ並ぶ */
 export const RECIPES: readonly Recipe[] = [
@@ -400,6 +419,11 @@ export const RECIPES: readonly Recipe[] = [
   // つりの えさ（ほりだした石で、ひかる魚を よぶ）
   r('esa_hikari', 3, { hikari: 1, kome: 1 }),
   r('esa_niji', 2, { ruri: 1, hisui: 1, kongou: 1 }, 'dai'),
+  // うみへ でる物
+  r('fune', 1, { ita: 8, nuno: 2 }, 'dai'),
+  r('kurage', 2, { shinju: 1, glass: 1 }, 'dai'),
+  r('shinju_b', 1, { shinju: 3 }),
+  r('ryu_kawara', 6, { nendo: 2, shinju: 1 }, 'kama'),
   // かまど
   r('mizu', 4, { koori: 1 }, 'kama'),
   r('dou', 2, { aradou: 2, sekitan: 1 }, 'kama'),

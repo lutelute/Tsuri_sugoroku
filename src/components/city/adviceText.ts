@@ -1,9 +1,9 @@
 // 見込み札の文（損得係）。画面の部品（BuildPreview.tsx）とテストの両方から読む。
 // 漢字はふりがな辞書で読める語だけを使う（cityAdvice.test.ts が確かめる）。
-import type { ActionPreview, AdviceReason, AdviceVerdict, TownNeed } from '../../game/cityAdvice';
+import type { ActionPreview, AdviceReason, AdviceVerdict, TownMove, TownNeed } from '../../game/cityAdvice';
 import { ADVICE, ADVICE_BAD_REASONS } from '../../game/cityAdvice';
 import type { BuildingKind } from '../../game/city';
-import { CITY_ECONOMY } from '../../game/city';
+import { BUILDING_INFO, CITY_ECONOMY } from '../../game/city';
 
 /** 判定の印の読み上げ・凡例の文 */
 export const VERDICT_LABEL: Record<AdviceVerdict, string> = {
@@ -11,7 +11,7 @@ export const VERDICT_LABEL: Record<AdviceVerdict, string> = {
   good: '元が取れる',
   slow: '元が取れるのはおそい',
   never: '元が取れない',
-  support: '町の支え',
+  support: '町を助ける',
 };
 
 /** 凡例（建てる物の一覧の下に1行で出す） */
@@ -27,7 +27,7 @@ export const NEED_LABEL: Record<TownNeed, string> = {
   park: '公園',
   homes: '住宅',
   shops: 'お店',
-  jobs: '働き口',
+  jobs: '仕事',
 };
 
 const yen = (n: number) => `¥${Math.abs(Math.round(n)).toLocaleString()}`;
@@ -68,6 +68,18 @@ export function reasonText(reason: AdviceReason, kind?: BuildingKind): string {
     case 'completes_monopoly': return '独占が完成';
     case 'becomes_mayor': return '町長になれる';
     case 'recovery_discount': return '復興で割引き';
+  }
+}
+
+/** おすすめの工事の見出し（specialty は名物の名前） */
+export function moveTitle(m: Pick<TownMove, 'type' | 'kind'>, specialty = '名物'): string {
+  const name = m.kind ? BUILDING_INFO[m.kind].name : '';
+  switch (m.type) {
+    case 'build': return `${name}を建てる`;
+    case 'upgrade': return `${name}のレベルを上げる`;
+    case 'renovate': return `${name}の空き家を直す`;
+    case 'acquire': return `${name}を買い取る`;
+    case 'specialty': return `${specialty}を買う`;
   }
 }
 

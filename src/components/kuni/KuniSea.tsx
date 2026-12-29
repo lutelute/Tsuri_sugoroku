@@ -2,7 +2,7 @@
 // 数と決まりは game/kuni/sea.ts。ここは見せて、押したことを KuniPlay へ伝えるだけ。
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { countOf, itemName } from '../../game/kuni/blocks';
-import { bigNum } from '../../game/kuni/mugen';
+import { bigNum, reachOf } from '../../game/kuni/mugen';
 import { ISLES, landArea } from '../../game/kuni/isles';
 import { FOLKS, FRIEND_ASKS, HOME, LINK_NAMES, SIDES, canBuild, clouds, exploreCost, folkAsk, growCost, isFriend, joined, landAt, landName, linkCost, linkKey, nextTitle, seaIncome, seaTitle, territory, townCost } from '../../game/kuni/sea';
 import type { Land, Side } from '../../game/kuni/sea';
@@ -100,7 +100,7 @@ function Chart({ n, at, onPick, onFind, onGo, onGrow, onTown, onLink, onFamily, 
   const rich = countOf(n.items, 'kakera') >= cost;
   const count = joined(n.lands).length;
   const next = nextTitle(count);
-  const income = seaIncome(n.lands, n.links, n.mugen.best);
+  const income = seaIncome(n.lands, n.links, reachOf(n.mugen));
 
   // 選んだマスが まんなかに来るように
   useLayoutEffect(() => {

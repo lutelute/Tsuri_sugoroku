@@ -256,7 +256,7 @@ class Toolkit {
   // ----- くにづくり（window.__kuni は開発ビルドで島を開いている間だけ出る） -----
 
   /** タイトルから くにづくりを開いて、あたらしい くにを作る */
-  async kuniStart() {
+  async kuniStart({ keepOffer = false } = {}) {
     if (!(await this.clickLabel('くにへ いく'))) this.skip('くにづくりの札が無い');
     await this.page.waitForSelector('.kn-found', { timeout: 15000 });
     await this.clickText('しまへ しゅっぱつ');
@@ -264,6 +264,8 @@ class Toolkit {
     await this.wait(1200);
     await this.clickText('よーし！');
     await this.wait(900);
+    // うごきの れんしゅうの さそい（はじめの1回だけ）は 閉じておく
+    if (!keepOffer) { await this.clickText('あとで', { within: '.do-offer' }); await this.wait(2600); }
   }
 
   /** 章を n まで進めて、素材とひらめきを配る（お祝いの札は閉じておく） */
@@ -481,7 +483,7 @@ const SCENES = [
     name: 'setup-fishing', desc: '設定画面（釣り旅）',
     main: true,
     async run(t) {
-      if (!(await t.clickLabel('釣り旅であそぶ'))) t.skip('タイトルに「釣り旅であそぶ」が無い');
+      if (!(await t.clickLabel('すごろくであそぶ'))) t.skip('タイトルに「すごろくであそぶ」が無い');
       await t.wait(700);
       await t.shot('1人');
       await t.clickText('4人');
@@ -794,10 +796,10 @@ const SCENES = [
         await t.wait(180);
         await t.shot(`${label}-伏せた札`, { settle: 0 });
         // 伏せた札は押してめくる（しばらく待つとひとりでにめくれる場合もある）
-        await t.clickLabel('札をめくる');
+        await t.clickLabel('カードをめくる');
         await t.wait(1300);
         await t.shot(`${label}-めくった`);
-        if ((await t.clickText('イベント発動')) || (await t.clickText('ファイト開始'))) {
+        if ((await t.clickText('つづける')) || (await t.clickText('勝負する'))) {
           await t.wait(1500);
           await t.shot(`${label}-発動`);
         }
@@ -881,7 +883,7 @@ const SCENES = [
     async run(t) {
       await t.startGame({ mode: 'fishing' });
       await t.seedCatches(14);
-      if (!(await t.clickLabel('魚籠を開く'))) t.skip('魚籠のボタンが無い');
+      if (!(await t.clickLabel('釣った魚を開く'))) t.skip('釣った魚のボタンが無い');
       await t.wait(900);
       await t.shot('上');
       await t.scroll('bottom');
@@ -1358,10 +1360,10 @@ const SCENES = [
       await t.map('here');
       await t.map('out', 1);
       for (let i = 0; i < 10; i++) {
-        if (!(await t.clickLabel('データマップ切替'))) t.skip('データマップのボタンが無い');
+        if (!(await t.clickLabel('地図の見かたを変える'))) t.skip('データマップのボタンが無い');
         await t.wait(700);
         const label = await t.page.evaluate(() => {
-          const btn = document.querySelector('[aria-label^="データマップ切替"]');
+          const btn = document.querySelector('[aria-label^="地図の見かたを変える"]');
           const chip = btn?.parentElement?.querySelector('span');
           if (!chip) return null;
           const c = chip.cloneNode(true);
@@ -1372,7 +1374,7 @@ const SCENES = [
         await t.shot(`${i + 1}-${label}`);
       }
       // 全体でも1枚（人口）
-      await t.clickLabel('データマップ切替');
+      await t.clickLabel('地図の見かたを変える');
       await t.map('all');
       await t.shot('全体-人口');
     },
@@ -1626,6 +1628,123 @@ const SCENES = [
     },
   },
   {
+    name: 'kuni-umi', desc: 'くにづくり: うみの そこ（7つの海・貝・あみ・ぬし・うずしお・もどった札）',
+    async run(t) {
+      await t.kuniStart();
+      await t.kuniChapter(4);
+      const quiet = () => t.kuni(s => { const g = s.getState(); g.clearQuestUp(); g.clearChapterUp(); g.clearRankUp(); });
+      const kabuto = (deep, plus) => t.kuni((s, e, [deep, plus]) => { const n = s.getState().nation; s.setState({ nation: { ...n, items: { ...n.items, kabuto3: 1, kakera: 4000 }, mugen: { ...n.mugen, deep, plus: { ...n.mugen.plus, kabuto: plus } } } }); }, [deep, plus]);
+      const click = (sel) => t.page.locator(sel).first().click();
+      // かぶとが まだ ないとき
+      await click('[data-kuni="mugen"]'); await t.wait(500);
+      await click('[data-kuni="tab-umi"]'); await t.wait(500);
+      await t.shot('はじめ');
+      await kabuto(16, 12); await t.wait(400);
+      await t.shot('えらぶ');
+      await t.page.locator('.um-floors li button').last().click(); await t.wait(700);
+      await t.shot('まく');
+      await t.wait(1500); await quiet(); await t.wait(900);
+      await t.shot('さんご');
+      // 貝の前
+      const near = (kind) => t.kuni((s, e, kind) => {
+        const p = s.getState().pit.pit; const D = 96, H = 80;
+        const i = kind === 'chest' ? p.sea.chest : p.sea.shells.find(q => p.world[q]);
+        const [x, z, y] = [Math.floor(i / (D * H)), Math.floor(i / H) % D, i % H];
+        for (let k = 0; k < 24; k++) { const a = k * 0.7, r = 2.6, bx = x + 0.5 + Math.sin(a) * r, bz = z + 0.5 + Math.cos(a) * r, by = y + 1.1; if (p.world[(Math.floor(bx) * D + Math.floor(bz)) * H + Math.floor(by)] === 0 && p.world[(Math.floor(bx) * D + Math.floor(bz)) * H + Math.floor(by) + 1] === 0) { Object.assign(e.me, { x: bx, y: by, z: bz }); e.look.yaw = Math.atan2(x + 0.5 - bx, z + 0.5 - bz); e.look.pitch = -0.38; return true; } }
+        return false;
+      }, kind);
+      await near('shell'); await t.wait(500);
+      await t.shot('かい');
+      await t.page.locator('[data-kuni="um-act"]').dispatchEvent('pointerdown'); await t.wait(420);
+      await t.shot('かいを ひらく');
+      // 魚の近くへ
+      await t.kuni((s, e) => { const f = e.reef.swim.filter(q => q.pack >= 0)[2]; Object.assign(e.me, { x: f.x - 3, y: f.y, z: f.z - 3 }); e.look.yaw = Math.PI / 4; e.look.pitch = 0; });
+      await t.wait(260); await t.shot('むれ');
+      await t.kuni((s, e) => { const f = e.reef.swim.filter(q => q.pack >= 0)[2]; e.look.yaw = Math.atan2(f.x - e.me.x, f.z - e.me.z); e.look.pitch = Math.atan2(f.y - e.me.y - 0.6, Math.hypot(f.x - e.me.x, f.z - e.me.z)); e.stick = { x: 0, y: 0 }; });
+      await t.wait(60);
+      await t.page.locator('[data-kuni="um-act"]').dispatchEvent('pointerdown'); await t.wait(330);
+      await t.shot('あみ'); await t.wait(600); await t.shot('すくった');
+      // ほかの海
+      for (const [d, name] of [[4, 'こんぶ'], [7, 'しずんだ ふね'], [10, 'くらやみ'], [13, 'りゅうぐう'], [16, 'こおり'], [19, 'ひのうみ']]) {
+        await t.kuni((s, e, d) => { const g = s.getState(); g.leavePit(); g.enterSea(d); }, d);
+        await t.wait(1100); await quiet(); await t.wait(1500);
+        await t.shot(name);
+      }
+      // ぬし
+      await t.kuni((s, e) => { const g = s.getState(); g.leavePit(); g.enterSea(3); }); await t.wait(900); await quiet(); await t.wait(500);
+      const boss = () => t.kuni((s, e) => { const b = e.reef.boss; b.dash = 0; const a = b.yaw; Object.assign(e.me, { x: b.x + Math.cos(a) * 6 + Math.sin(a) * 2, y: b.y + 0.4, z: b.z - Math.sin(a) * 6 + Math.cos(a) * 2 }); e.vel = [0, 0, 0]; e.look.yaw = Math.atan2(b.x - e.me.x, b.z - e.me.z); e.look.pitch = 0.05; });
+      await boss(); await t.wait(180); await t.shot('ぬし');
+      for (let k = 0; k < 3; k++) { await t.kuni((s, e) => { const b = e.reef.boss; b.dash = 0; e.touch(); }); await t.wait(500); }
+      await t.wait(500); await t.shot('ぬしと なかよし');
+      await t.page.locator('.um-nushi .is-kin').click(); await t.wait(900);
+      await t.kuni((s, e) => { const p = s.getState().pit.pit.exit; Object.assign(e.me, { x: p[0] + 8, y: p[1] + 4, z: p[2] + 5 }); e.vel = [0, 0, 0]; e.look.yaw = Math.atan2(-7.5, -4.5); e.look.pitch = -0.3; }); await t.wait(120);
+      await t.shot('うずしお');
+      await t.wait(2600);
+      await t.shot('つぎの ふかさ');
+      await t.kuni((s, e) => { e.air = 0.2; }); await t.wait(1400);
+      await t.shot('もどった');
+    },
+  },
+  {
+    name: 'kuni-fune', desc: 'くにづくり: ふね（手引き・だす・走る・ながれもの・つり・となりの島・海の はし・りゅうぐうじょう）',
+    async run(t) {
+      await t.kuniStart();
+      await t.kuniChapter(4);
+      const quiet = () => t.kuni(s => { const g = s.getState(); g.clearQuestUp(); g.clearChapterUp(); g.clearRankUp(); });
+      const works = { sangoen: 'さんごの にわ', sensuikan: 'せんすいかん', ryuguju: 'りゅうぐうじょう' };
+      // もぐった ことが ある人への はじめての手引き
+      await t.kuni(s => { const g = s.getState(); const n = g.nation; s.setState({ nation: { ...n, log: { ...n.log, cast: 1, tsuri: 1 }, items: { ...n.items, kabuto1: 1, fune: 1 }, mugen: { ...n.mugen, deep: 1 } } }); });
+      await t.wait(500); await t.shot('手引き');
+      // 南の浜に立つ
+      await t.kuni((s, e) => {
+        s.getState().reward([], { fune: 1, sao3: 1 });
+        const D = 96, H = 80, w = e.world, sea = w[(1 * D + 1) * H + 39], wet = (x, z) => w[(x * D + z) * H + 39] === sea && w[(x * D + z) * H + 40] === 0;
+        let best = null;
+        for (let x = 6; x < 90; x++) for (let z = 40; z < 88; z++) {
+          const i = (x * D + z) * H;
+          if (!w[i + 39] || w[i + 39] === sea || w[i + 40] || w[i + 41] || w[i + 42]) continue;
+          if (![-1, 0, 1].every(q => [2, 3, 4, 5].every(r => wet(x + q, z + r)))) continue;
+          const d = Math.abs(x - 48); if (!best || d < best[0]) best = [d, x, z];
+        }
+        e.setMode('walk'); Object.assign(e.me, { x: best[1] + 0.5, y: 40.02, z: best[2] + 0.5, vy: 0, top: 40 }); e.look.yaw = 0; e.look.pitch = -0.12;
+      });
+      await quiet(); await t.wait(900); await t.shot('みずべ');
+      await t.page.locator('[data-kuni="boat"]').click(); await t.wait(1000); await t.shot('だした');
+      const go = (x, z, yaw, pitch = -0.28) => t.kuni((s, e, [x, z, yaw, pitch]) => { Object.assign(e.boat, { x, z, yaw, v: 6, push: 0 }); Object.assign(e.look, { yaw, pitch }); e.setStick(0, 1); }, [x, z, yaw, pitch]);
+      await go(20, 3, Math.PI / 2); await t.wait(2300); await t.shot('はしる');
+      await t.kuni((s, e) => { const b = e.boat; b.drifts = [{ x: b.x + 5, z: b.z, kind: 'taru', seed: 1 }, { x: b.x + 9, z: b.z + 1, kind: 'bin', seed: 2 }]; }); await t.wait(700); await t.shot('ながれもの');
+      await t.kuni((s, e) => { e.setStick(0, 0); e.boat.v = 0; }); await t.clickText('つる', { within: '.kn-tools' }); await t.wait(700); await t.shot('ふねから つる');
+      await t.clickText('つる', { within: '.kn-tools' }); await t.wait(300);
+      // 海の はし（くも）
+      await go(20, 6, Math.PI, -0.2); await t.wait(1200); await t.shot('うみの はし');
+      await t.kuni((s, e) => { e.setStick(0, 0); }); await t.page.keyboard.press('Escape'); await t.wait(500);
+      // となりの島へ
+      await t.kuni(s => { s.getState().devSea(); }); await t.wait(1200); await quiet();
+      await t.kuni((s, e) => { s.getState().reward([], { fune: 1 }); }); await t.wait(400);
+      if (!await t.kuni((s, e) => e.onBoat())) { await t.kuni((s, e) => { Object.assign(e.me, { x: 20.5, y: 40, z: 3.5 }); e.useBoat(); }); await t.wait(900); }
+      await go(8, 2.2, -Math.PI / 2, -0.2); await t.wait(1700); await t.shot('となりの しまへ');
+      await t.kuni((s, e) => { e.setStick(0, 0); });
+      // うみの たてもの
+      await t.clickText('そらから', { within: '.kn-tools' }); await t.wait(900);
+      await t.kuni(s => { const n = s.getState().nation; s.setState({ nation: { ...n, mugen: { ...n.mugen, deep: 13 } } }); });
+      await t.clickText('せっけいず', { within: '.kn-tools' }); await t.wait(500);
+      await t.clickText('うみの たてもの', { within: '.kn-tabs' }).catch(() => undefined); await t.wait(600); await t.shot('うみの たてもの');
+      await t.page.keyboard.press('Escape'); await t.wait(400);
+      for (const id of ['sangoen', 'sensuikan', 'ryuguju']) {
+        await t.kuni((s, e, id) => {
+          const { works, findSpot } = window.__kuni;
+          const bp = works.find(b => b.id === id);
+          const q = findSpot(s.getState().nation.world, bp, 0, [48, 53]);
+          s.getState().build(bp, q.x, q.y, q.z, q.rot);
+          for (const x of [...e.sites]) e.finish(x);
+          e.focus(q.x, q.y + 3, q.z, id === 'ryuguju' ? 34 : 24);
+        }, id);
+        await t.wait(1500); await quiet(); await t.wait(700);
+        await t.shot(works[id]);
+      }
+    },
+  },
+  {
     name: 'kuni-pit', desc: 'くにづくり: むげんの あな（幕・たたかい・ほしいし・穴・ぬし・もどった札）',
     async run(t) {
       await t.kuniStart();
@@ -1851,19 +1970,46 @@ const SCENES = [
     },
   },
   {
-    name: 'kuni-howto', desc: 'くにづくり: 遊び方の20ページ',
+    name: 'kuni-dousa', desc: 'くにづくり: うごきの れんしゅう（さそい・やっている間の札・えらぶ紙）',
     async run(t) {
-      await t.clickText('遊び方');
-      await t.wait(600);
-      await t.clickText('くにづくり', { tags: '[role=tab]' });
-      for (let i = 0; i < 20; i++) {
-        await t.wait(2600);
-        await t.shot(`p${i + 1}`);
-        if (i < 19) await t.clickText('つぎへ');
+      await t.kuniStart({ keepOffer: true });
+      await t.wait(900);
+      await t.shot('さそい');
+      await t.clickText('やってみる', { within: '.do-offer' });
+      await t.wait(1100);
+      await t.shot('みまわす');
+      for (const name of ['あるく', 'はしる', 'ジャンプ', 'ほる', 'もちかえる', 'おく', 'かたな', 'もちもの']) {
+        await t.clickText('とばす', { within: '.do-panel' });
+        await t.wait(1100);
+        await t.shot(name);
       }
+      await t.clickText('やめる', { within: '.do-panel' });
+      await t.wait(400);
+      await t.clickLabel('うごきの れんしゅう');
+      await t.wait(900);
+      await t.shot('えらぶ');
     },
   },
+  {
+    name: 'kuni-howto', desc: 'くにづくり: 遊び方の24ページ（はじめの12）',
+    async run(t) { await kuniPages(t, 0, 12); },
+  },
+  {
+    name: 'kuni-howto2', desc: 'くにづくり: 遊び方の24ページ（のこりの12）',
+    async run(t) { await kuniPages(t, 12, 24); },
+  },
 ];
+
+/** 遊び方の「くにづくり」を from ページめから to まで（図が 出そろうまで 待つ） */
+async function kuniPages(t, from, to) {
+  await t.clickText('遊び方');
+  await t.wait(600);
+  await t.clickText('くにづくり', { tags: '[role=tab]' });
+  for (let i = 0; i < to; i++) {
+    if (i >= from) { await t.wait(2600); await t.shot(`p${i + 1}`); }
+    if (i < to - 1) { await t.clickText('つぎへ'); if (i < from) await t.wait(120); }
+  }
+}
 
 // ===== 実行 =====
 

@@ -3,6 +3,7 @@
 import { traitEntryOf, traitsOf } from '../../game/cityTraits';
 import { traitEffectText } from './traitText';
 import Ruby from '../shared/Ruby';
+import Mark from '../shared/Mark';
 
 function tint(color: string, pct: number): string {
   return `color-mix(in srgb, ${color} ${pct}%, transparent)`;
@@ -34,7 +35,7 @@ export default function TownTraitBadges({ nodeId, compact = false }: { nodeId: s
                 className="w-4 h-4 rounded-full flex items-center justify-center text-[9px] leading-none font-bold text-white font-mincho shrink-0"
                 style={{ backgroundColor: d.color }}
               >
-                {d.mark}
+                <Mark name={d.mark} size={11} cut={d.color} />
               </span>
               <span className="font-mincho font-bold text-washi whitespace-nowrap"><Ruby>{d.name}</Ruby></span>
             </li>

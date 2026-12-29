@@ -141,7 +141,7 @@ export function useMapCamera(svgRef: React.RefObject<SVGSVGElement | null>, { pa
   /** 1px あたりのゲーム座標幅から「プレイしやすい寄り」の幅を決める */
   const followWidth = useCallback(() => {
     const px = size.current.w;
-    return Math.max(380, Math.min(1000, px / 0.95));
+    return Math.max(360, Math.min(880, px / 1.15));
   }, []);
 
   const isVisible = useCallback((x: number, y: number, margin = 0.15) => {
@@ -158,6 +158,17 @@ export function useMapCamera(svgRef: React.RefObject<SVGSVGElement | null>, { pa
       flyTo({ w: cam.current.w * factor }, 220);
     },
     [flyTo, stopAnim],
+  );
+
+  /** 画面の幅を1として動かす（キーでの移動） */
+  const panBy = useCallback(
+    (fx: number, fy: number) => {
+      stopAnim();
+      const { cx, cy, w } = cam.current;
+      set({ w, cx: cx + fx * w, cy: cy + fy * w });
+      setInteracted(true);
+    },
+    [set, stopAnim],
   );
 
   const getCamera = useCallback(() => ({ ...cam.current }), []);
@@ -307,5 +318,5 @@ export function useMapCamera(svgRef: React.RefObject<SVGSVGElement | null>, { pa
     if (raf.current != null) cancelAnimationFrame(raf.current);
   }, [stopAnim]);
 
-  return { flyTo, fitBounds, followWidth, isVisible, zoomBy, getCamera, widthToFit, interacted, setInteracted };
+  return { flyTo, fitBounds, followWidth, isVisible, zoomBy, panBy, getCamera, widthToFit, interacted, setInteracted };
 }

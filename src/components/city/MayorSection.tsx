@@ -48,7 +48,7 @@ export default function MayorSection({ city, nodeId, players, currentPlayerIndex
             {isMayor && <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-kin-500/25 border border-kin-400/50 text-kin-200 align-middle"><Ruby>あなた</Ruby></span>}
           </p>
           <p className="text-[10px] text-washi/55 leading-snug">
-            <Ruby>{`区画の半分より多い建物（${need}つ以上）を持つと町長。あなたは${mine}つ`}</Ruby>
+            <Ruby>{`この町の土地の半分より多く（${need}つ以上）建物を持つと町長。あなたは${mine}つ`}</Ruby>
             {!isMayor && mine < need && <span className="text-kin-300"><Ruby>{`（あと${need - mine}つ）`}</Ruby></span>}
           </p>
         </div>
@@ -57,14 +57,14 @@ export default function MayorSection({ city, nodeId, players, currentPlayerIndex
       {ord ? (
         <OrdinanceCard kind={ord.kind} active={active} byName={byPlayer?.name} byColor={byPlayer?.color} />
       ) : (
-        <p className="text-[11px] text-washi/45"><Ruby>この町には条例が出ていない</Ruby></p>
+        <p className="text-[11px] text-washi/45"><Ruby>この町には、まだ決まりがない</Ruby></p>
       )}
-      {ord && !active && <p className="text-[10px] text-washi/50"><Ruby>町長がいないと、条例はお休み（効き目も負担もない）</Ruby></p>}
+      {ord && !active && <p className="text-[10px] text-washi/50"><Ruby>町長がいないと、町の決まりはお休み（効果もお金もかからない）</Ruby></p>}
 
       {isMayor && (
         open ? (
           <div className="fx-rise space-y-1.5" data-guide="ordinance-options">
-            <p className="text-[11px] text-washi/60"><Ruby>条例を決める</Ruby>（<Ruby>1か月に1回まで・工事の回数は使わない</Ruby>）</p>
+            <p className="text-[11px] text-washi/60"><Ruby>決まりを決める</Ruby>（<Ruby>1か月に1回まで・工事の回数は使わない</Ruby>）</p>
             <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-1.5">
               {ORDINANCE_KINDS.map(k => {
                 const why = canEnact(city, nodeId, currentPlayerIndex, k, money, turn);
@@ -82,7 +82,7 @@ export default function MayorSection({ city, nodeId, players, currentPlayerIndex
                     <span className="min-w-0">
                       <span className="block text-xs font-bold text-washi font-mincho"><Ruby>{info.name}</Ruby></span>
                       <span className="block text-[10px] text-washi/60 leading-snug"><Ruby>{info.effect}</Ruby></span>
-                      <span className="block text-[10px] text-kin-300/85 leading-snug"><Ruby>{`負担：${info.burden}`}</Ruby></span>
+                      <span className="block text-[10px] text-kin-300/85 leading-snug"><Ruby>{`かかるお金：${info.burden}`}</Ruby></span>
                     </span>
                   </button>
                 );
@@ -94,11 +94,11 @@ export default function MayorSection({ city, nodeId, players, currentPlayerIndex
                   onClick={() => { onEnact(null); setOpen(false); }}
                   className="min-h-11 rounded-lg border border-shu-500/40 bg-shu-700/20 hover:bg-shu-700/35 px-2 py-1.5 text-xs text-shu-100 font-mincho transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                 >
-                  <Ruby>{`今の条例（${ORDINANCE_INFO[ord.kind].name}）をやめる`}</Ruby>
+                  <Ruby>{`今の決まり（${ORDINANCE_INFO[ord.kind].name}）をやめる`}</Ruby>
                 </button>
               )}
             </div>
-            {ORDINANCE_ECONOMY.enactCost > 0 && <p className="text-[10px] text-washi/50"><Ruby>{`条例を決めるのに¥${ORDINANCE_ECONOMY.enactCost.toLocaleString()}かかる`}</Ruby></p>}
+            {ORDINANCE_ECONOMY.enactCost > 0 && <p className="text-[10px] text-washi/50"><Ruby>{`決めるのに¥${ORDINANCE_ECONOMY.enactCost.toLocaleString()}かかる`}</Ruby></p>}
           </div>
         ) : (
           <button
@@ -107,7 +107,7 @@ export default function MayorSection({ city, nodeId, players, currentPlayerIndex
             className="w-full min-h-11 rounded-lg border border-kin-500/40 bg-kin-500/15 hover:bg-kin-500/25 px-3 py-2 text-sm font-mincho font-bold text-kin-200 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
             data-guide="enact-open"
           >
-            <Ruby>町長として条例を決める</Ruby>
+            <Ruby>町長として決まりを決める</Ruby>
           </button>
         )
       )}

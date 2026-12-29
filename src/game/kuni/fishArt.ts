@@ -435,16 +435,68 @@ fffbbsbbbbbbbbbbbbb..
 ff..lllllllllllll....
 .....fff..fff.ff.....
 .....ff....ff........`, { fat: 1.1 }),
+  mendako: art(`
+......dddd......
+....dddddddd....
+.ff.dsddddsd.ff.
+.fffddddddddfff.
+..fddddddddddf..
+...dbwbbbbwbd...
+...bbebbbbebb...
+..bbbbbmmbbbbb..
+.bbbbbbbbbbbbbb.
+bblbblbblbblbblb
+bl.bl.bl.bl.bl.b`, { fat: 1.7, wave: 0 }),
+  kurione: art(`
+......bb..bb....
+.....bbbbbbbb...
+.....bwbbbbwb...
+.....bebbbbeb...
+......bbmmbb....
+ff....bbbbbb..ff
+fffff.bbssbb.fff
+..fffffbssbfffff
+....fffbssbfff..
+......bbssbb....
+......lbssbl....
+.......lbbl.....
+........ll......
+........l.......`, { fat: 1, wave: 0 }),
+  jinbe: art(`
+............f..............
+f..........ff..............
+ff........fff..............
+fff..dddddddddddddddd......
+.fffddsddsddsddsddsddddd...
+..fddsddsddsddsddsddsddddd.
+..fddddsddsddsddsddsddswddd
+.ffddsddsddsddsddsdddddeddm
+fffbbbbbbbbbbbbbbbbbsbsbbbm
+ff..lllllllllffffllllllllm.
+f.....lllllll.ffffllll.....
+...............fff.........`, { fat: 1.7, wave: 0.05 }),
+  nokogiri: art(`
+.........f..................
+f.......ff..................
+ff.....fff..................
+.ff..ddddddddddd....s.s.s.s.
+.fffdddddddddddddwdssssssss.
+..ffddddddddddddddedssssssss
+..fbbbbbbbbbbbsbbbbssssssss.
+.ff.lllllfffllllll..s.s.s.s.
+.f.......ffff...............
+..........ff................`, { fat: 1.1 }),
 } satisfies Record<string, Art>;
 export type ArtId = keyof typeof ARTS;
 
 // ===== しゅるい =====
 
-/** すむ所: 家の島の あさい うみ・ふかい うみ、よる、ちていの みずうみ、ようがん、島ごと（isles の名前） */
+/** すむ所: 家の島の あさい うみ・ふかい うみ、よる、ちていの みずうみ、ようがん、島ごと（isles の名前）、うみの そこ（もぐって すくう。つりでは来ない） */
 export const PLACES = {
   asase: 'あさい うみ', oki: 'ふかい うみ', yoru: 'よるの うみ', mizuumi: 'ちていの みずうみ', yogan: 'ようがん',
   mori: 'もりの しま', yuki: 'ゆきの しま', sabaku: 'さばくの しま', minami: 'みなみの しま', momiji: 'もみじの しま', sakura: 'さくらの しま', kinoko: 'きのこの しま',
   suishou: 'すいしょうの しま', okashi: 'おかしの しま', sora: 'くもの しま', kazan: 'かざんの しま', iseki: 'いせきの しま',
+  soko: 'うみの そこ',
 } as const;
 export type PlaceId = keyof typeof PLACES;
 
@@ -530,6 +582,22 @@ export const FISH_KINDS: readonly FishKind[] = [
   k('iseki', 'ammo', 'アンモナイト', 'ammo', 3, 40, ['kuri', 'suna', 'shu', 'suna', 'kitsune']),
   k('iseki', 'coela', 'シーラカンス', 'kodai', 4, 180, ['kon', 'ai', 'sora', 'kon', 'mizu', 'momo']),
   k('iseki', 'ougon', 'いにしえの りゅう', 'ryu', 5, 1500, ['midori', 'seiji', 'usumizu', 'kogane', 'kogane', 'aka', 'hikari'], true),
+  // うみの そこ（umi.ts。もぐって あみで すくう）
+  k('soko', 'chocho', 'チョウチョウウオ', 'taka', 1, 18, ['ki', 'hikari', 'shiro', 'daidai', 'kuro', 'kuro']),
+  k('soko', 'kamasu', 'カマス', 'hoso', 1, 40, ['midori', 'gin', 'shiro', 'ki', 'sora']),
+  k('soko', 'kinme', 'キンメダイ', 'uo', 2, 40, ['aka', 'aka', 'shu', 'shu', 'momo', 'beni']),
+  k('soko', 'utsubo', 'ウツボ', 'unagi', 2, 90, ['kuri', 'kitsune', 'suna', 'tsuchi', 'ki', 'aka']),
+  k('soko', 'mendako', 'メンダコ', 'mendako', 2, 20, ['shu', 'momo', 'usumomo', 'shu', 'usumomo', 'beni']),
+  k('soko', 'kurione', 'クリオネ', 'kurione', 2, 4, ['usumizu', 'usumizu', 'mizu', 'shiro', 'daidai', 'shu'], true),
+  k('soko', 'oumu', 'オウムガイ', 'ammo', 3, 25, ['kinari', 'shiro', 'momo', 'kinari', 'aka', 'kuri']),
+  k('soko', 'nokogiri', 'ノコギリザメ', 'nokogiri', 3, 150, ['tsuchi', 'kitsune', 'kinari', 'tsuchi', 'gin', 'beni']),
+  k('soko', 'manta', 'マンタ', 'ei', 3, 400, ['kon', 'ai', 'shiro', 'kon', 'usumizu', 'kuro']),
+  k('soko', 'kaguya', 'かぐやくらげ', 'kurage', 3, 60, ['hikari', 'kinari', 'ki', 'hikari', 'kogane', 'daidai'], true),
+  k('soko', 'otohime', 'おとひめうお', 'taka', 4, 50, ['momo', 'usumomo', 'shiro', 'seiji', 'kogane', 'shu'], true),
+  k('soko', 'jinbe', 'ジンベエザメ', 'jinbe', 5, 1000, ['ai', 'sora', 'shiro', 'ai', 'usumizu', 'kon']),
+  k('soko', 'sennen', 'せんねんガメ', 'kame', 5, 500, ['midori', 'wakaba', 'kinari', 'kogane', 'kogane', 'kuri']),
+  k('soko', 'daiou', 'ダイオウイカ', 'ika', 5, 1200, ['beni', 'aka', 'shu', 'beni', 'usumomo', 'kuro']),
+  k('soko', 'ryujin', 'りゅうじん', 'ryu', 5, 3000, ['ai', 'seiji', 'usumizu', 'kogane', 'hikari', 'aka', 'hikari'], true),
 ];
 export const KIND_COUNT = FISH_KINDS.length;
 export const KIND_BY_ID: ReadonlyMap<string, FishKind> = new Map(FISH_KINDS.map(f => [f.id, f]));

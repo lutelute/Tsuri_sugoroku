@@ -26,9 +26,9 @@ export default function FishGuide({ fish, seat }: { fish: Fish; seat?: number })
     <details className="mt-3 bg-ai-950/55 rounded-xl border border-kin-500/30 px-3 text-xs text-washi">
       <summary className="cursor-pointer text-sm py-3 font-bold text-kin-200"><Ruby>この魚に会える釣り場</Ruby>（{spots.length}）</summary>
       {player ? <>
-        <p className="text-washi/75"><Ruby>今の道具で、この魚が最初の１匹にかかる割合です。釣り方ごとに一番高い割合を表示します。</Ruby></p>
+        <p className="text-washi/75"><Ruby>今の道具で、最初の１匹にこの魚が食いつく確率です。釣り方ごとに、一番高いものを出しています。</Ruby></p>
         <div className="flex gap-1 my-2">
-          {['近い順', 'かかりやすい順'].map((label, i) => (
+          {['近い順', '釣れやすい順'].map((label, i) => (
             <button key={label} type="button" aria-pressed={byOdds === !!i} onClick={() => setByOdds(!!i)}
               className={'flex-1 min-h-10 rounded-lg ' + (byOdds === !!i ? 'bg-kin-300 text-ai-950 font-bold' : 'bg-ai-800 text-washi')}>
               <Ruby>{label}</Ruby>
@@ -54,7 +54,7 @@ export default function FishGuide({ fish, seat }: { fish: Fish; seat?: number })
         </p>
       </> : <p className="mb-2 text-washi/70"><Ruby>旅の途中で開くと、今いるマスからの道もわかるよ。</Ruby></p>}
       {commonTip && <p className="text-kin-200 pb-2"><Ruby>{commonTip}</Ruby></p>}
-      {!spots.length && <p className="pb-3"><Ruby>通常の釣り場では見つかりません</Ruby></p>}
+      {!spots.length && <p className="pb-3"><Ruby>ふつうの釣り場では見つかりません</Ruby></p>}
       {ranked.slice(0, all ? undefined : 3).map(({ node, route, chance, reason }) => (
         <div key={node.id} className="border-t border-washi/15 py-2">
           <div className="flex items-center gap-2 flex-wrap">

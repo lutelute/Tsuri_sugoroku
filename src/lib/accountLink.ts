@@ -29,17 +29,17 @@ export async function verifyAccount(username: string, password: string): Promise
   try {
     found = await lookupUserByUsername(name);
   } catch {
-    return { ok: false, message: '検索に失敗しました' };
+    return { ok: false, message: 'つながりませんでした。少し待って、もう一度ためしてね' };
   }
-  if (!found) return { ok: false, message: 'ユーザーが見つかりません' };
+  if (!found) return { ok: false, message: 'そのなまえの人は、まだいません。なまえを確かめてね' };
   try {
-    if (!await signInSeat(found.uid, accountEmail(name), password)) return { ok: false, message: 'ユーザー情報が一致しません' };
+    if (!await signInSeat(found.uid, accountEmail(name), password)) return { ok: false, message: 'なまえとパスワードが合いません' };
     // 名前の逆引きが無い古いアカウントは、ここで本人が書き足す
     registerUsername(found.uid, found.displayName).catch(() => {});
     return { ok: true, account: found };
   } catch (e: unknown) {
     if (e instanceof Error && e.message.includes('network')) return { ok: false, message: 'インターネットにつながっていません' };
-    return { ok: false, message: 'パスワードが正しくありません' };
+    return { ok: false, message: 'パスワードがちがいます' };
   }
 }
 
@@ -63,6 +63,6 @@ export async function createAccount(username: string, password: string): Promise
     if (msg.includes('weak-password')) return { ok: false, message: 'パスワードは6文字以上にしてね' };
     if (msg.includes('invalid-email')) return { ok: false, message: 'このなまえは使えません（英字と数字がおすすめ）' };
     if (msg.includes('network')) return { ok: false, message: 'インターネットにつながっていません' };
-    return { ok: false, message: '登録に失敗しました' };
+    return { ok: false, message: '登録できませんでした。もう一度ためしてね' };
   }
 }

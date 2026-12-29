@@ -48,7 +48,7 @@ export default function CardShop({ money, handSize, onBuy, onClose }: CardShopPr
         {/* 暖簾風の見出し */}
         {thanks > 0 && (
           <span key={thanks} className="absolute right-3 top-14 z-10 pointer-events-none">
-            <Stamp tone="shu" size={52} vertical tilt={12}>毎度</Stamp>
+            <Stamp tone="shu" size={52} vertical tilt={12}>どうぞ</Stamp>
           </span>
         )}
         <div className="relative px-4 sm:px-5 pt-3 pb-2.5 border-b border-[#9a6f24]/30 bg-gradient-to-b from-ai-700 to-ai-800 text-washi">
@@ -59,14 +59,14 @@ export default function CardShop({ money, handSize, onBuy, onClose }: CardShopPr
             </div>
             <div className="text-right text-xs font-mincho leading-relaxed">
               <div><Ruby>所持金</Ruby> <span className="font-bold tabular-nums text-kin-300 text-sm">¥{money.toLocaleString()}</span></div>
-              <div className={full ? 'text-shu-400 font-bold' : 'text-washi/75'}><Ruby>手札</Ruby> <span className="tabular-nums">{handSize}/{MAX_HAND}</span></div>
+              <div className={full ? 'text-shu-400 font-bold' : 'text-washi/75'}><Ruby>手持ちのカード</Ruby> <span className="tabular-nums">{handSize}/{MAX_HAND}</span></div>
             </div>
           </div>
         </div>
 
         {full && (
           <p className="mx-4 mt-3 rounded-lg bg-[#a92e1d]/10 border border-[#a92e1d]/30 px-3 py-1.5 text-xs font-bold text-[#a92e1d] text-center">
-            <Ruby>{`手札がいっぱい（${MAX_HAND}枚まで）。カードを使ってからまた来よう`}</Ruby>
+            <Ruby>{`手持ちのカードがいっぱい（${MAX_HAND}枚まで）。カードを使ってからまた来よう`}</Ruby>
           </p>
         )}
 
@@ -75,7 +75,7 @@ export default function CardShop({ money, handSize, onBuy, onClose }: CardShopPr
             const info = CARD_INFO[id];
             const price = cardPrice(id, turn) ?? 0;
             const short = money < price;
-            const reason = full ? '手札がいっぱい' : short ? 'お金が足りない' : null;
+            const reason = full ? '手持ちのカードがいっぱい' : short ? 'お金が足りない' : null;
             return (
               <li
                 key={id}
@@ -103,8 +103,8 @@ export default function CardShop({ money, handSize, onBuy, onClose }: CardShopPr
         </ul>
 
         <div className="shrink-0 px-4 pb-3 pt-2 border-t border-[#9a6f24]/20">
-          <p className="text-[10px] text-[#7a5a2a] text-center mb-1.5"><Ruby>特急と誘致は売っていない。村のマスで引けるかも</Ruby></p>
-          <Button onClick={onClose} variant="primary" size="md" className="w-full"><Ruby>店を出る</Ruby></Button>
+          <p className="text-[10px] text-[#7a5a2a] text-center mb-1.5"><Ruby>「特急」と「無料で1軒」は売っていない。村のマスでもらえるかも</Ruby></p>
+          <Button onClick={onClose} cap="Esc" variant="primary" size="md" className="w-full"><Ruby>店を出る</Ruby></Button>
         </div>
       </div>
     </div>,

@@ -13,11 +13,11 @@ import Ruby from '../shared/Ruby';
 
 // レア度の印（図鑑と同じ並びの色を、和紙の上で見える濃さにしたもの）
 const RARITY_TAG: Record<FishRarity, { label: string; dot: string }> = {
-  common: { label: 'コモン', dot: 'var(--color-washi-300)' },
-  uncommon: { label: 'アンコモン', dot: '#2f9e6e' },
+  common: { label: 'ふつう', dot: 'var(--color-washi-300)' },
+  uncommon: { label: 'ややレア', dot: '#2f9e6e' },
   rare: { label: 'レア', dot: 'var(--color-ai-400)' },
-  legendary: { label: 'レジェンダリー', dot: 'var(--color-kin-600)' },
-  mythical: { label: 'ミシカル', dot: 'var(--color-shu-600)' },
+  legendary: { label: '伝説', dot: 'var(--color-kin-600)' },
+  mythical: { label: '幻', dot: 'var(--color-shu-600)' },
 };
 
 interface SpotCardProps {
@@ -49,7 +49,7 @@ function Shadow({ caption, fish, hidden, line, tone = 'plain' }: {
       <div className="h-[42px] flex items-center justify-center">
         {fish
           ? <FishIllustration fishId={fish.id} width={62} height={41} silhouette={hidden} className={hidden ? 'tk-shadow-fish' : ''} />
-          : <span className="seal w-8 h-8 rounded-md font-mincho text-[10px] font-bold leading-none">済</span>}
+          : <span className="seal w-8 h-8 rounded-md font-mincho text-[10px] font-bold leading-none">OK</span>}
       </div>
       <span className={`text-[11px] leading-tight font-bold text-sumi w-full ${line ? '' : 'truncate'}`}>
         {line ? <Ruby>{line}</Ruby> : fish ? (hidden ? '？？？' : <Ruby>{fish.name}</Ruby>) : <Ruby>ぜんぶ見た</Ruby>}
@@ -83,12 +83,12 @@ export default function SpotCard({ nodeId, equipment, seen, caughtFish, selectOp
         <Icon name="fish" size={16} className="text-kin-300 shrink-0" />
         <span className="font-mincho font-bold text-kin-200 text-sm"><Ruby>{node.name}</Ruby><Ruby>の釣り場</Ruby></span>
         {isSpecial && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-shu-600/35 border border-shu-400/50 text-shu-100 font-mincho"><Ruby>名所</Ruby></span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-shu-600/35 border border-shu-400/50 text-shu-100 font-mincho"><Ruby>特別な釣り場</Ruby></span>
         )}
       </div>
 
       {isSpecial && (
-        <p className="text-[11px] text-shu-400/90 leading-snug"><Ruby>特別な釣りスポット。レア魚が出やすく、大漁のチャンスも UP！</Ruby></p>
+        <p className="text-[11px] text-shu-400/90 leading-snug"><Ruby>レアな魚が出やすく、一度に何匹も釣れやすい場所！</Ruby></p>
       )}
 
       {/* 種類の数 */}
@@ -109,8 +109,8 @@ export default function SpotCard({ nodeId, equipment, seen, caughtFish, selectOp
           <span>
             <Ruby>{REGION_NAME[node.region]}</Ruby>{' '}
             {region.left > 0
-              ? <><Ruby>あと</Ruby><span className="text-kin-300 font-bold tabular-nums text-sm">{region.left}</span><Ruby>種類で制覇</Ruby></>
-              : <span className="text-emerald-300 font-bold"><Ruby>制覇した</Ruby></span>}
+              ? <><Ruby>あと</Ruby><span className="text-kin-300 font-bold tabular-nums text-sm">{region.left}</span><Ruby>種類で全部</Ruby></>
+              : <span className="text-emerald-300 font-bold"><Ruby>全部見つけた</Ruby></span>}
           </span>
           <span className="flex gap-0.5" aria-hidden="true">
             {Array.from({ length: region.goal }, (_, i) => (
@@ -123,14 +123,14 @@ export default function SpotCard({ nodeId, equipment, seen, caughtFish, selectOp
       {/* 影絵3つ: 今の道具で釣れるいちばんの大物・まだ見ていない魚・道具が足りない魚 */}
       <div className="grid grid-cols-3 gap-1.5">
         <Shadow caption="いちばんの大物" fish={spot.best} hidden={!!spot.best && !seen[spot.best.id]} />
-        <Shadow caption="まだ見ぬ魚" fish={spot.rarestUnseen} hidden />
+        <Shadow caption="まだ見ていない魚" fish={spot.rarestUnseen} hidden />
         {spot.locked
           ? <Shadow caption="道具が足りない" fish={spot.locked.fish} hidden tone="locked" line={`Lv${spot.locked.needLevel} の道具で会える`} />
           : <Shadow caption="道具は十分" fish={null} hidden={false} line="ぜんぶ狙える" />}
       </div>
       {spot.lockedCount > 1 && (
         <p className="text-[10px] text-washi/50 leading-tight">
-          <Ruby>道具を育てると、あと</Ruby><span className="tabular-nums">{spot.lockedCount}</span><Ruby>種類に会える</Ruby>
+          <Ruby>道具のレベルを上げると、あと</Ruby><span className="tabular-nums">{spot.lockedCount}</span><Ruby>種類に会える</Ruby>
         </p>
       )}
 

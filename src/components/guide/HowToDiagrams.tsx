@@ -4,7 +4,7 @@
 // - 図の中の文字は SVG なのでふりがなが付けられない。漢字は記号（マスの字・判子）だけにして、ひらがなの札を添える。
 import type { CSSProperties, ReactNode } from 'react';
 import type { DiagramId } from './howToPages';
-import { KuniAqua, KuniCave, KuniCraft, KuniDig, KuniFour, KuniForge, KuniGather, KuniGrow, KuniHome, KuniLink, KuniMix, KuniPit, KuniPlan, KuniRaise, KuniSave, KuniSea, KuniTsuri, KuniStory, KuniWho, KuniYokai } from '../kuni/KuniDiagrams';
+import { KuniAqua, KuniCave, KuniCraft, KuniDig, KuniDive, KuniDousaPage, KuniFour, KuniForge, KuniFune, KuniGather, KuniGrow, KuniHome, KuniLink, KuniMix, KuniPit, KuniPlan, KuniRaise, KuniRyugu, KuniSave, KuniSea, KuniTsuri, KuniStory, KuniWho, KuniYokai } from '../kuni/KuniDiagrams';
 import { BuildingShapes } from '../city/BuildingGlyph';
 import BinboFigure from '../city/BinboFigure';
 import { HammerShapes } from '../city/RecoveryMark';
@@ -27,6 +27,8 @@ import { ADVICE } from '../../game/cityAdvice';
 import type { AdviceVerdict } from '../../game/cityAdvice';
 import { CPU_PERSONAS } from '../../data/cpuPersonas';
 import { CPU_STYLES } from '../../game/cpuAI';
+import { MarkShape } from '../shared/Mark';
+import type { MarkName } from '../../game/markName';
 
 const W = 320;
 const H = 160;
@@ -59,15 +61,15 @@ function Kana({ x, y, children, size = 9, fill = C.washi, anchor = 'middle', wei
   );
 }
 
-/** すごろくのマス（丸に一文字） */
-function Sq({ x, y, glyph, color, r = 11 }: { x: number; y: number; glyph: string; color: string; r?: number }) {
+/** すごろくのマス（丸に絵の記号） */
+function Sq({ x, y, mark, color, r = 11 }: { x: number; y: number; mark: MarkName; color: string; r?: number }) {
   return (
     <g>
       <circle cx={x} cy={y + 1.5} r={r} fill="rgba(6,18,31,0.5)" />
       <circle cx={x} cy={y} r={r} fill={color} stroke={C.kin} strokeWidth="1.6" />
-      <text x={x} y={y + 0.5} fontSize={r * 1.15} fill="#fff" fontWeight={900} fontFamily={MINCHO} textAnchor="middle" dominantBaseline="central" stroke="#1a130c" strokeWidth={r * 0.14} style={{ paintOrder: 'stroke' }}>
-        {glyph}
-      </text>
+      <g color="#fff" stroke="rgba(20,14,8,0.5)" strokeWidth={1.6} paintOrder="stroke" strokeLinejoin="round" transform={`translate(${x - r * 0.72} ${y - r * 0.72}) scale(${(r * 1.44) / 24})`}>
+        <MarkShape name={mark} />
+      </g>
     </g>
   );
 }
@@ -116,11 +118,12 @@ function Hand({ scale = 0.62 }: { scale?: number }) {
 }
 
 /** 朱の判子（漢字＋ひらがなの読み） */
-function Seal({ x, y, text, kana, size = 44, tone = C.shu, className }: { x: number; y: number; text: string; kana?: string; size?: number; tone?: string; className?: string }) {
+function Seal({ x, y, text = '', mark, kana, size = 44, tone = C.shu, className }: { x: number; y: number; text?: string; mark?: MarkName; kana?: string; size?: number; tone?: string; className?: string }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <g className={className}>
         <rect x={-size / 2} y={-size / 2} width={size} height={size} rx={6} fill={tone} stroke="rgba(255,255,255,0.6)" strokeWidth="1.5" transform="rotate(-8)" />
+        {mark && <g color="#fff" transform={`translate(${-size * 0.3} ${-size * 0.42}) scale(${(size * 0.6) / 24})`}><MarkShape name={mark} /></g>}
         <text x={0} y={kana ? -2 : 1} fontSize={text.length > 2 ? size * 0.26 : size * 0.36} fill="#fff" fontFamily={MINCHO} fontWeight={900} textAnchor="middle" dominantBaseline="central" transform="rotate(-8)">
           {text}
         </text>
@@ -148,12 +151,12 @@ function Plot({ x, y, size = 44, owner }: { x: number; y: number; size?: number;
 
 function DiceMove() {
   const xs = [40, 96, 152, 208, 264];
-  const glyphs = ['始', '釣', '吉', '釣', '店'];
+  const marks: MarkName[] = ['torii', 'fish', 'good', 'fish', 'shop'];
   const colors = ['#2f9e6e', '#2e5e8c', '#2f9e6e', '#2e5e8c', '#d4a843'];
   return (
     <>
       <path d={`M ${xs[0]} 112 Q 68 100 ${xs[1]} 112 T ${xs[2]} 112 T ${xs[3]} 112 T ${xs[4]} 112`} fill="none" stroke={C.road} strokeWidth="3" strokeDasharray="6 5" />
-      {xs.map((x, i) => <Sq key={x} x={x} y={112} glyph={glyphs[i]} color={colors[i]} />)}
+      {xs.map((x, i) => <Sq key={x} x={x} y={112} mark={marks[i]} color={colors[i]} />)}
       <g transform="translate(62 46)">
         <g className="gd-fb gd-dm-die"><Die size={34} value={3} /></g>
       </g>
@@ -199,15 +202,15 @@ function ForkAdvice({ city }: { city: boolean }) {
       <path d={down} fill="none" stroke={C.road} strokeWidth="3" strokeLinejoin="round" />
       <path d={up} fill="none" stroke={C.kin} strokeWidth="3" strokeLinejoin="round" className="gd-flow-demo" />
       <path d={down} fill="none" stroke={C.kin} strokeWidth="3" strokeLinejoin="round" className="gd-flow-demo" />
-      <Sq x={S.x} y={S.y} glyph="道" color="#8a6a3a" r={9} />
-      <Sq x={120} y={50} glyph="道" color="#8a6a3a" r={7} />
-      <Sq x={196} y={38} glyph="道" color="#8a6a3a" r={7} />
-      <Sq x={120} y={116} glyph="道" color="#8a6a3a" r={7} />
-      <Sq x={196} y={128} glyph="道" color="#8a6a3a" r={7} />
+      <Sq x={S.x} y={S.y} mark="road" color="#8a6a3a" r={9} />
+      <Sq x={120} y={50} mark="road" color="#8a6a3a" r={7} />
+      <Sq x={196} y={38} mark="road" color="#8a6a3a" r={7} />
+      <Sq x={120} y={116} mark="road" color="#8a6a3a" r={7} />
+      <Sq x={196} y={128} mark="road" color="#8a6a3a" r={7} />
       <circle cx={270} cy={44} r={17} fill="rgba(241,216,147,0.16)" stroke={C.kin} strokeWidth="2" className="gd-fb gd-pulse" />
       <circle cx={270} cy={120} r={17} fill="rgba(241,216,147,0.16)" stroke={C.kin} strokeWidth="2" className="gd-fb gd-pulse" style={delay(-0.5)} />
-      <Sq x={270} y={44} glyph={city ? '町' : '店'} color={city ? '#2e5e8c' : '#d4a843'} />
-      <Sq x={270} y={120} glyph={city ? '町' : '釣'} color="#2e5e8c" />
+      <Sq x={270} y={44} mark={city ? 'town' : 'shop'} color={city ? '#2e5e8c' : '#d4a843'} />
+      <Sq x={270} y={120} mark={city ? 'town' : 'fish'} color="#2e5e8c" />
       {/* おすすめの金の輪（いちばんは太い輪）と、番号・理由の札 */}
       <circle cx={270} cy={120} r={16.5} fill="none" stroke={C.kin} strokeWidth="3" />
       <circle cx={270} cy={44} r={16} fill="none" stroke={C.kinD} strokeWidth="1.8" />
@@ -236,7 +239,7 @@ const PathAdvice = () => <ForkAdvice city />;
 
 function FishingFlow() {
   const xs = [12, 88, 164, 240];
-  const labels = ['なげる', 'アタリ', 'あわせる', 'まきあげる'];
+  const labels = ['なげる', 'まつ', 'タップ', 'まきあげる'];
   return (
     <>
       {xs.map((x, i) => (
@@ -329,7 +332,7 @@ function Gear() {
       <g transform="translate(276 123)">
         <g className="gd-fb gd-gear-fix">
           <circle r={13} fill="#14b8a6" stroke={C.kin} strokeWidth="1.5" />
-          <text y={1} fontSize={14} fill="#fff" fontFamily={MINCHO} fontWeight={900} textAnchor="middle" dominantBaseline="central">湯</text>
+          <g color="#fff" transform="translate(-8.6 -8.6) scale(0.72)"><MarkShape name="onsen" /></g>
         </g>
       </g>
       <Kana x={276} y={150} size={8} fill={C.kin}>なおす</Kana>
@@ -338,13 +341,13 @@ function Gear() {
 }
 
 function Squares() {
-  const items = [
-    { g: '祭', c: '#e8a23a', k: 'おまつり' },
-    { g: '店', c: '#d4a843', k: 'つりぐてん' },
-    { g: '湯', c: '#14b8a6', k: 'おんせん' },
-    { g: '吉', c: '#2f9e6e', k: 'いいこと' },
-    { g: '凶', c: '#e34a33', k: 'わるいこと' },
-    { g: '籤', c: '#a855f7', k: 'くじ' },
+  const items: { g: MarkName; c: string; k: string }[] = [
+    { g: 'festival', c: '#e8a23a', k: 'おまつり' },
+    { g: 'shop', c: '#d4a843', k: 'つりぐてん' },
+    { g: 'onsen', c: '#14b8a6', k: 'おんせん' },
+    { g: 'good', c: '#2f9e6e', k: 'ラッキー' },
+    { g: 'bad', c: '#e34a33', k: 'ピンチ' },
+    { g: 'question', c: '#a06cc9', k: 'ハテナ' },
   ];
   return (
     <>
@@ -354,7 +357,7 @@ function Squares() {
           <g key={it.g}>
             <g transform={`translate(${x} 66)`}>
               <g className="gd-fb gd-sq-pop" style={delay(i * 0.3)}>
-                <Sq x={0} y={0} glyph={it.g} color={it.c} r={18} />
+                <Sq x={0} y={0} mark={it.g} color={it.c} r={18} />
               </g>
             </g>
             <Kana x={x} y={106} size={9}>{it.k}</Kana>
@@ -362,7 +365,7 @@ function Squares() {
         );
       })}
       <path d="M 180 124 H 300" stroke={C.road} strokeWidth="1" />
-      <Kana x={240} y={142} size={9} fill={C.kin}>うんめいの ふだ</Kana>
+      <Kana x={240} y={142} size={9} fill={C.kin}>カードを めくる</Kana>
       <path d="M 20 124 H 140" stroke={C.road} strokeWidth="1" />
       <Kana x={80} y={142} size={9} fill={C.kin}>よりみち</Kana>
     </>
@@ -372,7 +375,7 @@ function Squares() {
 function GoalScore() {
   const segs = [
     { w: 58, c: C.ai, k: 'さかな' },
-    { w: 40, c: C.purple, k: 'めずらしさ' },
+    { w: 40, c: C.purple, k: 'レア' },
     { w: 34, c: C.green, k: 'ちほう' },
     { w: 30, c: C.shu, k: 'じゅんばん' },
   ];
@@ -380,7 +383,7 @@ function GoalScore() {
   return (
     <>
       <path d="M 10 110 H 92" stroke={C.road} strokeWidth="3" strokeDasharray="6 5" />
-      <Sq x={70} y={110} glyph="旗" color="#e34a33" r={12} />
+      <Sq x={70} y={110} mark="flag" color="#e34a33" r={12} />
       <g transform="translate(90 62)">
         <path d="M 0 0 V 46" stroke={C.washi} strokeWidth="2" />
         <path d="M 0 0 L 24 7 L 0 14 Z" fill={C.shu} className="gd-fb gd-flag" style={{ transformOrigin: '0px 7px' }} />
@@ -412,8 +415,8 @@ function Destination() {
     <>
       <path d={`M ${pts.map(p => `${p.x} ${p.y}`).join(' L ')}`} fill="none" stroke={C.road} strokeWidth="3" strokeLinejoin="round" />
       <line x1={52} y1={104} x2={250} y2={70} stroke={C.shu} strokeWidth="2.4" className="gd-flow-demo" />
-      {pts.slice(0, 3).map((p, i) => <Sq key={i} x={p.x} y={p.y} glyph={i === 1 ? '町' : '道'} color={i === 1 ? '#2e5e8c' : '#8a6a3a'} r={i === 1 ? 11 : 8} />)}
-      <Sq x={262} y={64} glyph="町" color="#2e5e8c" r={12} />
+      {pts.slice(0, 3).map((p, i) => <Sq key={i} x={p.x} y={p.y} mark={i === 1 ? 'town' : 'road'} color={i === 1 ? '#2e5e8c' : '#8a6a3a'} r={i === 1 ? 11 : 8} />)}
+      <Sq x={262} y={64} mark="town" color="#2e5e8c" r={12} />
       <g transform="translate(270 22)">
         <path d="M 0 0 V 34" stroke={C.washi} strokeWidth="2" />
         <path d="M 0 0 L 26 8 L 0 16 Z" fill={C.shu} className="gd-fb gd-flag" style={{ transformOrigin: '0px 8px' }} />
@@ -469,13 +472,13 @@ function BuildGrow() {
   );
 }
 
-function DemandBar({ x, kanji, kana, cls }: { x: number; kanji: string; kana: string; cls: string }) {
+function DemandBar({ x, mark, kana, cls }: { x: number; mark: BuildingKind; kana: string; cls: string }) {
   return (
     <g>
       <rect x={x - 8} y={22} width={16} height={84} rx={3} fill="rgba(0,0,0,0.35)" stroke="rgba(241,216,147,0.3)" />
       <path d={`M ${x - 8} 64 H ${x + 8}`} stroke="rgba(244,236,216,0.4)" />
       <rect x={x - 6} y={cls === 'down' ? 64 : 26} width={12} height={38} fill={cls === 'down' ? C.shu : C.green} className={`${cls === 'down' ? 'gd-fb-t' : 'gd-fb-b'} gd-dd-${cls}`} />
-      <text x={x} y={124} fontSize={13} fill={C.washi} fontFamily={MINCHO} fontWeight={800} textAnchor="middle">{kanji}</text>
+      <g transform={`translate(${x - 10.5} 108) scale(0.88)`}><BuildingShapes kind={mark} /></g>
       <Kana x={x} y={138} size={8}>{kana}</Kana>
     </g>
   );
@@ -484,9 +487,9 @@ function DemandBar({ x, kanji, kana, cls }: { x: number; kanji: string; kana: st
 function Demand() {
   return (
     <>
-      <DemandBar x={30} kanji="住" kana="じゅう" cls="up" />
-      <DemandBar x={74} kanji="商" kana="しょう" cls="mid" />
-      <DemandBar x={118} kanji="工" kana="こう" cls="down" />
+      <DemandBar x={30} mark="res" kana="じゅうたく" cls="up" />
+      <DemandBar x={74} mark="com" kana="おみせ" cls="mid" />
+      <DemandBar x={118} mark="ind" kana="こうじょう" cls="down" />
       <Kana x={74} y={154} size={9} fill={C.kin}>みどりが のびると そだつ</Kana>
       {/* この町に足りないもの（町の画面に出る行） */}
       <Kana x={128} y={15} anchor="start" size={8} fill="rgba(244,236,216,0.75)">たりないもの</Kana>
@@ -531,7 +534,7 @@ function Monopoly() {
           </g>
         </g>
       ))}
-      <Kana x={121} y={98} size={9}>もとの くかくを ぜんぶ じぶんの たてものに</Kana>
+      <Kana x={121} y={98} size={9}>はじめの とちを ぜんぶ じぶんの たてものに</Kana>
       <Seal x={278} y={54} text="独占" kana="どくせん" size={50} className="gd-fb gd-stamp-late" />
       <g className="gd-late-pop">
         <Kana x={160} y={134} size={15} fill={C.kin}>{`しゅうにゅう ×${CITY_ECONOMY.monopolyMul}`}</Kana>
@@ -540,12 +543,12 @@ function Monopoly() {
   );
 }
 
-function Card({ glyph, color, kana }: { glyph: string; color: string; kana: string }) {
+function Card({ mark, color, kana }: { mark: MarkName; color: string; kana: string }) {
   return (
     <g>
       <rect x={-20} y={-30} width={40} height={60} rx={5} fill="#f6efdc" stroke={color} strokeWidth="2" />
       <rect x={-20} y={-30} width={40} height={11} rx={4} fill={color} />
-      <text x={0} y={6} fontSize={22} fill={color} fontFamily={MINCHO} fontWeight={900} textAnchor="middle" dominantBaseline="central">{glyph}</text>
+      <g color={color} transform="translate(-11.5 -8) scale(0.96)"><MarkShape name={mark} cut="#f6efdc" /></g>
       <text x={0} y={25} fontSize={6.5} fill="#2a2118" fontFamily={SANS} fontWeight={700} textAnchor="middle">{kana}</text>
     </g>
   );
@@ -554,19 +557,19 @@ function Card({ glyph, color, kana }: { glyph: string; color: string; kana: stri
 function Cards() {
   return (
     <>
-      <g transform="translate(92 104) rotate(-12)"><Card glyph="牛" color="#8a5a2a" kana="ぎゅうほ" /></g>
-      <g transform="translate(168 104) rotate(12)"><Card glyph="保" color="#2f7a6e" kana="ほけん" /></g>
+      <g transform="translate(92 104) rotate(-12)"><Card mark="snail" color="#8a5a2a" kana="のろのろ" /></g>
+      <g transform="translate(168 104) rotate(12)"><Card mark="shield" color="#2f7a6e" kana="ほけん" /></g>
       <g transform="translate(130 98)">
-        <g className="gd-fb gd-card-fly"><Card glyph="急" color="#c63a26" kana="きゅうこう" /></g>
+        <g className="gd-fb gd-card-fly"><Card mark="dice2" color="#c63a26" kana="きゅうこう" /></g>
       </g>
-      <Kana x={130} y={150} size={9}>てふだ（4まいまで）</Kana>
+      <Kana x={130} y={150} size={9}>カードは 4まいまで</Kana>
       <g transform="translate(250 58)">
         <g className="gd-dice-b"><Die size={30} value={4} /></g>
         <Die size={30} value={3} />
       </g>
       <Kana x={266} y={104} size={10} fill={C.kin}>サイコロ 2こ！</Kana>
       <path d="M 170 66 Q 200 40 226 52" fill="none" stroke={C.kin} strokeWidth="1.4" strokeDasharray="4 4" />
-      <Kana x={40} y={30} anchor="start" size={9}>ふだを タップ → 「つかう」</Kana>
+      <Kana x={40} y={30} anchor="start" size={9}>カードを タップ → 「つかう」</Kana>
     </>
   );
 }
@@ -576,17 +579,17 @@ function Specialty() {
   return (
     <>
       <path d="M 26 70 C 20 34 70 18 120 22 C 168 26 186 58 172 92 C 160 124 110 136 66 126 C 36 118 30 100 26 70 Z" fill="rgba(229,213,168,0.18)" stroke="rgba(241,216,147,0.55)" strokeWidth="1.5" strokeDasharray="5 4" />
-      <Kana x={100} y={146} size={9}>おなじ ちほうの めいさん</Kana>
+      <Kana x={100} y={146} size={9}>おなじ ちほうの めいぶつ</Kana>
       {spots.map((p, i) => (
         <g key={i}>
           <circle cx={p.x} cy={p.y} r={15} fill="#fbf6e8" stroke="rgba(154,111,36,0.6)" strokeWidth="1.4" />
           <circle cx={p.x} cy={p.y} r={15} fill="none" stroke={P1} strokeWidth="3.4" className="gd-fb gd-spec-own" style={delay(i * 0.9)} />
-          <text x={p.x} y={p.y + 1} fontSize={14} fill="#7a5a2a" fontFamily={MINCHO} fontWeight={900} textAnchor="middle" dominantBaseline="central">名</text>
+          <g color="#7a5a2a" transform={`translate(${p.x - 9} ${p.y - 9}) scale(0.75)`}><MarkShape name="gift" cut="#fbf6e8" /></g>
         </g>
       ))}
-      <Seal x={244} y={58} text="顔役" kana="かおやく" size={50} className="gd-fb gd-stamp-late" />
+      <Seal x={244} y={58} text="名物王" kana="めいぶつおう" size={50} className="gd-fb gd-stamp-late" />
       <g className="gd-late-pop">
-        <Kana x={244} y={112} size={10} fill={C.washi}>ちほう どくせん</Kana>
+        <Kana x={244} y={112} size={10} fill={C.washi}>ぜんぶ あつめる</Kana>
         <Kana x={244} y={132} size={15} fill={C.kin}>{`×${SPECIALTY_ECONOMY.monopolyMul}`}</Kana>
       </g>
     </>
@@ -654,7 +657,7 @@ function Seasons() {
         <rect x={250} y={30} width={26} height={90} rx={3} fill="rgba(0,0,0,0.3)" />
         <rect x={252} y={32} width={22} height={86} rx={2} fill={C.ai} className="gd-fb-b gd-season-com" />
         <Kana x={209} y={136} size={8.5}>かんこう</Kana>
-        <Kana x={263} y={136} size={8.5}>しょうぎょう</Kana>
+        <Kana x={263} y={136} size={8.5}>おみせ</Kana>
         <Kana x={236} y={152} size={9} fill={C.kin}>しゅうにゅうが かわる</Kana>
       </g>
     </>
@@ -667,8 +670,8 @@ function YearEnd() {
     <>
       <text x={264} y={38} fontSize={24} fill={C.washi} fontFamily={MINCHO} fontWeight={900} textAnchor="middle">3月</text>
       <Kana x={264} y={53} size={9}>さんがつ</Kana>
-      <Kana x={264} y={76} size={11} fill={C.kin}>だいけっさん</Kana>
-      <Kana x={264} y={94} size={9}>ばんづけ と しょうごう</Kana>
+      <Kana x={264} y={76} size={11} fill={C.kin}>1ねんの まとめ</Kana>
+      <Kana x={264} y={94} size={9}>ランキング と しょう</Kana>
       <path d="M 30 132 H 212" stroke="rgba(244,236,216,0.4)" />
       {bars.map((b, i) => (
         <g key={b.x}>
@@ -676,7 +679,7 @@ function YearEnd() {
           <Kana x={b.x} y={148} size={9}>{`${i + 1}い`}</Kana>
         </g>
       ))}
-      <Seal x={58} y={30} text="長者" kana="ちょうじゃ" size={38} className="gd-fb gd-stamp-late" />
+      <Seal x={58} y={30} text="1位" kana="いちい" size={38} className="gd-fb gd-stamp-late" />
       {[[70, '#f1d893'], [120, '#e34a33'], [160, '#7fa9cd'], [200, '#f1d893'], [96, '#5cb85c'], [140, '#f4a6b8']].map(([x, c], i) => (
         <rect key={i} x={x as number} y={6} width={4} height={7} fill={c as string} className="gd-confetti" style={{ ...delay(i * 0.3), '--dx': `${(i % 2 ? 1 : -1) * 10}px` } as CSSProperties} />
       ))}
@@ -693,7 +696,7 @@ function Recovery() {
     <>
       <path d="M 16 118 H 304" stroke="rgba(244,236,216,0.35)" />
       {/* 被災した建物（傾いてひびが入っている） */}
-      <Seal x={30} y={32} text="災" kana="さいがい" size={34} />
+      <Seal x={30} y={32} mark="bad" kana="さいがい" size={34} />
       <g transform="rotate(-10 70 96)">
         <Building x={70} y={96} kind="res" level={2} size={46} />
       </g>
@@ -714,7 +717,7 @@ function Recovery() {
           <HammerShapes />
         </g>
       </g>
-      <Kana x={166} y={108} size={10} fill={C.kin}>ふっこうとくじゅ</Kana>
+      <Kana x={166} y={108} size={10} fill={C.kin}>ふっこう</Kana>
       <Kana x={166} y={122} size={9}>{`${RECOVERY.months}かげつ`}</Kana>
       {/* 新しい建物が安く建つ */}
       <path d="M 196 86 H 222 M 216 81 L 222 86 L 216 91" stroke={C.road} strokeWidth="2.4" fill="none" />
@@ -760,9 +763,9 @@ function Flag() {
 }
 
 const RIG_KANA: Record<FishingRig, { name: string; note: string }> = {
-  kazu: { name: 'かずねらい', note: 'こものが たくさん' },
-  futsu: { name: 'ふつう', note: 'なにが かかるかな' },
-  oomono: { name: 'おおものねらい', note: 'めずらしい さかな' },
+  kazu: { name: 'かずを ねらう', note: 'ちいさい さかな' },
+  futsu: { name: 'おまかせ', note: 'なにが つれるかな' },
+  oomono: { name: 'おおもの', note: 'レアな さかな' },
 };
 
 /** 仕掛けを選ぶ: 3枚の札が順に光る。大物ねらいは2回ぶん。下に「雑魚は手早く」 */
@@ -794,8 +797,8 @@ function Rigs() {
       <g transform="translate(40 132)">
         <g className="gd-fb gd-rg-quick"><FishShape scale={0.8} /></g>
       </g>
-      <Kana x={76} y={140} anchor="start" size={9} fill={C.kin}>ざこは てばやく</Kana>
-      <Kana x={76} y={153} anchor="start" size={8}>どうぐが そだつと あわせた だけで つれる</Kana>
+      <Kana x={76} y={140} anchor="start" size={9} fill={C.kin}>かんたん つり</Kana>
+      <Kana x={76} y={153} anchor="start" size={8}>いい どうぐなら タップだけで つれる</Kana>
     </>
   );
 }
@@ -805,7 +808,7 @@ function Spot() {
   const boxes = [
     { x: 30, cap: 'まだ みていない' },
     { x: 124, cap: 'まだ みていない' },
-    { x: 218, cap: 'そだてると あえる' },
+    { x: 218, cap: 'いい どうぐで あえる' },
   ];
   return (
     <>
@@ -847,24 +850,24 @@ function Spot() {
   );
 }
 
-const QUEST_ROWS = [
-  { glyph: '建', w: 68, from: 0.2 },
-  { glyph: '旗', w: 34, from: 0.1 },
-  { glyph: '魚', w: 22, from: 0 },
+const QUEST_ROWS: { mark: MarkName; w: number; from: number }[] = [
+  { mark: 'hammer', w: 68, from: 0.2 },
+  { mark: 'flag', w: 34, from: 0.1 },
+  { mark: 'fish', w: 22, from: 0 },
 ];
 
 /** お題と今年の舞台: 棒が伸びて「達成」の判子と賞金。舞台の地方が金に染まり、そこに目的地の旗が立つ */
 function Quest() {
   return (
     <>
-      <Kana x={12} y={20} anchor="start" size={9.5} fill={C.kin}>{`4がつに おだいが ${QUEST_GROUPS.length}つ`}</Kana>
+      <Kana x={12} y={20} anchor="start" size={9.5} fill={C.kin}>{`4がつに もくひょうが ${QUEST_GROUPS.length}つ`}</Kana>
       {QUEST_ROWS.map((r, i) => {
         const y = 44 + i * 30;
         return (
-          <g key={r.glyph}>
+          <g key={r.mark}>
             <rect x={12} y={y - 10} width={20} height={20} rx={4.5} fill="rgba(12,31,51,0.75)" stroke="rgba(241,216,147,0.5)" />
             {i === 0 && <rect x={12} y={y - 10} width={20} height={20} rx={4.5} fill={C.shu} stroke="rgba(255,240,230,0.85)" className="gd-q-done" />}
-            <text x={22} y={y + 0.5} fontSize={12} fill={C.washi} fontFamily={MINCHO} fontWeight={900} textAnchor="middle" dominantBaseline="central">{r.glyph}</text>
+            <g color={C.washi} transform={`translate(15 ${y - 7}) scale(0.58)`}><MarkShape name={r.mark} /></g>
             <rect x={40} y={y - 4} width={72} height={8} rx={4} fill="rgba(0,0,0,0.35)" stroke="rgba(241,216,147,0.3)" />
             <rect x={42} y={y - 2.5} width={r.w} height={5} rx={2.5} fill={i === 0 ? C.shu : C.kinD} className="gd-fb-l gd-q-bar" style={{ '--from': r.from } as CSSProperties} />
           </g>
@@ -877,7 +880,7 @@ function Quest() {
       <Kana x={12} y={134} anchor="start" size={9} fill={C.kin} className="gd-late-pop">{`さいしょの ひとは ×${QUEST_ECONOMY.firstMul}`}</Kana>
       <Kana x={12} y={150} anchor="start" size={8.5}>だれでも たっせい できる</Kana>
       {/* 今年の舞台（隣り合う2つの地方） */}
-      <Kana x={244} y={20} size={9.5} fill={C.kin}>ことしの ぶたい</Kana>
+      <Kana x={244} y={20} size={9.5} fill={C.kin}>ちゅうもくの ちほう</Kana>
       {[
         'M 262 34 C 286 30 304 44 300 62 C 296 76 280 80 266 76 C 256 72 252 50 262 34 Z',
         'M 226 66 C 244 60 262 70 266 82 C 270 98 252 108 236 104 C 222 100 216 78 226 66 Z',
@@ -898,12 +901,12 @@ function Quest() {
 const TRAIT_ORDER: TownTraitId[] = ['koto', 'joka', 'kowan', 'kogyo', 'yukiguni', 'yunomachi'];
 const mulText = (v: number | undefined) => String(Number((v ?? 1).toFixed(2)));
 const TRAIT_KANA: Record<TownTraitId, { name: string; effect: string }> = {
-  koto: { name: 'こと・もんぜんまち', effect: `かんこう ×${mulText(TOWN_TRAITS.koto.incomeMul?.tourism)}` },
-  joka: { name: 'じょうかまち', effect: 'おしろが めいしょに' },
-  kowan: { name: 'こうわんとし', effect: `しょうぎょう ×${mulText(TOWN_TRAITS.kowan.incomeMul?.com)}` },
-  kogyo: { name: 'こうぎょうちたい', effect: 'こうがいが すくない' },
+  koto: { name: 'れきしの まち', effect: `かんこう ×${mulText(TOWN_TRAITS.koto.incomeMul?.tourism)}` },
+  joka: { name: 'おしろの まち', effect: 'おしろが めいしょに' },
+  kowan: { name: 'ぼうえきの まち', effect: `おみせ ×${mulText(TOWN_TRAITS.kowan.incomeMul?.com)}` },
+  kogyo: { name: 'こうじょうの まち', effect: 'こうがいが すくない' },
   yukiguni: { name: 'ゆきぐに', effect: 'ふゆは じゅうたく ▼' },
-  yunomachi: { name: 'ゆのまち', effect: 'ふゆは かんこう ▲' },
+  yunomachi: { name: 'おんせんの まち', effect: 'ふゆは かんこう ▲' },
 };
 
 /** 町の特色: 6つの札が順に現れる（印と色は data/cityTraits.ts から） */
@@ -920,7 +923,7 @@ function Traits() {
               <g className="gd-fb gd-sq-pop" style={delay(i * 0.35)}>
                 <circle cy={1.5} r={17} fill="rgba(6,18,31,0.5)" />
                 <circle r={17} fill={t.color} stroke={C.kin} strokeWidth="1.6" />
-                <text y={0.5} fontSize={18} fill="#fff" fontFamily={MINCHO} fontWeight={900} textAnchor="middle" dominantBaseline="central">{t.mark}</text>
+                <g color="#fff" transform="translate(-10.8 -10.8) scale(0.9)"><MarkShape name={t.mark} cut={t.color} /></g>
               </g>
             </g>
             <Kana x={x} y={y + 31} size={8.5} fill={C.kin}>{TRAIT_KANA[id].name}</Kana>
@@ -945,7 +948,7 @@ function FishMarket() {
       <g transform="translate(142 58)"><g className="gd-fb gd-fm-c3"><Coin /></g></g>
       <g className="gd-fb-b gd-fm-b2"><Building x={92} y={104} kind="com" level={2} size={36} /></g>
       <g className="gd-fb-b gd-fm-b3"><Building x={130} y={104} kind="port" size={36} /></g>
-      <Kana x={104} y={138} size={8.5}>しょうぎょうち と ぎょこう</Kana>
+      <Kana x={104} y={138} size={8.5}>おみせ と ぎょこう</Kana>
       <Kana x={104} y={151} size={9} fill={C.kin}>たかく うれる</Kana>
       {/* 工場の公害で漁場が荒れる */}
       <g className="gd-fb-b gd-fm-ind"><Building x={234} y={104} kind="ind" level={2} size={38} /></g>
@@ -959,7 +962,7 @@ function FishMarket() {
           <path d="M 14 -5 V 5 M 10 1 L 14 6 L 18 1" stroke={C.shu} strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       </g>
-      <Kana x={234} y={138} size={8.5} fill="#ef9a86">こうがいで あれると</Kana>
+      <Kana x={234} y={138} size={8.5} fill="#ef9a86">こうがいが ひどいと</Kana>
       <Kana x={234} y={151} size={9} fill="#ef9a86">やすくなる</Kana>
       {/* 7月は釣り大会 */}
       <Seal x={292} y={40} text="大会" kana="たいかい" size={36} className="gd-fb gd-stamp-late" />
@@ -980,24 +983,24 @@ function Rail() {
       <Plot x={A} y={54} size={34} owner={P1} />
       <Building x={A} y={54} kind="res" level={1} size={26} />
       <path d={`M ${A} ${y} H ${B}`} stroke={C.road} strokeWidth="3" strokeDasharray="6 5" />
-      {routes.map(x => <Sq key={x} x={x} y={y} glyph="道" color="#8a6a3a" r={6.5} />)}
+      {routes.map(x => <Sq key={x} x={x} y={y} mark="road" color="#8a6a3a" r={6.5} />)}
       {/* 線路（敷くと左から延びる） */}
       <g className="gd-fb-l gd-rl-rail">
         <line x1={54} y1={y} x2={266} y2={y} stroke="#14100c" strokeWidth="8" />
         <line x1={54} y1={y} x2={266} y2={y} stroke="#fbf6e8" strokeWidth="3.4" strokeDasharray="7 7" />
       </g>
-      <Sq x={A} y={y} glyph="町" color="#2e5e8c" r={12} />
-      <Sq x={B} y={y} glyph="町" color="#2e5e8c" r={12} />
+      <Sq x={A} y={y} mark="town" color="#2e5e8c" r={12} />
+      <Sq x={B} y={y} mark="town" color="#2e5e8c" r={12} />
       <g transform={`translate(${routes[0] + 2} ${y + 6})`}>
         <g className="gd-fb gd-rl-hand"><Hand /></g>
       </g>
-      <Kana x={184} y={152} size={9} fill={C.kin}>となりの みちに しく</Kana>
+      <Kana x={184} y={152} size={9} fill={C.kin}>となりの みちに つくる</Kana>
       <Kana x={284} y={152} size={8} fill="rgba(244,236,216,0.65)">まいつき いじひ</Kana>
       {/* 自分の駒: 線路は歩数を使わずに通り抜ける（止まれない） */}
       <g transform={`translate(${B} ${y - 12})`}>
         <g className="gd-rl-me"><Pin color={P1} /></g>
       </g>
-      <Kana x={166} y={62} size={9.5} fill={C.kin} className="gd-rl-lbl">あるかずに とおりぬける</Kana>
+      <Kana x={166} y={62} size={9.5} fill={C.kin} className="gd-rl-lbl">サイコロを つかわず とおれる</Kana>
       {/* ほかの人が通ると、持ち主に運賃 */}
       <g transform={`translate(${A + 20} ${y - 12})`}>
         <g className="gd-rl-other"><Pin color={P2} scale={0.9} /></g>
@@ -1049,7 +1052,7 @@ function Advice() {
       {/* ♡: 公園・発電所は、もうけは少なくても町の支え */}
       <g className="gd-late-pop">
         <g transform="translate(212 10)"><VerdictMark verdict="support" size={22} /></g>
-        <Kana x={240} y={20} anchor="start" size={9} fill="#7fa9cd">まちの ささえ</Kana>
+        <Kana x={240} y={20} anchor="start" size={9} fill="#7fa9cd">まちを たすける</Kana>
         <Building x={224} y={52} kind="park" size={26} />
         <Building x={256} y={52} kind="power" size={26} />
         <Kana x={262} y={78} size={7.5}>こうえん・はつでんしょ</Kana>
@@ -1073,9 +1076,9 @@ function Advice() {
 
 
 const CPU_KANA: Record<string, { name: string; note: string }> = {
-  omatsu: { name: 'おまつ', note: 'けんじつ' },
-  gonzo: { name: 'ごんぞう', note: 'どくせん ねらい' },
-  hayata: { name: 'はやた', note: 'もくてきちへ いそぐ' },
+  omatsu: { name: 'まつさん', note: 'こつこつ たてる' },
+  gonzo: { name: 'ごんぞう', note: 'まちを どくせん' },
+  hayata: { name: 'はやた', note: 'いちばんのり' },
 };
 
 /** CPU の3人: 印の判子が順に現れ、上の札（思案中の札）に「いまの狙い」が出る */
@@ -1108,7 +1111,7 @@ function Cpu() {
         <rect x={214} y={106} width={64} height={16} rx={8} fill="none" stroke="rgba(241,216,147,0.5)" />
         <Kana x={246} y={117.5} size={7.5} fill="rgba(244,236,216,0.8)">▶▶ はやおくり</Kana>
       </g>
-      <Kana x={160} y={148} size={9} fill={C.kin} className="gd-late-pop">うえの ふだに「いまの ねらい」が でる</Kana>
+      <Kana x={160} y={148} size={9} fill={C.kin} className="gd-late-pop">なにを ねらって いるかが でる</Kana>
     </>
   );
 }
@@ -1135,7 +1138,7 @@ function Mayor() {
           </g>
         );
       })}
-      <Kana x={126} y={86} size={9}>くかくの はんぶんより おおく もつと</Kana>
+      <Kana x={126} y={86} size={9}>とちの はんぶんより おおく もつと</Kana>
       <g transform="translate(282 48)">
         <g className="gd-fb gd-stamp-late">
           <MayorCrestShape r={17} color={P1} />
@@ -1143,14 +1146,14 @@ function Mayor() {
       </g>
       <Kana x={282} y={82} size={9} fill={C.kin} className="gd-late-pop">ちょうちょう</Kana>
       <g className="gd-late-pop">
-        <Kana x={20} y={126} anchor="start" size={9}>じょうれい</Kana>
+        <Kana x={20} y={126} anchor="start" size={9}>まちの きまり</Kana>
         <Kana x={252} y={126} anchor="start" size={8.5} fill={C.kin}>つきに 1かい</Kana>
         {ORDINANCE_KINDS.map((k, i) => (
           <g key={k} transform={`translate(${78 + i * 34} 112)`}>
             <OrdinanceIcon kind={k} size={26} />
           </g>
         ))}
-        <Kana x={160} y={152} size={9} fill={C.washi}>ちょうぜい・かんこう しんこう … まちごと うごかす</Kana>
+        <Kana x={160} y={152} size={9} fill={C.washi}>まちの ぜいきん・きれいな まちなみ など</Kana>
       </g>
     </>
   );
@@ -1208,6 +1211,42 @@ function PauseJoin() {
   );
 }
 
+/** キーボードのキー1つ */
+function Key({ x, y, w = 24, label }: { x: number; y: number; w?: number; label: string }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <rect y={3} width={w} height={24} rx={5} fill="#b89a63" />
+      <rect width={w} height={24} rx={5} fill="#fbf6e8" stroke="#8a6a34" strokeWidth="1.2" />
+      <text x={w / 2} y={16.5} fontSize={label.length > 2 ? 9.5 : 12} fontWeight={800} textAnchor="middle" fill={C.sumi} fontFamily={SANS}>{label}</text>
+    </g>
+  );
+}
+
+function Mouse({ x, y, on }: { x: number; y: number; on: 'left' | 'wheel' }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <rect width={30} height={42} rx={14} fill="#fbf6e8" stroke="#8a6a34" strokeWidth="1.4" />
+      {on === 'left' && <path d="M15 0H14A14 14 0 0 0 0 14v4h15Z" fill={C.shu} />}
+      <path d="M0 18H30M15 0V18" stroke="#8a6a34" strokeWidth="1.2" />
+      <rect x={12.5} y={5} width={5} height={10} rx={2.5} fill={on === 'wheel' ? C.shu : '#8a6a34'} />
+    </g>
+  );
+}
+
+function Keys() {
+  const row = (y: number, text: string) => <Kana x={126} y={y} size={10} anchor="start">{text}</Kana>;
+  return (
+    <>
+      <Key x={62} y={12} w={50} label="Enter" />{row(28, 'すすむ')}
+      {['1', '2', '3'].map((k, i) => <Key key={k} x={34 + i * 27} y={46} label={k} />)}{row(62, 'えらぶ')}
+      {['←', '↑', '→'].map((k, i) => <Key key={k} x={34 + i * 27} y={80} label={k} />)}{row(96, 'ちずを うごかす')}
+      <Key x={76} y={114} w={36} label="Esc" />{row(130, 'とじる')}
+      <Mouse x={232} y={18} on="left" /><Kana x={247} y={76} size={9}>つかんで うごかす</Kana>
+      <Mouse x={232} y={88} on="wheel" /><Kana x={247} y={146} size={9}>おおきさを かえる</Kana>
+    </>
+  );
+}
+
 const DIAGRAMS: Record<DiagramId, { draw: () => ReactNode; cycle: number }> = {
   'dice-move': { draw: DiceMove, cycle: 4.2 },
   fork: { draw: Fork, cycle: 4.6 },
@@ -1236,7 +1275,9 @@ const DIAGRAMS: Record<DiagramId, { draw: () => ReactNode; cycle: number }> = {
   'path-advice': { draw: PathAdvice, cycle: 4.6 },
   cpu: { draw: Cpu, cycle: 6 },
   'pause-join': { draw: PauseJoin, cycle: 6 },
+  keys: { draw: Keys, cycle: 6 },
   'kuni-gather': { draw: KuniGather, cycle: 5 },
+  'kuni-dousa': { draw: KuniDousaPage, cycle: 2.4 },
   'kuni-four': { draw: KuniFour, cycle: 6 },
   'kuni-dig': { draw: KuniDig, cycle: 5.5 },
   'kuni-craft': { draw: KuniCraft, cycle: 5 },
@@ -1256,6 +1297,9 @@ const DIAGRAMS: Record<DiagramId, { draw: () => ReactNode; cycle: number }> = {
   'kuni-save': { draw: KuniSave, cycle: 5 },
   'kuni-tsuri': { draw: KuniTsuri, cycle: 5 },
   'kuni-aqua': { draw: KuniAqua, cycle: 5 },
+  'kuni-dive': { draw: KuniDive, cycle: 5 },
+  'kuni-ryugu': { draw: KuniRyugu, cycle: 5 },
+  'kuni-fune': { draw: KuniFune, cycle: 5 },
 };
 
 /** 図解（ページを開いている間だけ動く） */

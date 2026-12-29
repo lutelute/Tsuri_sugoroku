@@ -27,10 +27,10 @@ const withOrd = (s: CityState, nodeId: string, kind: OrdinanceKind, by = 0): Cit
 /** 格ごとの町（盤面や町の特色の表が変わってもテストが壊れないように探す） */
 const townOf = (cls: string) => TOWN_IDS.find(id => getTownInfo(id)?.cls === cls)!;
 
-describe('町長: 区画の半分より多くを持つ人', () => {
+describe('町長: 土地の半分より多くを持つ人', () => {
   const base = createInitialCityState();
 
-  it('6区画なら4つ以上、5区画なら3つ以上で町長', () => {
+  it('6土地なら4つ以上、5土地なら3つ以上で町長', () => {
     const six = { plots: Array.from({ length: 6 }, () => null) } as TownState;
     const five = { plots: Array.from({ length: 5 }, () => null) } as TownState;
     expect(mayorThreshold(six)).toBe(4);
@@ -49,13 +49,13 @@ describe('町長: 区画の半分より多くを持つ人', () => {
     expect(mayorOf(s.towns.tokyo)).toBe(2);
   });
 
-  it('独占している人は、区画の半分に届かなくても町長', () => {
+  it('独占している人は、土地の半分に届かなくても町長', () => {
     // もとの区画数3の町が発展で6区画になり、3つを1人で持つ（独占の判定は「もとの区画数以上を1人で」）
     const s = setTown(base, 'tokyo', [P('res', 1), P('res', 1), P('com', 1), null, null, null], { base: 3 });
     expect(mayorOf(s.towns.tokyo)).toBe(1);
   });
 
-  it('町が発展して区画が増えると、町長の座が空くことがある', () => {
+  it('町が発展して土地が増えると、町長の座が空くことがある', () => {
     const plots = [P('res', 0), P('res', 0), P('res', 0), P('res', 0), P('com', 1), null];
     const s = setTown(base, 'tokyo', plots, { base: 6 });
     expect(mayorOf(s.towns.tokyo)).toBe(0);
@@ -70,37 +70,37 @@ describe('町長: 区画の半分より多くを持つ人', () => {
   });
 });
 
-describe('条例を決める', () => {
+describe('町の決まりを決める', () => {
   const base = setTown(createInitialCityState(), 'tokyo', [P('res', 0), P('res', 0), P('res', 0), P('com', 0), P('com', 1), null]);
 
   it('町長だけが決められる', () => {
-    expect(canEnact(base, 'tokyo', 1, 'tax', 99999, 5)).toBe('条例を決められるのは町長だけ');
+    expect(canEnact(base, 'tokyo', 1, 'tax', 99999, 5)).toBe('町の決まりを変えられるのは町長だけ');
     const r = enactOrdinance(base, 'tokyo', 0, 'tax', 99999, 5);
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.state.towns.tokyo.ordinance).toEqual({ kind: 'tax', by: 0, turn: 5 });
       expect(r.cost).toBe(E.enactCost);
-      expect(r.message).toContain('町税');
+      expect(r.message).toContain('町の税金');
       expect(base.towns.tokyo.ordinance).toBeUndefined(); // 元の状態は書き換えない
     }
   });
 
-  it('同じ条例は出せない・1か月に1回まで・次の月なら替えられる', () => {
+  it('同じ町の決まりは出せない・1か月に1回まで・次の月なら替えられる', () => {
     const r = enactOrdinance(base, 'tokyo', 0, 'tax', 99999, 5);
     if (!r.ok) throw new Error(r.reason);
-    expect(canEnact(r.state, 'tokyo', 0, 'tax', 99999, 6)).toBe('すでにこの条例が出ている');
-    expect(canEnact(r.state, 'tokyo', 0, 'tourism', 99999, 5)).toBe('条例は1か月に1回まで');
+    expect(canEnact(r.state, 'tokyo', 0, 'tax', 99999, 6)).toBe('もうこの決まりになっている');
+    expect(canEnact(r.state, 'tokyo', 0, 'tourism', 99999, 5)).toBe('町の決まりを変えられるのは1か月に1回まで');
     expect(canEnact(r.state, 'tokyo', 0, 'tourism', 99999, 6)).toBeNull();
   });
 
   it('やめることもできる（出ていなければやめられない）', () => {
-    expect(canEnact(base, 'tokyo', 0, null, 0, 5)).toBe('やめる条例がない');
+    expect(canEnact(base, 'tokyo', 0, null, 0, 5)).toBe('やめる決まりがない');
     const s = withOrd(base, 'tokyo', 'childcare');
     const r = enactOrdinance(s, 'tokyo', 0, null, 0, 5);
     expect(r.ok && r.state.towns.tokyo.ordinance).toBeUndefined();
   });
 
-  it('町長が替わっても条例は残り、新しい町長のものとして効く', () => {
+  it('町長が替わっても町の決まりは残り、新しい町長のものとして効く', () => {
     let s = withOrd(base, 'tokyo', 'tax', 0);
     // 1番が0番の建物を3つ買って町長に（4/6）
     for (const idx of [0, 1, 2]) {
@@ -113,7 +113,7 @@ describe('条例を決める', () => {
     expect(ordinanceContext(s.towns.tokyo)).toEqual({ kind: 'tax', mayor: 1 });
   });
 
-  it('町長がいない町では条例はお休み（効き目も負担もない）', () => {
+  it('町長がいない町では町の決まりはお休み（効き目も負担もない）', () => {
     const s = setTown(withOrd(base, 'tokyo', 'scenery'), 'tokyo', [P('res', 0), P('res', 1), null, null, null, null]);
     expect(ordinanceContext(s.towns.tokyo)).toBeNull();
     expect(ordinanceStatsEffect(s.towns.tokyo)).toEqual({ happiness: 0, pollution: 0, r: 0, i: 0 });
@@ -121,7 +121,7 @@ describe('条例を決める', () => {
   });
 });
 
-describe('条例の効き目', () => {
+describe('町の決まりの効き目', () => {
   // 工業地だけの村（住む人がいないので、需要の差が条例の分だけになる）
   const village = townOf('village');
   const n = getTownInfo(village)!.plots;
@@ -129,7 +129,7 @@ describe('条例の効き目', () => {
   const bare = setTown(createInitialCityState(), village, plots);
   const stat = (s: CityState) => computeAllStats(s).get(village)!;
 
-  it('工場誘致: 工業の需要+1.0・公害+1.5', () => {
+  it('工場無料で1軒: 工場の必要度+1.0・公害+1.5', () => {
     const a = stat(bare);
     const b = stat(withOrd(bare, village, 'factory'));
     expect(b.demand.i - a.demand.i).toBeCloseTo(E.factoryIndDemand, 1);
@@ -137,24 +137,24 @@ describe('条例の効き目', () => {
     expect(b.happiness - a.happiness).toBeCloseTo(-E.factoryPollution, 5);
   });
 
-  it('子育て支援: 住宅の需要+1.0', () => {
+  it('子育て支援: 住宅の必要度+1.0', () => {
     expect(stat(withOrd(bare, village, 'childcare')).demand.r - stat(bare).demand.r).toBeCloseTo(E.childcareResDemand, 1);
   });
 
-  it('観光振興・景観条例・町税: 幸福度が +0.5 / +2 / −1', () => {
+  it('観光振興・景観町の決まり・町の税金: 幸福度が +0.5 / +2 / −1', () => {
     const h0 = stat(bare).happiness;
     expect(stat(withOrd(bare, village, 'tourism')).happiness - h0).toBeCloseTo(E.tourismHappiness, 5);
     expect(stat(withOrd(bare, village, 'scenery')).happiness - h0).toBeCloseTo(E.sceneryHappiness, 5);
     expect(stat(withOrd(bare, village, 'tax')).happiness - h0).toBeCloseTo(E.taxHappiness, 5);
   });
 
-  it('景観条例: 工業地の新築は禁止（ほかの建物は建てられる）', () => {
+  it('きれいな町並み: 新しい工場は建てられない（ほかの建物は建てられる）', () => {
     const s = withOrd(setTown(createInitialCityState(), 'tokyo', [P('res', 0), P('res', 0), P('res', 0), P('res', 0), null, null]), 'tokyo', 'scenery');
-    expect(canBuild(s, 'tokyo', 'ind', 4, 1e9)).toBe('景観条例で工業地の新築は禁止されている');
+    expect(canBuild(s, 'tokyo', 'ind', 4, 1e9)).toBe('「きれいな町並み」の決まりで、新しい工場は建てられない');
     expect(canBuild(s, 'tokyo', 'com', 4, 1e9)).toBeNull();
   });
 
-  it('観光振興は観光名所の月収を増やし（tourismIncomeMul）、町税は町長以外の建物から決まった割合（taxRate）を取る', () => {
+  it('観光振興は観光名所の月収を増やし（tourismIncomeMul）、町の税金は町長以外の建物から決まった割合（taxRate）を取る', () => {
     const tour = P('tourism', 0);
     expect(ordinancePlotIncome({ kind: 'tourism', mayor: 0 }, tour, 1000)).toEqual({ income: Math.round(1000 * E.tourismIncomeMul), tax: 0 });
     expect(ordinancePlotIncome({ kind: 'tourism', mayor: 0 }, P('res', 0), 1000)).toEqual({ income: 1000, tax: 0 });
@@ -169,12 +169,12 @@ describe('条例の効き目', () => {
   });
 });
 
-describe('月末: 町税と条例の負担', () => {
+describe('月末: 町の税金と町の決まりの負担', () => {
   // 9月（季節の倍率なし）
   const TURN = 6;
   const town = [P('res', 0), P('res', 0), P('res', 0), P('res', 0), P('com', 1, 2), null];
 
-  it('町税: 町長以外の建物の月収の一部（taxRate）が町長へ動き、レポートに内訳が出る', () => {
+  it('町の税金: 町長以外の建物の月収の一部（taxRate）が町長へ動き、レポートに内訳が出る', () => {
     setRandomSource(() => 0.99);
     const s = withOrd(setTown(createInitialCityState(), 'tokyo', town), 'tokyo', 'tax');
     const r = simulateRound(s, 2, TURN, [10000, 10000]);
@@ -186,7 +186,7 @@ describe('月末: 町税と条例の負担', () => {
     expect(p0.taxPaid).toBe(0);
   });
 
-  it('好景気・不景気の札があっても、町税の払う額と受け取る額は同じ（景気を掛けた後の収入から取る）', () => {
+  it('好景気・不景気の札があっても、町の税金の払う額と受け取る額は同じ（景気を掛けた後の収入から取る）', () => {
     const base = withOrd(setTown(createInitialCityState(), 'tokyo', town), 'tokyo', 'tax');
     const run = (buffs: CityState['buffs']) => {
       setRandomSource(() => 0.99);
@@ -206,7 +206,7 @@ describe('月末: 町税と条例の負担', () => {
     expect(m2.income).toBe(Math.round((m0.income - m0.mayorTax!) * 1.5) + m0.mayorTax!);
   });
 
-  it('条例がなければ町税は動かない', () => {
+  it('町の決まりがなければ町の税金は動かない', () => {
     setRandomSource(() => 0.99);
     const r = simulateRound(setTown(createInitialCityState(), 'tokyo', town), 2, TURN, [10000, 10000]);
     expect(r.report.players.map(p => [p.mayorTax, p.taxPaid, p.ordinanceCost])).toEqual([[0, 0, 0], [0, 0, 0]]);
@@ -220,7 +220,7 @@ describe('月末: 町税と条例の負担', () => {
     expect(simulateRound(noMayor, 2, TURN, [0, 0]).report.players[0].ordinanceCost).toBe(0);
   });
 
-  it('CPU の月収の見込みにも町税が入る', () => {
+  it('CPU の月収の見込みにも町の税金が入る', () => {
     const s = setTown(createInitialCityState(), 'tokyo', town);
     const taxed = withOrd(s, 'tokyo', 'tax');
     // 町長は受け取るので増え、払う側は減る（幸福度−1のぶんの目減りを含む）
@@ -238,18 +238,18 @@ describe('CPU の町長', () => {
     expect(chooseOrdinance(s, 'tokyo', 0, 10000, 5)?.kind).toBe('tourism');
   });
 
-  it('他人の稼ぎが大きい町の町長は町税を選ぶ', () => {
+  it('他人の稼ぎが大きい町の町長は町の税金を選ぶ', () => {
     // 7区画のうち町長が公園4つ、ほかの3人が育った住宅を持つ
     const s = setTown(createInitialCityState(), 'tokyo', [P('park', 0), P('park', 0), P('park', 0), P('park', 0), P('res', 1, 3), P('res', 2, 3), P('res', 3, 3)]);
     expect(chooseOrdinance(s, 'tokyo', 0, 10000, 5)?.kind).toBe('tax');
   });
 
-  it('町長でなければ条例を考えない', () => {
+  it('町長でなければ町の決まりを考えない', () => {
     const s = setTown(createInitialCityState(), 'tokyo', [P('tourism', 0), P('res', 1), null, null, null, null]);
     expect(chooseOrdinance(s, 'tokyo', 0, 10000, 5)).toBeNull();
   });
 
-  it('お金がなくて建てられなくても、町長なら条例を出す（条例は工事の回数を使わないので、工事の候補には入らない）', () => {
+  it('お金がなくて建てられなくても、町長なら町の決まりを出す（町の決まりは工事の回数を使わないので、工事の候補には入らない）', () => {
     const s = setTown(createInitialCityState(), 'tokyo', tourTown);
     expect(chooseOrdinance(s, 'tokyo', 0, 500, 5)?.kind).toBe('tourism');
     expect(chooseCityAction(s, 'tokyo', 0, 500, 'steady', 20)).toBeNull();
@@ -268,7 +268,7 @@ describe('CPU の町長', () => {
     expect(mayorSeatValue(mayorState, 'tokyo', 1, 18, 'steady')).toBe(0);
   });
 
-  it('条例の見込みから負担が引かれる（公園だけの町では幸福度が変わっても収入は変わらない）', () => {
+  it('町の決まりの見込みから負担が引かれる（公園だけの町では幸福度が変わっても収入は変わらない）', () => {
     const s = setTown(createInitialCityState(), 'tokyo', [P('park', 0), P('park', 0), P('park', 0), P('park', 0), null, null]);
     const none = mayorTownValue(s, 'tokyo', 0, null);
     expect(mayorTownValue(s, 'tokyo', 0, 'tourism')).toBeCloseTo(none - E.tourismCost, 5);

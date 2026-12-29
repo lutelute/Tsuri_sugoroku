@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FishingMiniGame } from '../../game/types';
 import { MINI_GAME_INFO } from './miniGameMeta';
 import Ruby from '../shared/Ruby';
+import { useTapKey } from './useTapKey';
 
 // 同じミニゲームの説明を何回見終えたか（ページ内）。3回目からは短い帯だけにする。
 const seenCount: Partial<Record<FishingMiniGame, number>> = {};
@@ -38,13 +39,14 @@ export default function MiniGameIntro({ game, bonusText, onDone }: MiniGameIntro
     return () => clearTimeout(t);
   }, [game, duration]);
 
-  const handleSkip = (e: React.PointerEvent) => {
+  const handleSkip = (e: React.PointerEvent | KeyboardEvent) => {
     e.stopPropagation();
     if (firedRef.current || performance.now() - shownAtRef.current < SKIP_AFTER_MS) return;
     firedRef.current = true;
     seenCount[game] = (seenCount[game] ?? 0) + 1;
     onDone();
   };
+  useTapKey(handleSkip);
 
   if (compact) {
     return (

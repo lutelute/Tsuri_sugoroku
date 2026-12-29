@@ -142,6 +142,8 @@ Object.assign(MATERIAL_ART, {
   kakera: { map: { a: '#ffe06a', b: '#fffbd8', c: '#e09a2a', k: '#8a5a12', w: '#ffffff' }, rows: ['................', '.......kk.......', '.......kk.......', '......kbak......', '......kbak......', '.kkkkkbbaakkkkk.', '.kbbbbwwaaaaack.', '..kbbwwaaaaack..', '...kbbaaaaack...', '....kbaaaack....', '....kbaaaack....', '...kbaaacaack...', '...kaackkcaack..', '..kackk..kkcck..', '..kkk......kkk..', '................'] },
   esa_hikari: { rows: BAIT, map: { a: '#ffd84a', b: '#fffbd8', c: '#f09a2e', k: '#7a4a12' } },
   esa_niji: { rows: BAIT, map: { a: '#f28ac0', b: '#fff2a8', c: '#5aa8e8', k: '#4a2a72' } },
+  shinju: { map: { a: '#f0e6f4', b: '#ffffff', c: '#c8b4d8', d: '#fbd8e6', k: '#6a5a7e' }, rows: ['................', '................', '.....kkkkkk.....', '....kbbbbaak....', '...kbbbbaaaak...', '..kbbwbaaaaack..', '..kbbbaaaaaack..', '..kbbaaaaaaack..', '..kbaaaaaadack..', '..kaaaaaadddck..', '..kaaaaadddcck..', '...kaaadddcck...', '....kccccccck...', '.....kkkkkkk....', '................', '................'].map(r => r.replace(/w/g, 'b')) },
+  fune: { map: { w: '#fff7dc', s: '#e6d3a0', r: '#e34a33', m: '#5c3b20', a: '#c2935a', b: '#8f6535', k: '#3a2416', u: '#7fc6e8' }, rows: ['.......m........', '......wmw.......', '.....wwmww......', '....wwwmwww.....', '....wrrmrrw.....', '...wwrrmrrww....', '...swwwmwwws....', '...sssssssss....', '.......m........', '.k.....m.....kk.', '.kkkkkkkkkkkkak.', '..kaaaaaaaaaak..', '..kbaaaaaaaabk..', '...kbbbbbbbbk...', 'uu..kkkkkkkk..uu', '..uuu..uu..uuu..'] },
   daiku: { map: { h: '#2b2119', a: '#f1c9a0', b: '#fbe3c6', w: '#ffffff', r: '#e34a33', k: '#3a2416', n: '#2f6ea8', m: '#1f4d7c', t: '#8d929a', g: '#c2935a' }, rows: ['................', '.....kkkkkk.....', '....khhhhhhk....', '...khhhhhhhhk...', '..kwwrwwrwwrwk..', '...kwwrwwrwwkk..', '...kaaaaaaaakwk.', '...kakaaaakak...', '...kaaaaaaaak...', '...kabaaaabak...', '....kaakkaak.tt.', '.....kaaaak.tttt', '....knnwwnnk.gt.', '...knnnwwnnnkg..', '...knmnnnnmnag..', '...kkkkkkkkkkg..'] },
   tsuno: { map: { a: '#f1d893', b: '#fff7dc', c: '#b8862f', k: '#5c3b20' }, rows: ['................', '...........kk...', '..........kbk...', '.........kbak...', '........kbaak...', '.......kbaack...', '......kbbaack...', '.....kbbaaack...', '....kbbaaacck...', '...kbbaaaacck...', '...kbaaaaacck...', '...kcccccccck...', '....kkkkkkkk....', '................', '................', '................'] },
   kome: { map: { a: '#fbf7ee', b: '#ffffff', c: '#d8cfba', k: '#8a7a64' }, rows: ['................', '................', '......kk........', '.....kbak.kk....', '.....kaakkbak...', '..kk.kackkaak...', '.kbakkkk.kack...', '.kaak.kbkkkk....', '.kackkbak..kk...', '..kk.kaakkkbak..', '..kkkkackbakaak.', '.kbakkkkkaakack.', '.kaak...kackkk..', '.kack....kk.....', '..kk............', '................'] },
@@ -157,6 +159,7 @@ Object.assign(MATERIAL_ART, {
 /** 道具の絵（柄は共通、頭の色は段ごと） */
 const HEAD = [['', '', ''], ['#c2935a', '#e0b880', '#8f6535'], ['#8d929a', '#c3cad0', '#5d636d'], ['#dfe5ea', '#ffffff', '#9aa3ad'], ['#5fe0e6', '#d8fbfb', '#2f98a8']] as const;
 const TOOL_ART: Record<string, string[]> = {
+  kabuto: ['................', '......kkkk......', '......krrk......', '....kkbbaakk....', '...kbbbaaaack...', '..kbbkkkkkaack..', '..kbkwwwwwkaack.', '..kakweeewkaack.', '..kakweeewkaacgk', '..kakwwwwwkaacgk', '..kaakkkkkaacck.', '...kaaaaaaacck..', '..kkcccccccckk..', '.kgkgkkgkkgkgkk.', '.kggggggggggggk.', '..kkkkkkkkkkkk..'],
   sao: ['.............kk.', '............kak.', '...........kak.w', '..........kak..w', '.........kak...w', '........kak....w', '.......kak.....w', '......kak......w', '.....khk.......w', '....khsk......kk', '...khskggk...krr', '..khsk.kck...krr', '.khsk...kk....kk', 'khsk............', 'ksk.............', '.k..............'],
   tsuru: ['................', '....kkkkkkk.....', '...kbbbaaaakk...', '....kkkkbaaaak..', '........kkaaak..', '.........hkaak..', '........hhskaak.', '.......hhs.kaak.', '......hhs..kaak.', '.....hhs...kaak.', '....hhs.....kak.', '...hhs......kck.', '..hhs........k..', '.hhs............', '.ss.............', '................'],
   ono: ['................', '......kkk.......', '.....kbbakkk....', '....kbbaaaaak...', '....kbaaaaaahk..', '....kbaaaaahhk..', '.....kaaaahhsak.', '......kaahhskak.', '.......khhs.kk..', '......hhs.......', '.....hhs........', '....hhs.........', '...hhs..........', '..hhs...........', '..ss............', '................'],
@@ -165,7 +168,7 @@ const TOOL_ART: Record<string, string[]> = {
 };
 function toolArt(key: string): { rows: string[]; map: Record<string, string> } {
   const [a, b, c] = HEAD[Number(key.slice(-1))];
-  return { rows: TOOL_ART[key.slice(0, -1)], map: { a, b, c, k: '#241a12', h: '#8a5a34', s: '#5c3b20', g: '#d4a843', r: key.startsWith('sao') ? '#e34a33' : '#a8321f', w: '#e8eef2' } };
+  return { rows: TOOL_ART[key.slice(0, -1)], map: { a, b, c, k: '#241a12', h: '#8a5a34', s: '#5c3b20', g: '#d4a843', r: key.startsWith('sao') ? '#e34a33' : '#a8321f', w: '#e8eef2', e: '#7fc6e8' } };
 }
 
 /** 印から直に描く まぜブロックの絵（ずかん・まぜる前の見本） */

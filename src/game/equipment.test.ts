@@ -7,7 +7,7 @@ import {
 } from './equipment';
 
 describe('createInitialEquipment', () => {
-  it('竿・リール・ルアーが全てLv1・耐久100で装着済み', () => {
+  it('釣りざお・リール・ルアーが全てLv1・丈夫さ100でつける済み', () => {
     const eq = createInitialEquipment();
     expect(eq.inventory).toHaveLength(3);
     expect(eq.inventory.every(i => i.level === 1 && i.durability === 100)).toBe(true);
@@ -29,13 +29,13 @@ describe('calculateDurabilityLoss', () => {
 });
 
 describe('applyDurabilityLoss', () => {
-  it('装着中の装備だけ消耗する', () => {
+  it('使用中の道具だけ消耗する', () => {
     const eq = createInitialEquipment();
     const after = applyDurabilityLoss(eq);
     expect(after.inventory.every(i => i.durability < 100)).toBe(true);
   });
 
-  it('耐久0になった装備は自動的に外れる', () => {
+  it('丈夫さ0になった道具は自動的に外れる', () => {
     const rod = createEquipmentItem('rod', 1);
     rod.durability = 5; // 次の消耗(8)で壊れる
     const eq: PlayerEquipment = { equipped: { rod: rod.id, reel: null, lure: null }, inventory: [rod] };
@@ -46,21 +46,21 @@ describe('applyDurabilityLoss', () => {
 });
 
 describe('isBroken', () => {
-  it('耐久0以下で壊れた判定', () => {
+  it('丈夫さ0以下で壊れた判定', () => {
     expect(isBroken({ id: 'x', type: 'rod', level: 1, durability: 0 })).toBe(true);
     expect(isBroken({ id: 'x', type: 'rod', level: 1, durability: 1 })).toBe(false);
   });
 });
 
 describe('damageEquipment', () => {
-  it('装着中の装備にダメージを与え、0以下で壊れて外れる', () => {
+  it('使用中の道具にダメージを与え、0以下で壊れて外れる', () => {
     const eq = createInitialEquipment();
     const { equipment, broken } = damageEquipment(eq, 'rod', 100);
     expect(broken).toBe(true);
     expect(equipment.equipped.rod).toBeNull();
   });
 
-  it('装着していない種類へのダメージは無効', () => {
+  it('つけるしていない種類へのダメージは無効', () => {
     const eq: PlayerEquipment = { equipped: { rod: null, reel: null, lure: null }, inventory: [] };
     const { broken } = damageEquipment(eq, 'rod', 50);
     expect(broken).toBe(false);
@@ -68,7 +68,7 @@ describe('damageEquipment', () => {
 });
 
 describe('repairItem / calculateRepairCost', () => {
-  it('修理で耐久が100に戻る', () => {
+  it('修理で丈夫さが100に戻る', () => {
     const rod = createEquipmentItem('rod', 1);
     rod.durability = 30;
     const eq: PlayerEquipment = { equipped: { rod: rod.id, reel: null, lure: null }, inventory: [rod] };
@@ -76,7 +76,7 @@ describe('repairItem / calculateRepairCost', () => {
     expect(after.inventory[0].durability).toBe(100);
   });
 
-  it('修理コストは不足耐久に比例', () => {
+  it('修理コストは不足丈夫さに比例', () => {
     const rod = createEquipmentItem('rod', 1);
     rod.durability = 30;
     expect(calculateRepairCost(rod)).toBe(Math.ceil(70 * 15));
@@ -93,7 +93,7 @@ describe('mergeEquipmentItems', () => {
     return { eq, a, b };
   }
 
-  it('合体後の耐久は両入力を下回らない（新品同士でも劣化しない）', () => {
+  it('合体後の丈夫さは両入力を下回らない（新品同士でも劣化しない）', () => {
     const { eq, a, b } = twoRods(100, 100);
     const after = mergeEquipmentItems(eq, a.id, b.id);
     expect(after.inventory).toHaveLength(1);
@@ -115,7 +115,7 @@ describe('mergeEquipmentItems', () => {
     expect(after.inventory[0].durability).toBeGreaterThanOrEqual(90);
   });
 
-  it('装着中アイテムが消える側でも合体先へ装着が移行する', () => {
+  it('使用中アイテムが消える側でも合体先へつけるが移行する', () => {
     const { eq, a, b } = twoRods(50, 50); // bが装着中
     const after = mergeEquipmentItems(eq, a.id, b.id); // bを削除しaへ統合
     expect(after.equipped.rod).toBe(a.id);
@@ -132,7 +132,7 @@ describe('mergeEquipmentItems', () => {
 });
 
 describe('getEquippedLevel', () => {
-  it('未装着なら0', () => {
+  it('なしなら0', () => {
     const eq: PlayerEquipment = { equipped: { rod: null, reel: null, lure: null }, inventory: [] };
     expect(getEquippedLevel(eq, 'rod')).toBe(0);
   });

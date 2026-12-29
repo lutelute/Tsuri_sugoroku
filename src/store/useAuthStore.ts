@@ -66,11 +66,11 @@ export const useAuthStore = create<AuthState>((set) => ({
       return true;
     } catch (e: unknown) {
       clearSession(); // 認証失敗時はセッション取り消し
-      const msg = e instanceof Error ? e.message : '登録に失敗しました';
+      const msg = e instanceof Error ? e.message : '登録できませんでした。もう一度ためしてね';
       let displayMsg = msg;
-      if (msg.includes('email-already-in-use')) displayMsg = 'このユーザー名は既に使われています。\n「ログインに戻る」から既存アカウントでログインしてください。';
-      else if (msg.includes('weak-password')) displayMsg = 'パスワードは6文字以上で設定してください。';
-      else if (msg.includes('network')) displayMsg = 'ネットワークに接続できません。\n接続を確認してもう一度お試しください。';
+      if (msg.includes('email-already-in-use')) displayMsg = 'このなまえは、もう使われています。\n自分のアカウントなら「ログインに戻る」からログインしてね。';
+      else if (msg.includes('weak-password')) displayMsg = 'パスワードは6文字以上にしてね。';
+      else if (msg.includes('network')) displayMsg = 'インターネットにつながっていません。\nつながったら、もう一度ためしてね。';
       set({ loading: false, error: displayMsg });
       return false;
     }
@@ -87,12 +87,12 @@ export const useAuthStore = create<AuthState>((set) => ({
       return true;
     } catch (e: unknown) {
       clearSession(); // 認証失敗時はセッション取り消し
-      const msg = e instanceof Error ? e.message : 'ログインに失敗しました';
+      const msg = e instanceof Error ? e.message : 'ログインできませんでした。もう一度ためしてね';
       let displayMsg = msg;
-      if (msg.includes('user-not-found') || msg.includes('invalid-credential')) displayMsg = 'ユーザー名またはパスワードが正しくありません。\n初めての方は「アカウントを作成する」から登録してください。';
-      else if (msg.includes('wrong-password')) displayMsg = 'パスワードが正しくありません。\nもう一度確認して入力してください。';
-      else if (msg.includes('too-many-requests')) displayMsg = 'ログイン試行回数が上限を超えました。\nしばらく待ってから再度お試しください。';
-      else if (msg.includes('network')) displayMsg = 'ネットワークに接続できません。\n接続を確認してもう一度お試しください。';
+      if (msg.includes('user-not-found') || msg.includes('invalid-credential')) displayMsg = 'なまえかパスワードがちがいます。\nはじめての人は「アカウントを作成する」から登録してね。';
+      else if (msg.includes('wrong-password')) displayMsg = 'パスワードがちがいます。\nもう一度確かめて入れてね。';
+      else if (msg.includes('too-many-requests')) displayMsg = '何度もまちがえたので、いまはログインできません。\nしばらく待ってから、もう一度ためしてね。';
+      else if (msg.includes('network')) displayMsg = 'インターネットにつながっていません。\nつながったら、もう一度ためしてね。';
       set({ loading: false, error: displayMsg });
       return false;
     }
@@ -119,9 +119,9 @@ export const useAuthStore = create<AuthState>((set) => ({
         set({ user: cred.user, loading: false, isGuest: true });
         return true;
       } catch (e2: unknown) {
-        const msg = e2 instanceof Error ? e2.message : 'ゲストログインに失敗しました';
+        const msg = e2 instanceof Error ? e2.message : 'ゲストで始められませんでした。もう一度ためしてね';
         let displayMsg = msg;
-        if (msg.includes('network')) displayMsg = 'ネットワークに接続できません。\n接続を確認してもう一度お試しください。';
+        if (msg.includes('network')) displayMsg = 'インターネットにつながっていません。\nつながったら、もう一度ためしてね。';
         set({ loading: false, error: displayMsg });
         return false;
       }

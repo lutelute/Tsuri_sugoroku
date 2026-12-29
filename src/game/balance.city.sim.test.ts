@@ -1773,10 +1773,10 @@ export function summarizeCity(label: string, games: CGame[], months = CITY_DEFAU
         線路の維持費: r0(mean(rs.map(r => r.tr.railUpkeep))),
         近所の効果: r0(mean(rs.map(r => r.tr.railLinkGain))),
         町長の町: r2(mean(rs.map(r => r.mayorTowns))),
-        条例: r2(mean(rs.map(r => r.tr.enacts))),
-        町税の受け取り: r0(mean(rs.map(r => r.tr.mayorTax))),
-        町税の支払い: r0(mean(rs.map(r => r.tr.taxPaid))),
-        条例の負担: r0(mean(rs.map(r => r.tr.ordinanceCost))),
+        町の決まり: r2(mean(rs.map(r => r.tr.enacts))),
+        町の税金の受け取り: r0(mean(rs.map(r => r.tr.mayorTax))),
+        町の税金の支払い: r0(mean(rs.map(r => r.tr.taxPaid))),
+        町の決まりの負担: r0(mean(rs.map(r => r.tr.ordinanceCost))),
       },
     };
   }
@@ -2185,15 +2185,15 @@ function formatQuestsAndFishing(s: CitySummary): string[] {
   const L: string[] = [];
   const q = s.quests;
   if (q.rows.length) {
-    L.push(`お題: 1人が1つのお題を達成する割合 ${q.rate}%（年度ごと ${JSON.stringify(q.rateByYear)}） / 賞金の合計 ¥${q.prizePerGame}/局`);
-    L.push('| お題 | 年度 | 引かれた回数 | 数（平均） | 達成した人の割合 | 誰かが達成した割合 |');
+    L.push(`目標: 1人が1つの目標を達成する割合 ${q.rate}%（年度ごと ${JSON.stringify(q.rateByYear)}） / 賞金の合計 ¥${q.prizePerGame}/局`);
+    L.push('| 目標 | 年度 | 引かれた回数 | 数（平均） | 達成した人の割合 | 誰かが達成した割合 |');
     L.push('|---|---|---|---|---|---|');
     for (const r of q.rows) L.push(`| ${r.id} | ${r.year} | ${r.draws} | ${r.need} | ${r.rate}% | ${r.anyRate}% |`);
-    L.push('お題の数を決めるための分布（年度末に、その数以上に届いていた人の割合%。引かれなかったお題も数える）:');
+    L.push('目標の数を決めるための分布（1年の終わりに、その数以上に届いていた人の割合%。引かれなかった目標も数える）:');
     for (const [key, row] of Object.entries(q.reach)) L.push(`- ${key} ${Object.entries(row).map(([k, v]) => `${k}以上 ${v}%`).join(' / ')}`);
   }
   const f = s.fishing;
-  L.push(`魚市場: 竿を出した ${f.castsPerGame}回/局・釣れた ${f.catchRate}% / 1回の釣果 ¥${f.salePerCatch}（倍率の平均 ${f.mulMean}） / 漁場 ${JSON.stringify(f.fishery)}% / 町おこし ${f.boomsPerGame}回/局 / 釣り大会 優勝者あり ${f.derbyHeld}回/局・賞金 ¥${f.derbyPrizePerGame}/局`);
+  L.push(`魚市場: 釣りざおを出した ${f.castsPerGame}回/局・釣れた ${f.catchRate}% / 1回の釣った魚 ¥${f.salePerCatch}（倍率の平均 ${f.mulMean}） / 釣り場の状態 ${JSON.stringify(f.fishery)}% / 町おこし ${f.boomsPerGame}回/局 / 釣り大会 優勝者あり ${f.derbyHeld}回/局・賞金 ¥${f.derbyPrizePerGame}/局`);
   return L;
 }
 
@@ -2204,12 +2204,12 @@ function formatV5(s: CitySummary): string[] {
   L.push(`鉄道の回収（${RAIL_PAYBACK_MONTH}か月目までに敷いた区間）: 値段の全額 ${r.paybackMedian}か月（回収できた ${r.paybackRate}%） / 赤字が消えるまで（資産に残らない分の回収） ${r.halfMedian}か月（${r.halfRate}%） / 1区間1か月 運賃 ¥${r.perSegMonth.fares}＋近所 ¥${r.perSegMonth.link}−維持費 ¥${r.perSegMonth.upkeep}＝¥${r.perSegMonth.net}（値段の ${r.yieldPerMonth}%） / 通過 他人 ${r.passesPerSegMonth.other}回・持ち主 ${r.passesPerSegMonth.own}回（1区間1か月） / 運賃の総額 ¥${r.faresPerGame}/局 / 近所の効果（全員） ¥${r.linkGainPerGame}/局`);
   L.push(`鉄道を敷いた人: 順位の変化 ${r.layerRankChange}（最初に敷いた月の前の月末→最終。＋は下がった） / 勝率 ${r.layerWinRate}%（敷いた時点で首位だった割合 ${r.layerLeadRate}%）`);
   const m = s.mayor;
-  L.push(`町長: 一度でも生まれた町 ${m.townsEver}/局・最終月 ${m.townsAtEnd} / 町長が替わった ${m.seatChanges}回/局 / 条例が出ている割合 町×月 ${m.coverage}%・最終月 ${m.coverageAtEnd}%`);
-  L.push(`条例: 出した ${m.enactsPerGame}回/局（やめた ${m.repealsPerGame}回） / 種類（回数） ${JSON.stringify(m.kindShare)}% / 種類（効いていた町×月） ${JSON.stringify(m.kindMonthShare)}% / 町税で動いた額 ¥${m.taxPerGame}/局（まちの収入の ${m.taxShareOfCity}%・受け取った人の収入比 p90 ${m.taxMaxPlayerShare}%） / 条例の負担 ¥${m.costPerGame}/局`);
+  L.push(`町長: 一度でも生まれた町 ${m.townsEver}/局・最終月 ${m.townsAtEnd} / 町長が替わった ${m.seatChanges}回/局 / 町の決まりが出ている割合 町×月 ${m.coverage}%・最終月 ${m.coverageAtEnd}%`);
+  L.push(`町の決まり: 出した ${m.enactsPerGame}回/局（やめた ${m.repealsPerGame}回） / 種類（回数） ${JSON.stringify(m.kindShare)}% / 種類（効いていた町×月） ${JSON.stringify(m.kindMonthShare)}% / 町の税金で動いた額 ¥${m.taxPerGame}/局（まちの収入の ${m.taxShareOfCity}%・受け取った人の収入比 p90 ${m.taxMaxPlayerShare}%） / 町の決まりの負担 ¥${m.costPerGame}/局`);
   const c = s.recovery;
-  L.push(`復興: 特需の始まった町 ${c.startsPerGame}/局 / 見舞金 ¥${c.aidPerGame}/局（災害の損失の ${c.aidShareOfLoss}%） / 特需の町での工事 ${c.buildsPerGame}回/局・割引で浮いた額 ¥${c.savedPerGame}/局`);
+  L.push(`復興: 大にぎわいの始まった町 ${c.startsPerGame}/局 / 見舞金 ¥${c.aidPerGame}/局（災害の損失の ${c.aidShareOfLoss}%） / 大にぎわいの町での工事 ${c.buildsPerGame}回/局・割引で浮いた額 ¥${c.savedPerGame}/局`);
   L.push(`被災した人（建物の1割以上を一度に失った）: ${c.hitsPerGame}件/局 / 順位の変化 ${c.hitRankChange}（前の月末→最終。＋は下がった）・2つ以上落ちた ${c.hitDrop2Rate}% / いちばんひどく被災した人の順位 ${c.victimRankBefore}位→${c.victimRank}位・最下位で終わる ${c.victimLastRate}%・勝つ ${c.victimWinRate}%`);
-  L.push('| 特色 | 町の数 | 建物がある割合 | 建物の数 | 人口 | 建物1つ1か月の稼ぎ | 等級1つ1か月の稼ぎ | 同じ格の特色なしとの比（等級あたり） |');
+  L.push('| 特色 | 町の数 | 建物がある割合 | 建物の数 | 人口 | 建物1つ1か月の稼ぎ | レベル1つ1か月の稼ぎ | 同じ格の特色なしとの比（レベルあたり） |');
   L.push('|---|---|---|---|---|---|---|---|');
   for (const [k, v] of Object.entries(s.traits)) {
     const name = k === 'none' ? '特色なし' : TOWN_TRAITS[k as TownTraitId].name;
@@ -2226,14 +2226,14 @@ function formatCity(s: CitySummary): string {
   for (const [k, v] of Object.entries(s.byStrategy)) L.push(`| ${k} | ¥${v.assets} | ${v.assetsSd} | ${v.winRate}% | ${v.buildings} | ¥${v.disasterLoss} | ${v.maxLossShare}% |`);
   for (const [k, v] of Object.entries(s.byStrategy)) L.push(`- ${k} 現金¥${v.money} 建物¥${v.property} 保有 ${JSON.stringify(v.owned)} 収入 ${JSON.stringify(v.income)} 支出 ${JSON.stringify(v.spend)} v5 ${JSON.stringify(v.v5)}`);
   L.push(`回収期間(中央値・月) ${JSON.stringify(s.paybackMedian)} / 回収できた割合% ${JSON.stringify(s.paybackRecovered)} / 件数 ${JSON.stringify(s.paybackCount)}`);
-  L.push(`等級2到達(中央値) ${s.level2Median}か月 / 最高等級到達(中央値) ${s.level3Median}か月（到達率 ${s.level3Rate}%） / 自然成長 ${s.growthPerPlotMonth}%/区画・月 種別 ${JSON.stringify(s.kindGrowth)}`);
-  L.push(`発展度(36か月・町の数の中央値) 壱以上 ${s.tierMedian.t1} / 弐以上 ${s.tierMedian.t2} / 参 ${s.tierMedian.t3}`);
-  L.push(`名産: 回収 ${s.specialtyPayback}か月（中央値・24か月以内に買ったもの。回収できた割合 ${s.specialtyRecovered}%） / 最終月に持ち主のいる名産 ${s.specialtiesOwnedAtEnd}件`);
+  L.push(`レベル2到達(中央値) ${s.level2Median}か月 / 最高レベル到達(中央値) ${s.level3Median}か月（到達率 ${s.level3Rate}%） / 自然成長 ${s.growthPerPlotMonth}%/土地・月 種別 ${JSON.stringify(s.kindGrowth)}`);
+  L.push(`町レベル(36か月・町の数の中央値) 壱以上 ${s.tierMedian.t1} / 弐以上 ${s.tierMedian.t2} / 参 ${s.tierMedian.t3}`);
+  L.push(`名物: 回収 ${s.specialtyPayback}か月（中央値・24か月以内に買ったもの。回収できた割合 ${s.specialtyRecovered}%） / 最終月に持ち主のいる名物 ${s.specialtiesOwnedAtEnd}件`);
   L.push(`地方独占: 一度でも起きた局 ${s.regionMonoEverRate}% / 最終月にある局 ${s.regionMonoAtEndRate}% / 地方×月 ${s.regionMonoMonthsPerGame}（1局） / 最初の独占 ${s.firstMonoMedian}か月目（中央値）・1年目に起きた局 ${s.firstMonoYear1Rate}%`);
   L.push(`貧乏神: 被害額 ¥${s.binboDamagePerGame}/局（実損 ¥${s.binboLossPerGame}） / 一番長くとりつかれた人の割合 中央値 ${s.binboMaxShareMedian}%・p90 ${s.binboMaxShareP90}% / 実損÷最終総資産 ${s.binboLossShareOfAssets}%（中央値）`);
-  L.push(`買い物代 ¥${s.visitorPerGame}/局 / 年度末の称号 ¥${s.awardsPerGame}/局 / カード使用 ${JSON.stringify(s.cardUsesPerGame)} 購入 ${s.cardsBoughtPerGame}枚/局`);
-  L.push(`空き家の発生 ${s.vacatedPerGame}件/局 / 最終月の空き家率 ${s.vacantAtEnd}% / 修理 ${s.renovationsPerGame}件/局 / 視察 ${s.inspectionsPerGame}回/局`);
-  L.push(`住宅区画の需要分布(>0 / -0.5〜0 / -1.5〜-0.5 / ≤-1.5) ${JSON.stringify(s.resDemandHist)}% / 住宅の入居率（平均） ${s.resOccupancy}%`);
+  L.push(`買い物代 ¥${s.visitorPerGame}/局 / 1年の終わりの賞 ¥${s.awardsPerGame}/局 / カード使用 ${JSON.stringify(s.cardUsesPerGame)} 購入 ${s.cardsBoughtPerGame}枚/局`);
+  L.push(`空き家の発生 ${s.vacatedPerGame}件/局 / 最終月の空き家率 ${s.vacantAtEnd}% / 修理 ${s.renovationsPerGame}件/局 / 見回り ${s.inspectionsPerGame}回/局`);
+  L.push(`住宅土地の必要度分布(>0 / -0.5〜0 / -1.5〜-0.5 / ≤-1.5) ${JSON.stringify(s.resDemandHist)}% / 住宅の入居率（平均） ${s.resOccupancy}%`);
   L.push(`災害の年間損失率 ${s.annualDisasterLossRate}%（資産価値比）`);
   L.push(`12か月目の首位が勝つ率 ${s.leaderAt12Wins}% / 24か月目の首位が勝つ率 ${s.leaderAt24Wins}% / 1位と2位の差 ${s.finalGapTop2}% / 1位の資産シェア ${s.winnerShareOfTotal}%`);
   L.push(`総資産(中央値) ${JSON.stringify(s.assetsMedianAt)} / 建物数(平均) ${JSON.stringify(s.buildingsMeanAt)}`);
@@ -2382,11 +2382,11 @@ function v5Line(a: CitySummary): string {
   const m = a.mayor;
   const c = a.recovery;
   return `rail ${r.gameRate}%局 ${r.segmentsPerGame}区間 first ${r.firstMonthMedian}m 回収 ${r.paybackMedian}(${r.paybackRate}%)/半 ${r.halfMedian}(${r.halfRate}%) 区間月 ¥${r.perSegMonth.fares}+${r.perSegMonth.link}-${r.perSegMonth.upkeep}=${r.perSegMonth.net}(${r.yieldPerMonth}%) 通過 ${r.passesPerSegMonth.other}/${r.passesPerSegMonth.own} 順位 ${r.layerRankChange} 勝 ${r.layerWinRate}% by ${JSON.stringify(r.byStrategy)}`
-    + `\n  mayor 町 ${m.townsEver}/${m.townsAtEnd} 替 ${m.seatChanges} 条例 ${m.coverage}%/${m.coverageAtEnd}% 回 ${m.enactsPerGame}(-${m.repealsPerGame}) 種類 ${JSON.stringify(m.kindShare)} 町月 ${JSON.stringify(m.kindMonthShare)} 税 ¥${m.taxPerGame}(${m.taxShareOfCity}% p90 ${m.taxMaxPlayerShare}%) 負担 ¥${m.costPerGame}`
-    + `\n  recovery 特需 ${c.startsPerGame} 見舞金 ¥${c.aidPerGame}(${c.aidShareOfLoss}%) 工事 ${c.buildsPerGame} 浮いた ¥${c.savedPerGame} 被災 ${c.hitsPerGame}件 順位 ${c.hitRankChange} 2落ち ${c.hitDrop2Rate}% 最悪 ${c.victimRankBefore}→${c.victimRank}位 最下位 ${c.victimLastRate}% 勝 ${c.victimWinRate}%`
+    + `\n  mayor 町 ${m.townsEver}/${m.townsAtEnd} 替 ${m.seatChanges} 町の決まり ${m.coverage}%/${m.coverageAtEnd}% 回 ${m.enactsPerGame}(-${m.repealsPerGame}) 種類 ${JSON.stringify(m.kindShare)} 町月 ${JSON.stringify(m.kindMonthShare)} 税 ¥${m.taxPerGame}(${m.taxShareOfCity}% p90 ${m.taxMaxPlayerShare}%) 負担 ¥${m.costPerGame}`
+    + `\n  recovery 大にぎわい ${c.startsPerGame} 見舞金 ¥${c.aidPerGame}(${c.aidShareOfLoss}%) 工事 ${c.buildsPerGame} 浮いた ¥${c.savedPerGame} 被災 ${c.hitsPerGame}件 順位 ${c.hitRankChange} 2落ち ${c.hitDrop2Rate}% 最悪 ${c.victimRankBefore}→${c.victimRank}位 最下位 ${c.victimLastRate}% 勝 ${c.victimWinRate}%`
     + `\n  quest ${a.quests.rate}% ${JSON.stringify(a.quests.rateByYear)} 賞金 ¥${a.quests.prizePerGame} | ${a.quests.rows.map(r => `${r.id}${r.year}(${r.need}):${r.rate}%/${r.anyRate}%`).join(' ')}`
     + (ENV.BALANCE_QUEST_DIST ? `\n  reach ${Object.entries(a.quests.reach).map(([key, row]) => `${key}[${Object.entries(row).map(([k, v]) => `${k}:${v}`).join(' ')}]`).join(' ')}` : '')
-    + `\n  fish 竿 ${a.fishing.castsPerGame} 釣れた ${a.fishing.catchRate}% 1回 ¥${a.fishing.salePerCatch} 倍率 ${a.fishing.mulMean} 漁場 ${JSON.stringify(a.fishing.fishery)} 町おこし ${a.fishing.boomsPerGame} 大会 ${a.fishing.derbyHeld}回 ¥${a.fishing.derbyPrizePerGame}`
+    + `\n  fish 釣りざお ${a.fishing.castsPerGame} 釣れた ${a.fishing.catchRate}% 1回 ¥${a.fishing.salePerCatch} 倍率 ${a.fishing.mulMean} 釣り場の状態 ${JSON.stringify(a.fishing.fishery)} 町おこし ${a.fishing.boomsPerGame} 大会 ${a.fishing.derbyHeld}回 ¥${a.fishing.derbyPrizePerGame}`
     + `\n  traits ${Object.entries(a.traits).map(([k, v]) => `${k}:${v.buildings}軒/${v.population}人/¥${v.incomePerLevelMonth}(${v.vsClass})`).join(' ')}`;
 }
 
@@ -2517,11 +2517,11 @@ describe.skipIf(!!SWEEP)('まちづくりバランス（ヘッドレス36か月�
     // 同じ対局を条例なしで（条例が町長狙いを押し上げていないかを見る）
     FEATURES.ordinances = false;
     try {
-      mayorSeekerNoOrdinance = summarizeCity('町長狙いを交えた対戦・条例なし（比較用）', extraRun(500100, 'mayor', 2));
+      mayorSeekerNoOrdinance = summarizeCity('町長狙いを交えた対戦・町の決まりなし（比較用）', extraRun(500100, 'mayor', 2));
     } finally {
       FEATURES.ordinances = true;
     }
-    cpus = summarizeCity('本物の CPU（堅実・独占・目的地）と需要追従', rotateRun(700100, CPU_LINEUP, 12));
+    cpus = summarizeCity('本物の CPU（堅実・独占・目的地）と必要度追従', rotateRun(700100, CPU_LINEUP, 12));
     vsCpu = vsCpuRun(900100, 5);
     report.push('## まちづくりモード', formatCity(field), formatCity(withFisher), formatCity(railKing), formatCity(mayorSeeker), formatCity(mayorSeekerNoOrdinance), formatCity(cpus), formatVsCpu(vsCpu));
     report.push(['### 1人プレイ（20局平均）', '| 戦略 | 最終総資産 | 自然成長の回数 | 12か月目の月収 | 36か月目の月収 | 建物数 |', '|---|---|---|---|---|---|',
@@ -2551,7 +2551,7 @@ describe.skipIf(!!SWEEP)('まちづくりバランス（ヘッドレス36か月�
     }
   });
 
-  it('町は1年ほどで目に見えて育つ（等級2到達の中央値 ≤ 14か月）', () => {
+  it('町は1年ほどで目に見えて育つ（レベル2到達の中央値 ≤ 14か月）', () => {
     expect(field.level2Median).toBeLessThanOrEqual(14);
     expect(field.growthPerPlotMonth).toBeGreaterThanOrEqual(4);
   });
@@ -2567,7 +2567,7 @@ describe.skipIf(!!SWEEP)('まちづくりバランス（ヘッドレス36か月�
     expect(field.leaderAt24Wins).toBeLessThanOrEqual(80);
   });
 
-  it('1人プレイでも町が育つ（住宅・需要追従・独占は1局で自然成長8回以上、12か月目の月収 ¥1,500以上）', () => {
+  it('1人プレイでも町が育つ（住宅・必要度追従・独占は1局で自然成長8回以上、12か月目の月収 ¥1,500以上）', () => {
     for (const o of solos.filter(x => x.strategy === 'res' || x.strategy === 'demand' || x.strategy === 'mono')) {
       expect(o.naturalUps, o.strategy).toBeGreaterThanOrEqual(8);
       expect(o.incomeAt12, o.strategy).toBeGreaterThanOrEqual(1500);
@@ -2579,7 +2579,7 @@ describe.skipIf(!!SWEEP)('まちづくりバランス（ヘッドレス36か月�
     expect(field.vacantAtEnd).toBeLessThanOrEqual(10);
   });
 
-  it('発展度は36か月で多くの町が壱に、いくつかの町が参に届く', () => {
+  it('町レベルは36か月で多くの町が壱に、いくつかの町が参に届く', () => {
     expect(field.tierMedian.t1).toBeGreaterThanOrEqual(10);
     expect(field.tierMedian.t3).toBeGreaterThanOrEqual(2);
   });
@@ -2591,7 +2591,7 @@ describe.skipIf(!!SWEEP)('まちづくりバランス（ヘッドレス36か月�
     expect(field.firstMonoYear1Rate).toBeLessThanOrEqual(20);
   });
 
-  it('名産は安全な資産として36か月のうちに回収できる（回収 12〜24か月。価値が下がらないぶん建物より少し遅くてよい）', () => {
+  it('名物は安全な資産として36か月のうちに回収できる（回収 12〜24か月。価値が下がらないぶん建物より少し遅くてよい）', () => {
     expect(field.specialtyPayback).toBeGreaterThanOrEqual(12);
     expect(field.specialtyPayback).toBeLessThanOrEqual(24);
   });
@@ -2617,7 +2617,7 @@ describe.skipIf(!!SWEEP)('まちづくりバランス（ヘッドレス36か月�
 
   // ===== v5: 鉄道・町長と条例・災害からの復興・町の特色 =====
 
-  it('帳尻: 運賃と町税は人から人へ動くだけ（受け取りと支払いが一致する）', () => {
+  it('帳尻: 運賃と町の税金は人から人へ動くだけ（受け取りと支払いが一致する）', () => {
     for (const s of [field, withFisher, railKing, mayorSeeker, cpus]) expect(s.ledgerGap, s.label).toBe(0);
   });
 
@@ -2656,7 +2656,7 @@ describe.skipIf(!!SWEEP)('まちづくりバランス（ヘッドレス36か月�
     expect(king.assets / railKing.byStrategy.demand.assets).toBeGreaterThanOrEqual(0.8);
   });
 
-  it('条例: 町長は1局に何人も生まれ、条例は実際に使われ、1種類に偏らない', () => {
+  it('町の決まり: 町長は1局に何人も生まれ、町の決まりは実際に使われ、1種類に偏らない', () => {
     expect(field.mayor.townsEver).toBeGreaterThanOrEqual(6);
     // 条例は工事1回を使うので、値打ちを見て出す人（CPU と同じ物差し）では町長のいる町×月の4割強、最終月でほぼ半分。
     // いつも工事より先に出すと 57%・64% まで上がるが、町を埋めるのが遅れて総資産が5%ほど減る（ORD_POLICY の説明）
@@ -2669,13 +2669,13 @@ describe.skipIf(!!SWEEP)('まちづくりバランス（ヘッドレス36か月�
     for (const k of ORDINANCE_KINDS) expect(field.mayor.kindShare[k], k).toBeGreaterThanOrEqual(2);
   });
 
-  it('町税は実際に動くが強すぎない（まちの収入の1%未満、受け取る人でも収入の数%）', () => {
+  it('町の税金は実際に動くが強すぎない（まちの収入の1%未満、受け取る人でも収入の数%）', () => {
     expect(field.mayor.taxPerGame).toBeGreaterThanOrEqual(300);
     expect(field.mayor.taxShareOfCity).toBeLessThanOrEqual(1);
     expect(field.mayor.taxMaxPlayerShare).toBeLessThanOrEqual(8);
   });
 
-  it('町長狙いは条例で勝っているのではない（条例を切っても総資産はほぼ同じ）', () => {
+  it('町長狙いは町の決まりで勝っているのではない（町の決まりを切っても総資産はほぼ同じ）', () => {
     // 町長狙い（区画の半分より多くを取りに行き、町をまとめて埋める）は5戦略より強いが、条例を切っても強さは変わらない。
     // 強さの元は「1つの町にまとめて建てる」こと（視察1回で育つ建物が多い・独占に近い）で、v4 からの性質
     const on = mayorSeeker.byStrategy.mayor;
@@ -2683,12 +2683,12 @@ describe.skipIf(!!SWEEP)('まちづくりバランス（ヘッドレス36か月�
     expect(on.assets / off.assets).toBeGreaterThanOrEqual(0.85);
     expect(on.assets / off.assets).toBeLessThanOrEqual(1.15);
     // 町長としての直接の出入り（町税の受け取り−支払い−条例の負担）は総資産の2%以内
-    const direct = on.v5['町税の受け取り'] - on.v5['町税の支払い'] - on.v5['条例の負担'];
+    const direct = on.v5['町の税金の受け取り'] - on.v5['町の税金の支払い'] - on.v5['町の決まりの負担'];
     expect(Math.abs(direct) / on.assets).toBeLessThanOrEqual(0.02);
     expect(on.winRate).toBeLessThanOrEqual(65);
   });
 
-  it('復興: 特需と見舞金は実際に起き、被災した人の順位が極端に落ちない（災害で得もしない）', () => {
+  it('復興: 大にぎわいと見舞金は実際に起き、被災した人の順位が極端に落ちない（災害で得もしない）', () => {
     expect(field.recovery.startsPerGame).toBeGreaterThanOrEqual(2);
     expect(field.recovery.buildsPerGame).toBeGreaterThanOrEqual(3);
     expect(field.recovery.aidPerGame).toBeGreaterThan(0);
@@ -2704,7 +2704,7 @@ describe.skipIf(!!SWEEP)('まちづくりバランス（ヘッドレス36か月�
 
   // ===== 物価（年ごとに賞金も罰も上がる）・入居率・CPU の強さ =====
 
-  it('物価: 賞金（目的地・祭り・称号）が終盤まで収入の2割ほどを占め、貧乏神も年ごとに重くなる', () => {
+  it('物価: 賞金（目的地・祭り・賞）が終盤まで収入の2割ほどを占め、貧乏神も年ごとに重くなる', () => {
     // 物価の前は 目的地 5%・祭り 6%・称号 2%（合わせて 13%）で、後半は建物の月収を眺めるだけだった
     const prizes = field.incomeShare.destination + field.incomeShare.festival + field.incomeShare.award;
     expect(prizes).toBeGreaterThanOrEqual(15);
@@ -2713,7 +2713,7 @@ describe.skipIf(!!SWEEP)('まちづくりバランス（ヘッドレス36か月�
     expect(field.binboLossShareOfAssets).toBeGreaterThanOrEqual(2);
   });
 
-  it('入居率: 住宅は働き口が足りないと満室にならない（平均 80〜97%）が、主力の建物のまま', () => {
+  it('入居率: 住宅は仕事が足りないと満室にならない（平均 80〜97%）が、主力の建物のまま', () => {
     expect(field.resOccupancy).toBeGreaterThanOrEqual(80);
     expect(field.resOccupancy).toBeLessThanOrEqual(97);
     // 住宅の投資倍率は商業・工業より上のまま（下げすぎていない）

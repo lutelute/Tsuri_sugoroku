@@ -127,7 +127,7 @@ export function runMonthEnd(input: MonthEndInput): MonthEndResult {
       if (mm.kind !== 'none' || became) {
         // 月が2つ以上進んでも、見せる悪さ（最後の月）が化けた月のものかで寸劇にするかを決める
         binboBecame = became;
-        binboEvent = { playerIndex: who, kind: mm.kind, message: became ? `貧乏神が大貧乏神に化けた！ ${mm.message}` : mm.message, great: isGreat(b), moneyDelta: mm.moneyDeltas[who] ?? 0, giveTo: mm.giveTo };
+        binboEvent = { playerIndex: who, kind: mm.kind, message: became ? `貧乏神が大貧乏神に変わった！ ${mm.message}` : mm.message, great: isGreat(b), moneyDelta: mm.moneyDeltas[who] ?? 0, giveTo: mm.giveTo };
       }
     }
     // お題: 月末にしか分からないもの（発展度・幸福度・町長の交代など）を判定し、届いた人に賞金を入れる（cityQuests.ts）
@@ -140,7 +140,7 @@ export function runMonthEnd(input: MonthEndInput): MonthEndResult {
       cityReport = {
         ...cityReport,
         questDone: quest.awards,
-        headlines: [...cityReport.headlines, ...quest.awards.map(a => `お題達成: ${workingPlayers[a.playerIndex]?.name ?? ''} ${questAwardText(a)}`)],
+        headlines: [...cityReport.headlines, ...quest.awards.map(a => `目標達成： ${workingPlayers[a.playerIndex]?.name ?? ''} ${questAwardText(a)}`)],
       };
     }
     // 釣り大会（7月だけ）: その月の水揚げ（釣った魚の売値の合計）が1位の人に賞金（fishMarket.ts の settleDerby）
@@ -194,20 +194,20 @@ export function planMonthEndDisplay(
   const ups = (cityReport?.tierChanges ?? []).filter(c => c.to > c.from);
   if (ups.length && (notable || yearEnd)) {
     // 決算画面の見出しにも出るが、地図に戻ったときに分かるよう短く知らせる
-    notices.push({ kind: 'city', title: '町が発展した', body: ups.map(c => `${getTownInfo(c.nodeId)?.name}が発展度${TIER_LABEL[c.to]}に`).join('・') });
+    notices.push({ kind: 'city', title: '町レベルが上がった', body: ups.map(c => `${getTownInfo(c.nodeId)?.name}が町レベル${TIER_LABEL[c.to]}に`).join('・') });
   }
   // 全画面の決算を出さない月（年度末の3月は大決算が決算の代わり）は、月の決算を上部のお知らせで流す。
   // 成長（▲）・衰退（▼）・空き家と災害もここで分かるようにする
   if (cityReport && (!notable || yearEnd)) {
     const cal = calendarLabel(cityReport.turn);
     const summary = cityReport.players
-      .map((r, i) => `${workingPlayers[i]?.name} ${r.net >= 0 ? '+' : '−'}¥${Math.abs(r.net).toLocaleString()}${r.grown > 0 ? ` ▲${r.grown}` : ''}${r.declined > 0 ? ` ▼${r.declined}` : ''}${(r.vacated ?? 0) > 0 ? ` 空${r.vacated}` : ''}`)
+      .map((r, i) => `${workingPlayers[i]?.name} ${r.net >= 0 ? '+' : '−'}¥${Math.abs(r.net).toLocaleString()}${r.grown > 0 ? ` ▲${r.grown}` : ''}${r.declined > 0 ? ` ▼${r.declined}` : ''}${(r.vacated ?? 0) > 0 ? `・空き家${r.vacated}` : ''}`)
       .join(' ／ ');
-    const upText = ups.length && !yearEnd ? ` ／ ${ups.map(c => `${getTownInfo(c.nodeId)?.name}が発展度${TIER_LABEL[c.to]}に`).join('・')}` : '';
+    const upText = ups.length && !yearEnd ? ` ／ ${ups.map(c => `${getTownInfo(c.nodeId)?.name}が町レベル${TIER_LABEL[c.to]}に`).join('・')}` : '';
     const disasterText = cityReport.disasters.length
       ? ` ／ ${cityReport.disasters.map(d => `${d.title}（${d.damages.length ? `${d.damages.length}軒に被害` : '被害なし'}）`).join('・')}`
       : '';
-    notices.push({ kind: 'city', title: `${cal.month}月の決算`, body: summary + upText + disasterText });
+    notices.push({ kind: 'city', title: `${cal.month}月のまとめ`, body: summary + upText + disasterText });
   }
   // お題: 月末に達成されたお題（全画面の決算の月は見出しにも出ている）
   for (const a of cityReport?.questDone ?? []) notices.push(questNotice(a, workingPlayers));
@@ -218,7 +218,7 @@ export function planMonthEndDisplay(
   // 物価: 3月を締めたら（4月の始まり）、賞金も貧乏神の悪さも上がることを瓦版で知らせる（ふりがな辞書で読める言い回しにしてある）
   const rise = cityReport ? priceRiseAfter(cityReport.turn) : null;
   if (rise) {
-    notices.push({ kind: 'city', title: '物価が上がる', body: `4月から賞金も貧乏神の悪さも、はじめの${Math.round(rise.scale * 10) / 10}倍。カードと買い物代も高くなる`, important: true });
+    notices.push({ kind: 'city', title: '物価が上がる', body: `4月から、賞金も貧乏神の被害も、はじめの${Math.round(rise.scale * 10) / 10}倍。カードと買い物代も高くなる`, important: true });
   }
   return { phase, binboFull, notices };
 }

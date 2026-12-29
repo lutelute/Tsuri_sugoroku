@@ -3,6 +3,7 @@
 import { AIR, BLOCK_BY_ID } from '../../../game/kuni/blocks';
 import { CHUNK, CX, CY, CZ, chunkOf, touchChunks } from '../../../game/kuni/light';
 import type { LightMap } from '../../../game/kuni/light';
+import type { Stander } from '../../../game/kuni/put';
 import { D, H, PLAZA, SEA, W, at, idx, posOf, raycast, topOf, wayTo, zoneAt } from '../../../game/kuni/world';
 import type { Hit, World, ZoneId } from '../../../game/kuni/world';
 import type { Cell, Change } from '../../../game/kuni/blueprints';
@@ -11,6 +12,8 @@ import { DAMAGE, HP_MAX, isYokai } from '../../../game/kuni/creatures';
 import { CRIT, hurtAt, power } from '../../../game/kuni/mugen';
 import { PIT_DROP, pitField, pitStep } from '../../../game/kuni/pit';
 import type { Pit } from '../../../game/kuni/pit';
+import { BUMP, VENT_RATE, WHIRL_R, swimSpeed } from '../../../game/kuni/umi';
+import type { Dive, DriftId } from '../../../game/kuni/umi';
 import type { AnimalKind, YokaiKind } from '../../../game/kuni/creatures';
 import { Actors } from './actors';
 import { Angler } from './angler';
@@ -28,6 +31,9 @@ import type { Mob, MobCtx } from './mobs';
 import { CRACKS, LAYER, drawMix } from './textures';
 import { mixKey } from '../../../game/kuni/blocks';
 import type { MixTile } from '../../../game/kuni/blocks';
+import { Boat, berth, floats, shore } from './boat';
+import { Reef, swimBody, viewOf } from './reef';
+import type { BumpKind } from './reef';
 import { Site } from './works';
 import { floorOf } from './far';
 import { Seas } from './seas';
@@ -35,12 +41,29 @@ import type { Chunk, Near, SeaLand } from './seas';
 import { SIDES } from '../../../game/kuni/sea';
 import type { Links } from '../../../game/kuni/sea';
 import type { TileName } from '../../../game/kuni/blocks';
+import { isChord, isTyping, keyOf } from '../../../utils/keys';
 
 export type ViewMode = 'orbit' | 'walk';
-export type Tool = 'place' | 'dig' | 'fish';
+/** 手に持っている物: ブロック・ほる道具・つりざお・かたな */
+export type Tool = 'place' | 'dig' | 'fish' | 'sword';
 type V3 = [number, number, number];
 
+/** 海の中の大きなボタンで できること */
+export type SeaAct = 'net' | 'shell' | 'chest' | 'touch';
+/** うみの そこの できごと。act: ボタンの はたらきが変わった / air: いきが少ない / vent: あわに入った・出た / open: 貝・たからばこを ひらく */
+export type SeaStep =
+  | { t: 'act'; act: SeaAct } | { t: 'air'; low: boolean } | { t: 'vent'; on: boolean } | { t: 'bump'; kind: BumpKind }
+  | { t: 'touch'; at: { x: number; y: number } | null } | { t: 'scoop'; fish: Fish[] } | { t: 'open'; x: number; y: number; z: number };
+
+/** ふねの できごと。near: ふねを だせる所に来た・はなれた / on・off: のった・おりた / pick: ながれものを ひろった / edge: 海の はし（その先は まだ島が ない） */
+export type BoatStep = { t: 'near'; on: boolean } | { t: 'on' } | { t: 'off' } | { t: 'pick'; kind: DriftId } | { t: 'edge'; gx: number; gz: number; cloud: boolean };
+
+/** まんなかの印: ようかい・押すと動く物・なにもなし */
+export type Aim = 'foe' | 'use' | null;
+
 export interface EngineEvents {
+  onSea: (e: SeaStep) => void;
+  onBoat: (e: BoatStep) => void;
   /** こわすのにかかる秒数（こわせなければ null） */
   dig: (h: Hit) => number | null;
   /** ほりおわった */
@@ -49,12 +72,20 @@ export interface EngineEvents {
   onHard: (h: Hit) => void;
   /** ほっている最中の音 */
   onDigTick: (h: Hit) => void;
-  /** 「おく」道具で島を押した（見本を出しているときも） */
-  onPlace: (h: Hit) => void;
+  /** 「おく」道具で島を押した（見本を出しているときも）。null は、とどく所に なにも無い */
+  onPlace: (h: Hit | null) => void;
+  /** いま置くと入るマス（わくを出す）。手に 置く物が無ければ null */
+  spot: (h: Hit) => { x: number; y: number; z: number; no: unknown } | null;
   /** 押すと動く物（とびら・ふとん…）。使ったら true */
   onUse: (h: Hit) => boolean;
-  /** 空をきった・ようかいをたたいた（手をふる） */
-  onSwing: () => void;
+  /** 手をふった。foe なら ようかいを ねらって（かたなを ふる） */
+  onSwing: (foe: boolean) => void;
+  /** ようかいが 近くに来た・いなくなった（「たたく」ボタンを出す） */
+  onFoe: (near: boolean) => void;
+  /** まんなかの ボタンで、見ている物と 同じ物を 手に持つ */
+  onSame: (h: Hit) => void;
+  /** ねらっている物が かわった（まんなかの印の色） */
+  onAim: (aim: Aim) => void;
   /** 住人（ねこ）を押した。画面のどこかは walkerHead で追える */
   onWalker: (k: number, kind: 'person' | 'cat') => void;
   onPet: (kind: AnimalKind, gives: boolean) => void;
@@ -89,8 +120,16 @@ const EYE = 1.55;
 /** 歩いているときに手が届く長さ・ようかいに届く長さ */
 const REACH = 6;
 const ARM = 3.7;
+/** かたなを持ったときの とどく長さと、ねらいの ひろさ（ラジアン）。つづけて ふる間の秒数 */
+const BLADE = 4.9;
+const WIDE = { poke: 0.16, tap: 0.62, button: 1.15 } as const;
+const SLASH_S = 0.34;
+/** ようかいが この近さに いる間は、かたなで 地面を ほらない */
+const FOE_NEAR = 8;
 const TAP_PX = 10;
 const TAP_MS = 260;
+/** ブロックを もったまま ひだりを おしつづけると、ほりはじめるまで（それより短ければ おく） */
+const HOLD_MS = 520;
 /** 1回軽く押したときに ほれる分（秒） */
 const TAP_DIG = 0.4;
 /** 昼と夜の長さ（秒）・空の色が変わる長さ */
@@ -117,7 +156,7 @@ const PIT_MOTES: Record<string, readonly [number, number]> = { iwa: [31, 0.1], k
 /** 島をはなれている間に とっておく物 */
 interface Isle { world: World; light: LightMap; me: V3; look: { yaw: number; pitch: number }; mobs: Mob[]; walkers: Actors['walkers']; zone: ZoneId | null; census: [Census, number, number] | null }
 /** 道しるべの行き先 */
-export interface PitGuide { p: V3; steps: number; what: 'foe' | 'stone' | 'exit' }
+export interface PitGuide { p: V3; steps: number; what: 'foe' | 'stone' | 'exit' | 'shell' | 'nushi' | 'vent' }
 const GLOWS: Record<ZoneId, V3> = { doukutsu: WARM, mizuumi: [0.72, 0.98, 1.06], kinoko: [0.52, 1.08, 1.0], suishou: [1.02, 0.72, 1.32], oni: [1.32, 0.58, 0.3] };
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -125,7 +164,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** 島ごとの見た目の決まり */
 export interface LandLook { home: boolean; animals: readonly (readonly [AnimalKind, number])[] | null; folk: { fur: number; face: TileName } | null }
-interface Press { x: number; y: number; x0: number; y0: number; t: number; moved: boolean; digging: boolean; mouse: boolean; button: number; hard: boolean }
+interface Press { x: number; y: number; x0: number; y0: number; t: number; moved: boolean; digging: boolean; mouse: boolean; button: number; hard: boolean; /** マウスを留めるための クリック */ grab: boolean }
 
 export class KuniEngine {
   private kit: Kit | null = null;
@@ -180,10 +219,27 @@ export class KuniEngine {
   private stick = { x: 0, y: 0 };
   private keys = new Set<string>();
   private jump = false;
+  private hops = 0;
+  /** はしる: 丸を はしまで・W を 2かい。rush は 見た目の いきおい（0〜1） */
+  private stickRun = false;
+  private dash = false;
+  private lastW = 0;
+  private running = false;
+  private rush = 0;
+  private dust = 0;
   private jumpHeld = false;
 
   // 道具と げんき
   private tool: Tool = 'dig';
+  /** 「たたく」を押しつづけている・つぎに ふれるまで */
+  private slashHeld = false;
+  private slashIn = 0;
+  private foeNear = false;
+  private aimIn = 0;
+  private aimAt: Aim = null;
+  /** マウスが いまの島の上にある所（空から見ているときの わく用） */
+  private hover: { x: number; y: number } | null = null;
+  private wasLocked = false;
   private target3: { h: Hit; key: number; need: number; got: number; idle: number } | null = null;
   private crackStep = -1;
   private tick = 0;
@@ -217,11 +273,27 @@ export class KuniEngine {
   private safe = 0;
   /** 糸を まいている指 */
   private reeling = -1;
+  /** うみの そこ: 生きもの・泳ぐ速さ・いき・かぶとの力 */
+  readonly reef = new Reef();
+  private vel: V3 = [0, 0, 0];
+  private sinkHeld = false;
+  private air = 1;
+  private gear = { air: 60, swift: false, net: false, calm: false };
+  private act: SeaAct = 'net';
+  private inVent = false;
+  private low = false;
+  /** ふね: のっている間だけ ある。dock は 岸で「ふねを だす」が 出ているか */
+  private boat: Boat | null = null;
+  private hasBoat = false;
+  private dock = false;
+  private dockIn = 0;
+  private edgeTold = -1;
   private bed: V3 | null = null;
   private zone: ZoneId | null = null;
   private zoneIn = 0;
   private glow: V3 = [...WARM];
   private rule = { yokai: true, chapter: 0, boss: true };
+  private drill = false;
   /** 画面（つくる など）を開いている間は、げんきも ようかいも止める */
   private paused = false;
 
@@ -311,6 +383,8 @@ export class KuniEngine {
   load(world: World, light: LightMap, flag: string, bed: V3 | null, land: LandLook): void {
     this.pit = null;
     this.isle = null;
+    this.boat = null;
+    this.surface();
     this.land = land;
     this.actors.folk = land.folk;
     this.risers = [];
@@ -326,6 +400,7 @@ export class KuniEngine {
     this.all();
     this.mobs.reset(this.world, land.animals);
     this.angler.end();
+    this.tank.clear();
     this.tankIn = 0.01;
     this.hp = this.hpMax;
     this.look.yaw = Math.PI; // 山のほう
@@ -452,9 +527,19 @@ export class KuniEngine {
       this.seas.near = null;
     }
     this.seas.at = id;
+    // すいそうは島ごとに ちがう。前の島の魚を そのままの所に 出しておかない
+    this.tank.clear();
+    this.tankIn = 0.01;
     for (const p of [this.target, this.eye, this.fly.eye]) { p[0] -= ox; p[2] -= oz; }
     this.me.x -= ox;
     this.me.z -= oz;
+    if (this.boat) {
+      // ふねで となりの海へ入った。うかべない所なら、すぐ そばの水へ
+      const b = this.boat;
+      [b.x, b.z, b.drifts] = [b.x - ox, b.z - oz, []];
+      if (!walked) this.unboat();
+      else if (!floats(this.world, b.x, b.z)) { const q = berth(this.world, b.x, b.z, 10); if (q) [b.x, b.z] = q; }
+    }
     if (this.goalTarget) { this.goalTarget[0] -= ox; this.goalTarget[2] -= oz; }
     this.target3 = null;
     this.mark = null;
@@ -531,6 +616,7 @@ export class KuniEngine {
     // 途中は 明るめに描いていたので、できあがりの明るさで描きなおす
     for (const r of done) for (const c of r.list) touchChunks(this.dirty, ...posOf(c.i));
     this.sendFloor();
+    this.tankIn = 0.1;
   }
 
   // ----- しんかんせん -----
@@ -557,6 +643,7 @@ export class KuniEngine {
       this.rider = null;
       this.me.x = clamp(this.me.x, 1, W - 1);
       this.me.z = clamp(this.me.z, 1, D - 1);
+      if (this.boat) { this.boat.x = clamp(this.boat.x, 2, W - 2); this.boat.z = clamp(this.boat.z, 2, D - 2); this.boat.v = 0; }
       this.goalTarget = [clamp(this.target[0], 4, W - 4), this.target[1], clamp(this.target[2], 4, D - 4)];
     };
   }
@@ -621,13 +708,31 @@ export class KuniEngine {
     // 出口のほうを向いて はじめる
     this.openView(Math.atan2(pit.exit[0] - pit.start[0], pit.exit[2] - pit.start[2]));
     this.safe = 2;
+    if (pit.sea) {
+      this.reef.enter(pit as Dive);
+      this.me.tall = 0.9;
+      this.vel = [0, 0, 0];
+      this.look.pitch = -0.24;
+      this.air = this.gear.air;
+      this.act = 'net';
+      this.inVent = this.low = false;
+      this.ev.onSea({ t: 'act', act: 'net' });
+      this.ev.onSea({ t: 'air', low: false });
+    } else this.surface();
   }
+  /** 海から上がった（歩く体に もどす） */
+  private surface(): void { this.reef.leave(); this.me.tall = 1.7; this.sinkHeld = false; }
+  /** もぐりかぶと: いきの秒数と、きょうかの力 */
+  setGear(g: { air: number; swift: boolean; net: boolean; calm: boolean }): void { this.gear = g; }
+  /** のこりの いき（0〜1） */
+  airLeft(): number { return Math.max(0, Math.min(1, this.air / this.gear.air)); }
   /** 島へ もどる。home なら、ふとんで めをさます */
   leavePit(home: boolean): void {
     const i = this.isle;
     if (!i) return;
     this.pit = null;
     this.isle = null;
+    this.surface();
     this.world = i.world;
     this.light = i.light;
     this.shown = i.light;
@@ -641,10 +746,12 @@ export class KuniEngine {
     this.sendFloor();
     this.stand(i.me);
     this.look = i.look;
-    if (home) this.wake();
+    if (home) { this.wake(); this.unboat(); }
     this.hp = this.hpMax;
     this.ev.onHp(this.hp, false);
     if (i.census) this.syncPeople(...i.census);
+    // もぐっている間に つれた魚・かわった島を、すいそうへ
+    this.tankIn = 0.01;
   }
   private stand(p: V3): void {
     [this.me.x, this.me.y, this.me.z] = p;
@@ -653,12 +760,13 @@ export class KuniEngine {
     this.kick = { x: 0, z: 0 };
   }
   /** ふういんが とけた */
-  openPit(): void { this.pitOpen = true; this.field = null; }
+  openPit(): void { this.pitOpen = true; this.field = null; if (this.pit?.sea) this.reef.spin(); }
   inPit(): boolean { return !!this.pit; }
   /** つぎの めあて（ようかい・ほしいし・穴）への道しるべ */
   pitGuide(): PitGuide | null {
     const p = this.pit;
     if (!p) return null;
+    if (p.sea) return this.seaGuide(p as Dive);
     const far = (q: readonly number[]) => Math.hypot(q[0] - this.me.x, (q[1] - this.me.y) * 2, q[2] - this.me.z);
     let what: PitGuide['what'] = 'exit';
     let goal: V3 | null = null;
@@ -681,6 +789,17 @@ export class KuniEngine {
     if (!this.field || (this.field.key !== key && this.time - this.field.at > 1.2)) this.field = { key, at: this.time, map: pitField(this.world, goal) };
     const to = pitStep(this.field.map, [this.me.x, this.me.y, this.me.z], 7);
     return to ? { p: to, steps: near, what } : straight;
+  }
+
+  /** 海の中の めあて。まっすぐ泳げるので、道は たどらない。いきが少ないときは、あわ */
+  private seaGuide(p: Dive): PitGuide | null {
+    const far = (q: readonly number[]) => Math.hypot(q[0] + 0.5 - this.me.x, q[1] + 0.5 - this.me.y, q[2] + 0.5 - this.me.z);
+    const near = (list: V3[]): V3 | undefined => list.sort((a, b) => far(a) - far(b))[0];
+    const to = (g: V3 | null | undefined, what: PitGuide['what']): PitGuide | null => (g ? { p: g, steps: Math.round(far(g)), what } : null);
+    if (this.low && !this.inVent) return to(near(p.sea.vents.map(v => [v[0], v[1] + 1, v[2]] as V3)), 'vent');
+    if (this.pitOpen) return to([p.exit[0], p.exit[1] + 1, p.exit[2]], 'exit');
+    if (p.goal === 'nushi') { const b = this.reef.bossAt(); return to(b && [b[0] - 0.5, b[1], b[2] - 0.5], 'nushi'); }
+    return to(near(p.sea.shells.filter(i => this.world[i] !== AIR).map(posOf)), 'shell');
   }
 
   /** fish は、島のまわりを泳ぐ魚のもと（ずかんの しゅるい） */
@@ -854,6 +973,7 @@ export class KuniEngine {
       if (best) { [this.me.x, this.me.y, this.me.z] = best; this.me.vy = 0; this.me.top = best[1]; }
       this.openView(this.yaw + Math.PI);
     } else {
+      this.unboat();
       this.freeMouse();
       this.panned = false;
       const y = Math.max(SEA + 2, topOf(this.world, clamp(Math.floor(this.me.x), 0, W - 1), clamp(Math.floor(this.me.z), 0, D - 1)));
@@ -865,11 +985,17 @@ export class KuniEngine {
       this.goalTarget = null;
     }
   }
-  setStick(x: number, y: number): void { this.stick = { x, y }; }
+  /** 左下の丸。run は、はしまで たおしたとき（はしる） */
+  setStick(x: number, y: number, run = false): void { this.stick = { x, y }; this.stickRun = run; }
   /** ジャンプ（押している間は、水の中で上へ） */
   hop(on: boolean): void { if (on) this.jump = true; this.jumpHeld = on; }
+  /** 海の中で 下へ */
+  sink(on: boolean): void { this.sinkHeld = on; }
 
   setTool(t: Tool): void { this.tool = t; }
+  /** 「たたく」ボタン・スペースの となり。押している間 つづけて ふる */
+  slash(on: boolean): void { this.slashHeld = on; if (on && !this.paused) { this.slashIn = 0; this.swingAt(this.f, WIDE.button, true); } }
+  setBoat(has: boolean): void { this.hasBoat = has; }
   /** かたなの段と、手に あかりを持っているか */
   setHands(katana: number, torch: boolean, plus = 0, might = this.might): void { this.damage = (DAMAGE[katana] ?? 1) * (katana ? power(plus) : 1); this.might = might; this.torch = torch ? 1 : 0; }
   /** げんきの上限と、いえの段（段が上がったら、その分 げんきになる） */
@@ -879,7 +1005,19 @@ export class KuniEngine {
   }
   setBed(b: V3 | null): void { this.bed = b; }
   setRule(yokai: boolean, chapter: number, boss: boolean): void { this.rule = { yokai, chapter, boss }; }
-  setPaused(v: boolean): void { this.paused = v; if (v) { this.freeMouse(); this.stick = { x: 0, y: 0 }; this.keys.clear(); this.pointers.clear(); } }
+  /** れんしゅうの間は、ようかいが いなくても かたなを ふる（ふつうは、そばに いなければ ほる） */
+  setDrill(on: boolean): void { this.drill = on; }
+  /** 歩く体の 場所と 向き・じぶんで 跳んだ回数（れんしゅうで、できたかを見る） */
+  pose(): { x: number; z: number; yaw: number; hops: number; run: boolean } { return { x: this.me.x, z: this.me.z, yaw: this.look.yaw, hops: this.hops, run: this.running }; }
+  setPaused(v: boolean): void {
+    if (v === this.paused) return;
+    this.paused = v;
+    if (v) { this.wasLocked = this.locked; this.freeMouse(); this.stick = { x: 0, y: 0 }; this.keys.clear(); this.pointers.clear(); this.jumpHeld = this.slashHeld = false; } else if (this.wasLocked && this.mode === 'walk' && !this.ghostCells) {
+      // 紙を とじたら、もういちど クリックしなくても つづきが できるように
+      this.wasLocked = false;
+      this.grabMouse();
+    }
+  }
   /** 食べて げんきになる */
   cure(n: number): void {
     this.hp = Math.min(this.hpMax, this.hp + n);
@@ -939,7 +1077,8 @@ export class KuniEngine {
     this.aspect = w / h;
     // 縦長の画面では、横に見える広さをそろえる
     const wide = this.mode === 'walk' ? 1.25 : 0.86;
-    const fov = this.aspect < 1 ? Math.min(1.65, 2 * Math.atan(Math.tan(wide / 2) / Math.max(0.55, this.aspect * 1.15))) : wide;
+    // はしると、すこし 広く見える（いきおいが 出る）
+    const fov = (this.aspect < 1 ? Math.min(1.65, 2 * Math.atan(Math.tan(wide / 2) / Math.max(0.55, this.aspect * 1.15))) : wide) * (this.mode === 'walk' && !this.still ? 1 + 0.1 * this.rush : 1);
     this.tanY = Math.tan(fov / 2);
     let yaw: number;
     let pitch: number;
@@ -947,7 +1086,8 @@ export class KuniEngine {
       yaw = this.look.yaw;
       pitch = this.look.pitch;
       const swing = this.still ? 0 : Math.sin(this.bob) * 0.045;
-      this.eye = [this.me.x, this.me.y + EYE + swing, this.me.z];
+      this.eye = this.pit?.sea ? [this.me.x, this.me.y + 0.6 + (this.still ? 0 : Math.sin(this.time * 1.1) * 0.05), this.me.z] : [this.me.x, this.me.y + EYE + swing, this.me.z];
+      if (this.boat && !this.pit) this.eye = this.fromBoat(yaw, pitch);
     } else {
       yaw = this.yaw + Math.PI;
       pitch = -this.pitch;
@@ -1004,11 +1144,10 @@ export class KuniEngine {
   /** 押した所を印す（置いた・こわした手ごたえ） */
   flash(x: number, y: number, z: number): void { this.mark = { x, y, z, t: 0.35 }; }
 
-  /** 歩いている人の体と重なる所には置かない */
-  blocksMe(x: number, y: number, z: number): boolean {
-    if (this.mode !== 'walk') return false;
+  /** 歩いている人（体と重なる所には 置かない）。空から見ているときは null */
+  stander(): Stander | null {
     const b = this.me;
-    return x < b.x + b.half && x + 1 > b.x - b.half && z < b.z + b.half && z + 1 > b.z - b.half && y < b.y + b.tall && y + 1 > b.y;
+    return this.mode === 'walk' ? { x: b.x, y: b.y, z: b.z, half: b.half, tall: b.tall, yaw: this.look.yaw } : null;
   }
 
   // ===== 指・マウス・キー =====
@@ -1020,6 +1159,7 @@ export class KuniEngine {
 
   /** マウスを画面の中央に留めて、動かすだけで見まわせるようにしているか */
   private get locked(): boolean { return document.pointerLockElement === this.canvas; }
+  private grabMouse(): void { try { void (this.canvas.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(() => {}); } catch { /* 使えない所では、引きずって見まわす */ } }
   private freeMouse(): void { if (this.locked) document.exitPointerLock(); }
 
   private listen(): void {
@@ -1028,15 +1168,20 @@ export class KuniEngine {
       if (this.paused) return;
       try { c.setPointerCapture(e.pointerId); } catch { /* 合成の操作では取れないことがある */ }
       const mouse = e.pointerType === 'mouse';
-      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), moved: false, digging: false, mouse, button: e.button, hard: false });
+      const grab = mouse && this.mode === 'walk' && !this.ghostCells && !this.locked;
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), moved: false, digging: false, mouse, button: e.button, hard: false, grab });
       this.pinch = 0;
       // かかったら 押した しゅんかんに。ひきあいの間は、画面のどこを押しつづけても まく
       if (this.angler.phase === 'bite') this.angler.hook();
       if (this.angler.phase === 'fight') { this.angler.pull = true; this.reeling = e.pointerId; return; }
       this.goalTarget = null;
       if (this.pointers.size > 1 && this.mode === 'orbit') for (const p of this.pointers.values()) p.moved = true;
-      if (this.locked) this.repeat = 0;
-      else if (mouse && this.mode === 'walk' && !this.ghostCells) { try { void (c.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(() => {}); } catch { /* 使えない所では、引きずって見まわす */ } }
+      if (this.locked) {
+        this.repeat = 0;
+        if (e.button === 1) { e.preventDefault(); this.takeSame(); return; }
+        // マウスでは、押した しゅんかんに かたなを ふる
+        if (e.button === 0 && this.tool !== 'fish' && !this.pit?.sea && !this.onBoat() && this.foeAt(this.f, this.tool === 'sword' ? WIDE.tap : WIDE.poke)) { this.swingAt(this.f, this.tool === 'sword' ? WIDE.tap : WIDE.poke, false); this.pointers.get(e.pointerId)!.digging = true; }
+      } else if (grab) this.grabMouse();
     });
     this.on(c, 'pointermove', e => {
       if (this.locked) {
@@ -1045,6 +1190,7 @@ export class KuniEngine {
         return;
       }
       const p = this.pointers.get(e.pointerId);
+      this.hover = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY } : null;
       if (!p) return;
       const dx = e.clientX - p.x;
       const dy = e.clientY - p.y;
@@ -1075,29 +1221,54 @@ export class KuniEngine {
       this.pointers.delete(e.pointerId);
       if (this.reeling === e.pointerId) { this.reeling = -1; this.angler.pull = false; this.pinch = 0; return; }
       this.pinch = 0;
-      if (!p || p.moved || p.digging || e.type === 'pointercancel' || performance.now() - p.t > TAP_MS + 140) return;
-      if (this.locked || (p.mouse && p.button === 2)) this.tap(e.clientX, e.clientY, p.button === 2 ? 'place' : 'dig');
+      if (!p || p.moved || p.digging || e.type === 'pointercancel' || performance.now() - p.t > (this.tool === 'place' ? HOLD_MS : TAP_MS + 140)) return;
+      // マウスを留めるための 1回めの クリックでは、なにも こわさない
+      if ((p.grab && this.locked) || p.button === 1) return;
+      // ひだりクリックは、手に もっている物を つかう（ブロックなら おく）。みぎクリックは、いつでも おく
+      if (this.locked || (p.mouse && p.button === 2)) this.tap(e.clientX, e.clientY, p.button === 2 ? 'place' : this.tool);
       else this.tap(e.clientX, e.clientY, this.tool);
     };
     this.on(c, 'pointerup', up);
     this.on(c, 'pointercancel', up);
     this.on(c, 'wheel', e => { if (this.mode === 'orbit') { e.preventDefault(); this.zoom(Math.exp(clamp(e.deltaY, -80, 80) * 0.0032)); } }, { passive: false });
+    this.on(c, 'pointerleave', () => { this.hover = null; });
+    this.on(c, 'mousedown', e => { if (e.button === 1) e.preventDefault(); });
     this.on(c, 'contextmenu', e => e.preventDefault());
     this.on(c, 'webglcontextlost' as 'click', e => { e.preventDefault(); this.kit = null; });
     this.on(c, 'webglcontextrestored' as 'click', () => this.boot());
     this.on(window, 'keydown', e => {
-      if (this.paused || (e.target as HTMLElement | null)?.closest?.('input,textarea')) return;
-      const k = e.key.toLowerCase();
-      if (this.mode === 'walk' && k === ' ') { this.jump = true; this.jumpHeld = true; e.preventDefault(); }
+      if (this.paused || isTyping(e.target) || isChord(e)) return;
+      const k = keyOf(e);
+      if (k === 'space' || k.startsWith('arrow')) e.preventDefault();
+      if (k === 'space' && !e.repeat) {
+        // つりの間は、スペースでも あわせて まける
+        if (this.angler.phase === 'bite') this.angler.hook();
+        if (this.angler.phase === 'fight') this.angler.pull = true;
+        else if (this.angler.busy) this.angler.hook();
+        else if (this.mode === 'walk') { this.jump = true; this.jumpHeld = true; }
+      }
+      // W（まえ）を つづけて 2かい おすと、はなすまで はしる
+      if ((k === 'w' || k === 'arrowup') && !e.repeat) { if (e.timeStamp - this.lastW < 320) this.dash = true; this.lastW = e.timeStamp; }
       this.keys.add(k);
     });
-    this.on(window, 'keyup', e => { const k = e.key.toLowerCase(); this.keys.delete(k); if (k === ' ') this.jumpHeld = false; });
-    this.on(window, 'blur', () => { this.keys.clear(); this.pointers.clear(); this.jumpHeld = false; this.reeling = -1; this.angler.pull = false; });
+    this.on(window, 'keyup', e => { const k = keyOf(e); this.keys.delete(k); if (k === 'space') { this.jumpHeld = false; if (this.reeling < 0) this.angler.pull = false; } });
+    this.on(window, 'blur', () => { this.keys.clear(); this.pointers.clear(); this.jumpHeld = false; this.slashHeld = false; this.reeling = -1; this.angler.pull = false; });
   }
 
   private zoom(k: number): void {
     this.goalDist = 0;
     this.dist = clamp(this.dist * k, 7, this.seas.lands.length > 1 || this.seas.clouds.length ? 460 : 130);
+  }
+  /** 空から見ているとき: WASD・やじるしで 見る所を動かす */
+  private slide(dt: number): void {
+    if (this.paused || !this.keys.size) return;
+    const k = this.keys;
+    const x = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
+    const y = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0);
+    if (!x && !y) return;
+    const v = dt * (this.canvas.clientHeight || 600) * (k.has('shift') ? 1.4 : 0.7);
+    this.goalTarget = null;
+    this.pan(-x * v, y * v);
   }
   private pan(dx: number, dy: number): void {
     const k = (this.dist * this.tanY * 2) / (this.canvas.clientHeight || 1);
@@ -1118,27 +1289,40 @@ export class KuniEngine {
     return { d, max, hit: raycast(this.world, this.eye[0], this.eye[1], this.eye[2], d[0], d[1], d[2], max) };
   }
 
+  /** 置くときの ねらい。とどく所に なにも無ければ（まっすぐ 前を見ているとき）、すこし前の じめん */
+  private aimPut(d: V3, hit: Hit | null): Hit | null {
+    if (hit || this.mode !== 'walk' || d[1] > 0.4) return hit;
+    const l = Math.hypot(d[0], d[2]) || 1;
+    for (const r of [2.4, 1.5]) {
+      const h = raycast(this.world, this.eye[0] + d[0] / l * r, this.eye[1], this.eye[2] + d[2] / l * r, 0, -1, 0, 5);
+      if (h?.ny === 1) return h;
+    }
+    return null;
+  }
+  /** 目の前の じめんの、画面での 場所（指で「ここ」と さす） */
+  ahead(): { x: number; y: number } | null {
+    const h = this.aimPut([this.f[0], Math.min(this.f[1], 0), this.f[2]], null);
+    return h ? this.project(h.x + 0.5, h.y + 1, h.z + 0.5) : null;
+  }
+
   private tap(px: number, py: number, tool: Tool): void {
     // 釣っている間は、画面のどこを押しても 釣りの操作
     if (this.angler.busy) { this.angler.hook(); return; }
+    if (this.pit?.sea) { this.seaTap(px, py); return; }
     if (this.tool === 'fish' && !this.ghostCells && !this.isFar()) { this.ev.onCast(this.pit ? null : this.water(px, py)); return; }
     const { d, hit, max } = this.see(px, py);
+    if (this.boat && !this.pit) { if (hit && hit.y >= SEA - 1 && Math.hypot(hit.x + 0.5 - this.boat.x, hit.z + 0.5 - this.boat.z) < 6) this.land2(hit.x + 0.5, hit.z + 0.5); return; }
     if (this.ghostCells) { if (hit) this.ev.onPlace(hit); return; }
     const reach = hit ? hit.dist + 0.4 : max;
     // 建てている所を押すと、だいくさんが急ぐ
     if (this.sites.length) {
       const [x, y, z] = hit ? [hit.x, hit.y, hit.z] : [-1, -1, -1];
       const s = this.sites.find(q => q.covers(x, y, z)) ?? (this.mode === 'orbit' && hit ? this.sites.find(q => Math.hypot((q.box.x0 + q.box.x1) / 2 - x, (q.box.z0 + q.box.z1) / 2 - z) < 7) : undefined);
-      if (s) { s.hurry(); this.ev.onSwing(); return; }
+      if (s) { s.hurry(); this.ev.onSwing(false); return; }
     }
     const mob = this.mobs.pick(this.eye, d, Math.min(reach, this.mode === 'walk' ? ARM + 0.6 : 999));
-    if (mob) {
-      if (isYokai(mob.kind)) {
-        this.ev.onSwing();
-        this.strike(mob);
-      } else this.ev.onPet(mob.kind, this.mobs.pet(mob, this.actors));
-      return;
-    }
+    if (mob && !isYokai(mob.kind)) { this.ev.onPet(mob.kind, this.mobs.pet(mob, this.actors)); return; }
+    if (mob || (tool !== 'place' && this.foeAt(d, this.tool === 'sword' ? WIDE.tap : WIDE.poke))) { this.swingAt(d, this.tool === 'sword' ? WIDE.tap : WIDE.poke, false, mob); return; }
     const seen = this.seas.trains.length ? this.seas.pick(this.eye, d, Math.min(reach, this.mode === 'walk' ? 14 : 999)) : null;
     const train = seen ?? (hit && BLOCK_BY_ID[hit.b]?.key === 'senro' ? this.seas.onRail(hit.x, hit.z) : null);
     if (train && !this.rider) {
@@ -1169,10 +1353,154 @@ export class KuniEngine {
       this.ev.onWalker(who.k, who.kind);
       return;
     }
-    if (!hit) { this.ev.onSwing(); return; }
+    if (!hit && tool === 'place' && this.mode === 'walk') { this.ev.onPlace(this.aimPut(d, null)); return; }
+    if (!hit) { if (tool === 'sword') this.swingAt(d, WIDE.tap, false); else this.ev.onSwing(false); return; }
     if (BLOCK_BY_ID[hit.b]?.use && this.ev.onUse(hit)) return;
     if (tool === 'place') this.ev.onPlace(hit);
+    else if (tool === 'sword' && (this.foeNear || this.drill)) this.swingAt(d, WIDE.tap, false);
     else this.digAt(hit, TAP_DIG, true);
+  }
+
+  // ===== うみの そこ =====
+
+  /** 押した所: 貝・たからばこ → ぬし → 魚（あみ）→ ほる */
+  private seaTap(px: number, py: number): void {
+    const { d, hit } = this.see(px, py);
+    if (hit && BLOCK_BY_ID[hit.b]?.use) { this.ev.onSea({ t: 'open', x: hit.x, y: hit.y, z: hit.z }); return; }
+    if (!this.reef.bossShy && this.reef.bossFar(this.eye) < 4.2) { const b = this.reef.bossAt()!; const q = [b[0] - this.eye[0], b[1] - this.eye[1], b[2] - this.eye[2]]; if (q[0] * d[0] + q[1] * d[1] + q[2] * d[2] > 0) { this.touch(); return; } }
+    if (this.reef.sees(this.eye, d, this.gear.net, 0.8)) { this.net(d); return; }
+    if (hit) this.digAt(hit, TAP_DIG, true); else this.net(d);
+  }
+  private net(d: V3): void { if (this.reef.resting) this.ev.onSea({ t: 'scoop', fish: this.reef.scoop(this.eye, d, this.gear.net) }); }
+  private touch(): void {
+    const b = this.reef.bossAt();
+    if (!b || this.reef.bossShy || this.pitOpen) return;
+    this.reef.tickle();
+    this.ev.onSea({ t: 'touch', at: this.project(b[0], b[1] + 1, b[2]) });
+  }
+  /** 手の とどく 貝か たからばこ */
+  private inReach(): { i: number; act: SeaAct } | null {
+    const s = this.pit?.sea;
+    if (!s) return null;
+    let best: { i: number; act: SeaAct } | null = null;
+    let near = 4.6;
+    for (const i of [...s.shells, s.chest]) {
+      const use = BLOCK_BY_ID[this.world[i]]?.use;
+      if (!use) continue;
+      const [x, y, z] = posOf(i);
+      const q = [x + 0.5 - this.eye[0], y + 0.4 - this.eye[1], z + 0.5 - this.eye[2]];
+      const d = Math.hypot(q[0], q[1], q[2]);
+      if (d < near && (d < 2.2 || q[0] * this.f[0] + q[1] * this.f[1] + q[2] * this.f[2] > d * 0.35)) { near = d; best = { i, act: use === 'chest' ? 'chest' : 'shell' }; }
+    }
+    return best;
+  }
+  /** 大きなボタン: いま いちばん したいこと */
+  doAct(): void {
+    if (!this.pit?.sea || this.paused) return;
+    const r = this.inReach();
+    if (r) { const [x, y, z] = posOf(r.i); this.ev.onSea({ t: 'open', x, y, z }); } else if (this.act === 'touch') this.touch(); else this.net(this.f);
+  }
+  /** 貝を ひらいた・ごほうびが出た（あわと きらめき） */
+  popShell(x: number, y: number, z: number): void {
+    this.reef.blow(x + 0.5, y + 0.6, z + 0.5, 26);
+    this.actors.puff(x + 0.5, y + 0.7, z + 0.5, 31, 16, { drag: true, spread: 1.5, up: 1.6, size: 0.09, life: 0.9 });
+    this.actors.puff(x + 0.5, y + 0.7, z + 0.5, 10, 10, { drag: true, spread: 1.2, up: 1.2, size: 0.09, life: 0.9 });
+  }
+
+  private swim(dt: number): void {
+    const p = this.pit as Dive;
+    const k = this.keys;
+    let mx = this.stick.x + (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
+    let my = this.stick.y + (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0);
+    const l = Math.hypot(mx, my);
+    if (l > 1) { mx /= l; my /= l; }
+    const up = (this.jumpHeld ? 1 : 0) - (this.sinkHeld || k.has('shift') || k.has('c') ? 1 : 0);
+    const top = swimSpeed(this.gear.swift);
+    const [s, c, cp, sp] = [Math.sin(this.look.yaw), Math.cos(this.look.yaw), Math.cos(this.look.pitch), Math.sin(this.look.pitch)];
+    const want = [(s * cp * my - c * mx) * top, (sp * my + up * 0.75) * top, (c * cp * my + s * mx) * top];
+    const ease = 1 - Math.exp(-dt * 3.4);
+    for (let q = 0; q < 3; q++) this.vel[q] += (want[q] - this.vel[q]) * ease;
+    const b = this.me;
+    const out = [p.exit[0] + 0.5 - b.x, p.exit[1] + 0.6 - b.y, p.exit[2] + 0.5 - b.z];
+    const off = Math.hypot(out[0], out[1], out[2]);
+    // ひらいた うずしおは、近くまで来ると すいこむ
+    if (this.pitOpen && off < 7) for (let q = 0; q < 3; q++) this.vel[q] += (out[q] / off) * dt * 22;
+    swimBody(this.world, b, this.vel, dt);
+    this.jump = false;
+    if (this.pitOpen && Math.hypot(out[0], out[2]) < WHIRL_R && b.y < p.exit[1] + 4) { this.after ??= () => this.ev.onDrop(); return; }
+    // いき
+    const vent = this.reef.inVent(b.x, b.y, b.z);
+    if (vent !== this.inVent) { this.inVent = vent; this.ev.onSea({ t: 'vent', on: vent }); }
+    this.air = Math.min(this.gear.air, this.air + (vent ? this.gear.air * VENT_RATE : -1) * dt);
+    this.safe = Math.max(0, this.safe - dt);
+    const hit = this.reef.update(dt, this.eye, Math.hypot(...this.vel));
+    if (hit && this.safe <= 0) {
+      this.safe = 1.6;
+      this.air -= this.gear.air * BUMP[hit] * (this.gear.calm ? BUMP.calm : 1);
+      this.vel = [-this.f[0] * 7, 2.5, -this.f[2] * 7];
+      this.reef.blow(this.eye[0] + this.f[0], this.eye[1], this.eye[2] + this.f[2], 30, 1.2);
+      this.ev.onSea({ t: 'bump', kind: hit });
+    }
+    const low = this.air < Math.max(this.gear.air * 0.3, Math.min(12, this.gear.air * 0.5));
+    if (low !== this.low) { this.low = low; this.ev.onSea({ t: 'air', low }); }
+    if (this.air <= 0) { this.after ??= () => this.ev.onFaint(); return; }
+    if (!this.reef.bossShy && !this.pitOpen && this.reef.bossFar(this.eye) < 1) this.touch();
+    const act: SeaAct = this.inReach()?.act ?? (!this.pitOpen && !this.reef.bossShy && this.reef.bossFar(this.eye) < 3.6 ? 'touch' : 'net');
+    if (act !== this.act) { this.act = act; this.ev.onSea({ t: 'act', act }); }
+  }
+
+  /**
+   * ねらいの近くにいる ようかい。ゆびの先が すこし ずれていても当たるように、向きの差が wide までの いちばん近い1ぴき。
+   * かべの むこうは たたけない。
+   */
+  private foeAt(d: V3, wide: number): Mob | null {
+    if (this.mode !== 'walk' || (this.pit?.sea ?? false)) return null;
+    let best: Mob | null = null;
+    let low = Infinity;
+    for (const m of this.mobs.list) {
+      if (!isYokai(m.kind)) continue;
+      const y = clamp(this.eye[1], m.b.y + 0.2, m.b.y + m.b.tall);
+      const q = [m.b.x - this.eye[0], y - this.eye[1], m.b.z - this.eye[2]];
+      const l = Math.hypot(q[0], q[1], q[2]) || 1e-3;
+      const gap = l - m.b.half;
+      if (gap > BLADE) continue;
+      const turn = Math.acos(clamp((q[0] * d[0] + q[1] * d[1] + q[2] * d[2]) / l, -1, 1));
+      if (gap > 0.6 && turn > wide + Math.atan2(m.b.half, l)) continue;
+      const wall = raycast(this.world, this.eye[0], this.eye[1], this.eye[2], q[0] / l, q[1] / l, q[2] / l, gap);
+      if (wall && BLOCK_BY_ID[wall.b]?.shape === 'cube') continue;
+      const score = turn * 2 + gap * 0.25;
+      if (score < low) { low = score; best = m; }
+    }
+    return best;
+  }
+  /** 手をふる。近くの ようかいに当たる。turn なら、そちらへ すこし 向きなおす */
+  private swingAt(d: V3, wide: number, turn: boolean, sure: Mob | null = null): void {
+    const m = sure ?? this.foeAt(d, wide);
+    this.slashIn = SLASH_S;
+    this.ev.onSwing(true);
+    if (!m) return;
+    if (turn) {
+      const to = Math.atan2(m.b.x - this.eye[0], m.b.z - this.eye[2]);
+      const gap = Math.atan2(Math.sin(to - this.look.yaw), Math.cos(to - this.look.yaw));
+      this.look.yaw += gap * 0.6;
+    }
+    this.strike(m);
+  }
+  /** 見ている物と 同じブロックを、手に持つ（マウスの まんなかのボタン） */
+  private takeSame(): void { const { hit } = this.see(0, 0); if (hit) this.ev.onSame(hit); }
+  /** ようかいが 近いか・まんなかに なにが あるか。画面の ボタンと 印のため */
+  private sense(dt: number): void {
+    if ((this.aimIn -= dt) > 0) return;
+    this.aimIn = 0.12;
+    const on = this.mode === 'walk' && !this.pit?.sea && !this.onBoat() && !this.angler.busy;
+    const near = on && this.mobs.list.some(m => isYokai(m.kind) && Math.hypot(m.b.x - this.me.x, m.b.y - this.me.y, m.b.z - this.me.z) < FOE_NEAR);
+    if (near !== this.foeNear) { this.foeNear = near; this.ev.onFoe(near); }
+    let aim: Aim = null;
+    if (on && this.locked) {
+      if (near && this.foeAt(this.f, this.tool === 'sword' ? WIDE.tap : WIDE.poke)) aim = 'foe';
+      else { const { hit } = this.see(0, 0); if (hit && BLOCK_BY_ID[hit.b]?.use) aim = 'use'; }
+    }
+    if (aim !== this.aimAt) { this.aimAt = aim; this.ev.onAim(aim); }
   }
 
   /** ようかいをたたく。きょうかの力で、まわりにも あたる・かいしんの いちげき・かつと げんきが もどる */
@@ -1223,21 +1551,31 @@ export class KuniEngine {
   /** 押しつづけている指（マウスのボタン）で ほる・おきつづける */
   private work(dt: number): void {
     this.rest = Math.max(0, this.rest - dt);
+    this.slashIn = Math.max(0, this.slashIn - dt);
+    if (this.slashHeld && this.slashIn <= 0) this.swingAt(this.f, WIDE.button, true);
     let busy = false;
     const now = performance.now();
     for (const p of this.pointers.values()) {
       if (this.ghostCells || this.isFar() || (p.moved && !this.locked)) continue;
       const right = p.button === 2;
-      if (now - p.t < (this.locked ? 60 : TAP_MS)) continue;
+      if (now - p.t < (!this.locked || p.grab ? TAP_MS : this.tool === 'place' && !right ? HOLD_MS : 60)) continue;
       if (this.locked && right) {
         // 右ボタンを押しつづけると、つづけて置く
         if ((this.repeat -= dt) > 0) continue;
         this.repeat = 0.26;
-        const { hit } = this.see(p.x, p.y);
-        if (hit && now - p.t > TAP_MS) { p.digging = true; this.ev.onPlace(hit); }
+        const { d, hit } = this.see(p.x, p.y);
+        const put = this.aimPut(d, hit);
+        if (put && now - p.t > TAP_MS) { p.digging = true; this.ev.onPlace(put); }
         continue;
       }
-      if (right || (!this.locked && this.tool !== 'dig') || p.hard) continue;
+      if (right || (!this.locked && this.tool !== 'dig' && this.tool !== 'sword') || p.button === 1 || p.hard) continue;
+      {
+        // ようかいの上で 押しつづけたら、つづけて たたく
+        const d = this.locked ? this.f : this.ray(p.x, p.y);
+        const wide = this.tool === 'sword' ? WIDE.tap : WIDE.poke;
+        if (this.foeAt(d, wide)) { p.digging = true; busy = true; if (this.slashIn <= 0) this.swingAt(d, wide, false); continue; }
+        if (this.tool === 'sword' && (this.foeNear || this.drill)) { busy = true; if (p.digging || now - p.t > TAP_MS) { p.digging = true; if (this.slashIn <= 0) this.swingAt(d, wide, false); } continue; }
+      }
       if (!p.digging) {
         const { d, hit, max } = this.see(p.x, p.y);
         // 生きものの上では ほらない
@@ -1287,6 +1625,85 @@ export class KuniEngine {
     }
   }
 
+  // ===== ふね =====
+
+  onBoat(): boolean { return !!this.boat && !this.pit; }
+  /** ふねを だして のる・岸に おりる */
+  useBoat(): void {
+    if (this.pit || this.mode !== 'walk' || this.rider || this.angler.busy) return;
+    if (this.boat) { if (!this.land2(this.boat.x + Math.sin(this.boat.yaw) * 1.6, this.boat.z + Math.cos(this.boat.yaw) * 1.6, 7)) this.unboat(); return; }
+    const p = berth(this.world, this.me.x + this.f[0] * 1.5, this.me.z + this.f[2] * 1.5, 5.5);
+    if (!p) return;
+    this.glide(0.75);
+    this.boat = new Boat(p[0], p[1], Math.atan2(p[0] - this.me.x, p[1] - this.me.z));
+    this.look.yaw = this.boat.yaw;
+    this.look.pitch = -0.3;
+    this.edgeTold = -1;
+    this.stand([p[0], SEA, p[1]]);
+    this.actors.puff(p[0], SEA, p[1], 31, 26, { drag: true, spread: 2.6, up: 2.2, size: 0.13, life: 0.7 });
+    this.ev.onBoat({ t: 'on' });
+  }
+  /** 目の場所を、いまの所から なめらかに うつす */
+  private glide(long: number): void { this.flyLong = long; this.fly = { t: this.still ? 1 : 0, eye: [...this.eye], f: [...this.f] }; }
+  /** その所に近い岸へ 下りる */
+  private land2(x: number, z: number, far = 4.4): boolean {
+    const p = shore(this.world, x, z, far);
+    if (!p || !this.boat) return false;
+    this.glide(0.6);
+    this.stand(p);
+    this.unboat();
+    return true;
+  }
+  private unboat(): void { if (!this.boat) return; this.boat = null; this.dock = false; this.dockIn = 0.2; this.ev.onBoat({ t: 'off' }); }
+  /** ふねに のっているときの目: うしろの すこし上から。つりをするときは、へさきに立つ */
+  private fromBoat(yaw: number, pitch: number): V3 {
+    const b = this.boat!;
+    const sway = this.still ? 0 : b.bob(this.time);
+    if (this.tool === 'fish' || this.angler.busy) return [b.x + Math.sin(b.yaw) * 1.35, SEA + 1.72 + sway, b.z + Math.cos(b.yaw) * 1.35];
+    const c = Math.cos(pitch);
+    const f = [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c];
+    let eye: V3 = [b.x, SEA + 2, b.z];
+    for (let d = 0.4; d <= 7.2; d += 0.4) {
+      const p: V3 = [b.x - f[0] * d, Math.max(SEA + 1.1, SEA + 2 - f[1] * d + d * 0.1), b.z - f[2] * d];
+      if (d > 2 && heightAt(this.world, Math.floor(p[0]), Math.floor(p[1]), Math.floor(p[2])) > 0) break;
+      eye = p;
+    }
+    return eye;
+  }
+  private row(dt: number): void {
+    const b = this.boat!;
+    const k = this.keys;
+    const mx = this.stick.x + (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
+    const my = this.stick.y + (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0);
+    const [s, c] = [Math.sin(this.look.yaw), Math.cos(this.look.yaw)];
+    const was = b.yaw;
+    const got = b.update(this.world, dt, s * my - c * mx, c * my + s * mx, side => !!this.seas.beside(side));
+    // かじを きった分だけ、目も ゆっくり ついていく
+    if (Math.abs(mx) > 0.2 && !this.pointers.size) this.look.yaw += (b.yaw - was) * 0.55;
+    [this.me.x, this.me.y, this.me.z] = [b.x, SEA, b.z];
+    this.me.vy = 0;
+    this.me.top = SEA;
+    this.safe = Math.max(this.safe, 0.6);
+    this.jump = false;
+    if (got) { this.actors.puff(got.x, SEA + 0.6, got.z, 16, 18, { drag: true, spread: 1.8, up: 1.8, size: 0.13 }); this.ev.onBoat({ t: 'pick', kind: got.kind }); }
+    if (b.x < 0 || b.z < 0 || b.x >= W || b.z >= D) { const l = this.seas.over(b.x, b.z); if (l) this.cross(l.id); }
+    if (b.push > 0.45) { b.push = 0; const w = Math.hypot(mx, my) || 1; this.land2(b.x + ((s * my - c * mx) / w) * 1.8, b.z + ((c * my + s * mx) / w) * 1.8, 2.8); }
+    if (b.edge < 0) { if (b.x > 8 && b.z > 8 && b.x < W - 8 && b.z < D - 8) this.edgeTold = -1; } else if (b.edge !== this.edgeTold) {
+      this.edgeTold = b.edge;
+      const h = this.seas.here();
+      const [gx, gz] = [h.gx + SIDES[b.edge][0], h.gz + SIDES[b.edge][1]];
+      this.ev.onBoat({ t: 'edge', gx, gz, cloud: this.seas.clouds.some(q => q[0] === gx && q[1] === gz) });
+    }
+  }
+  /** 岸に いるとき、ふねを だせるか */
+  private moor(dt: number): void {
+    if ((this.dockIn -= dt) > 0) return;
+    this.dockIn = 0.3;
+    const b = this.me;
+    const on = this.hasBoat && b.y < SEA + 4 && b.y > SEA - 4 && !!berth(this.world, b.x + this.f[0] * 1.5, b.z + this.f[2] * 1.5, 5.5);
+    if (on !== this.dock) { this.dock = on; this.ev.onBoat({ t: 'near', on }); }
+  }
+
   private walk(dt: number): void {
     const k = this.keys;
     let mx = this.stick.x + (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
@@ -1294,7 +1711,16 @@ export class KuniEngine {
     const l = Math.hypot(mx, my);
     if (l > 1) { mx /= l; my /= l; }
     const b = this.me;
-    const speed = b.wet ? 2.8 : k.has('shift') ? 6.4 : 4.7;
+    // はしる: Shift・W を 2かい・左下の丸を はしまで。うしろへは はしれない
+    if (my <= 0.1) this.dash = false;
+    this.running = !b.wet && !b.climb && my > 0.1 && (k.has('shift') || this.dash || this.stickRun);
+    this.rush += ((this.running ? 1 : 0) - this.rush) * Math.min(1, dt * 7);
+    if (this.running && b.ground && !this.still && (this.dust -= dt) <= 0) {
+      this.dust = 0.2;
+      const [gx, gy, gz] = [Math.floor(b.x), Math.floor(b.y - 0.1), Math.floor(b.z)];
+      this.actors.burst(this.world, gx, gy, gz, at(this.world, gx, gy, gz), this.light, 2);
+    }
+    const speed = b.wet ? 2.8 : this.running ? 7.2 : 4.7;
     const s = Math.sin(this.look.yaw);
     const c = Math.cos(this.look.yaw);
     const dx = (s * my - c * mx) * speed + this.kick.x;
@@ -1304,6 +1730,7 @@ export class KuniEngine {
     this.kick.z *= slow;
     // 水の中: 下を向いて進むともぐる。ジャンプを押している間は上へ
     const lift = this.jumpHeld ? 1 : b.wet && my > 0.3 && this.look.pitch < -0.55 ? -1 : b.climb && my > 0.3 && this.look.pitch < -0.7 ? -1 : 0;
+    if (this.jump && (b.ground || b.wet)) this.hops++;
     const { fell } = moveBody(this.world, b, dx * dt, dz * dt, dt, { jump: this.jump, lift, open: this.openSides() });
     this.jump = false;
     if (!this.pit && (b.x < 0 || b.z < 0 || b.x >= W || b.z >= D)) { const l2 = this.seas.over(b.x, b.z); if (l2) this.cross(l2.id); }
@@ -1320,6 +1747,7 @@ export class KuniEngine {
       if (z !== this.zone) { this.zone = z; this.ev.onZone(z); }
     }
     this.motes(dt);
+    if (!this.pit) this.moor(dt);
   }
   /** 地下の空気: きのこの胞子・すいしょうの光・おにの しろの火の粉 */
   private motes(dt: number): void {
@@ -1373,8 +1801,9 @@ export class KuniEngine {
         this.finish(s);
       }
     }
-    if (this.mode === 'walk') { if (!this.paused && this.fly.t > 0.5 && !this.rider && !this.angler.busy) this.walk(dt); } else {
+    if (this.mode === 'walk') { if (!this.paused && this.fly.t > 0.5 && !this.rider && !this.angler.busy) { if (this.pit?.sea) this.swim(dt); else if (this.onBoat()) this.row(dt); else this.walk(dt); } } else {
       const k = 1 - Math.exp(-dt * 3.2);
+      this.slide(dt);
       if (this.goalDist > 0) { this.dist += (this.goalDist - this.dist) * k; if (Math.abs(this.goalDist - this.dist) < 0.1) this.goalDist = 0; }
       const g = this.goalTarget;
       if (g) {
@@ -1387,8 +1816,9 @@ export class KuniEngine {
       }
     }
     if (!this.paused) {
-      if (this.tool !== 'fish') this.work(dt);
+      if (this.tool !== 'fish' && !this.onBoat()) this.work(dt);
       this.angler.update(dt);
+      this.sense(dt);
       if (this.angler.busy) this.safe = Math.max(this.safe, 0.6);
       if (!this.still || this.mode === 'walk') this.mobs.update(dt, this.ctx());
     }
@@ -1398,7 +1828,7 @@ export class KuniEngine {
       this.seas.work(this.kit, this.scratch, dt, this.eye);
       this.keepNear(dt);
     }
-    if (this.tankIn > 0 && (this.tankIn -= dt) <= 0) { this.tankIn = 0; if (!this.pit) this.tank.set(this.world, findTanks(this.world), this.tankFish); }
+    if (!this.pit && this.tankIn > 0 && (this.tankIn -= dt) <= 0) { this.tankIn = 0; this.tank.set(this.world, findTanks(this.world), this.tankFish); }
     if (!this.pit && !this.still) this.tank.update(dt, this.actors, this.eye);
     if (this.shells.length) this.burstShells(dt);
     if (this.mark && (this.mark.t -= dt) <= 0) this.mark = null;
@@ -1467,12 +1897,22 @@ export class KuniEngine {
     for (const s of this.sites) s.draw(this.crew, this.light, time);
     const sight = this.look3();
     this.angler.draw(this.crew, sight, time);
+    this.reef.draw(this.crew, this.shown, time, sight.cam, this.eye);
+    if (this.onBoat()) this.boat!.draw(this.crew, time, this.tool !== 'fish' && !this.angler.busy);
     if (!this.pit) {
       this.tank.draw(this.crew, this.light, time, this.eye);
       this.seas.drawTrains(this.crew);
       if (this.mode === 'orbit' && this.dist > 84) this.seas.drawClouds(this.crew, time);
     }
     if (this.mark) this.outline(this.mark.x, this.mark.y, this.mark.z);
+    else {
+      // マウスのときは、いま ねらっている ブロックに ほそい わくを付ける
+      const over = this.paused || this.ghostCells || this.angler.busy || this.pit?.sea || this.onBoat() || this.tool === 'fish' ? null : this.locked ? (this.aimAt === 'foe' ? null : this.see(0, 0).hit) : this.mode === 'orbit' && this.hover && !this.pointers.size && !this.isFar() ? this.see(this.hover.x, this.hover.y).hit : null;
+      // ブロックを もっているときは、置かれる所に わくを出す（きん = おける、あか = おけない）
+      const put = this.tool === 'place' && !this.target3 && this.aimAt !== 'use' && this.aimAt !== 'foe' ? this.putAim(over) : null;
+      if (put) this.outline(put.x, put.y, put.z, this.mode === 'orbit' ? 1.1 : 0.8, put.no ? 2 : 16);
+      else if (over) this.outline(over.x, over.y, over.z, this.mode === 'orbit' ? 0.7 : 0.3, 1);
+    }
     kit.upload(this.moving, this.crew, true);
     if (this.polesFresh) {
       this.polesFresh = false;
@@ -1497,10 +1937,12 @@ export class KuniEngine {
     gl.clear(gl.DEPTH_BUFFER_BIT);
     kit.bindTextures();
 
+    const sea = this.pit?.sea;
     // 目が水の中なら、青くかすむ
     const under = inWater(this.world, this.eye[0], this.eye[1], this.eye[2]) && !(Math.floor(this.eye[1]) === SEA - 1 && this.eye[1] % 1 > 0.84);
-    const fog: [number, number, number, number] = under ? [mix(0.03, 0.12, this.day), mix(0.12, 0.40, this.day), mix(0.24, 0.56, this.day), 13] : this.pit ? [...this.pit.theme.fog, 30] : [0, 0, 0, 0];
-    const hand = this.mode === 'walk' ? (this.torch ? 0.96 : this.pit ? 0.56 : this.zone ? 0.42 : 0.12) : 0;
+    const fog: [number, number, number, number] = under ? [mix(0.03, 0.12, this.day), mix(0.12, 0.40, this.day), mix(0.24, 0.56, this.day), 13] : sea ? [...sea.look.fog, viewOf(sea)] : this.pit ? [...this.pit.theme.fog, 30] : [0, 0, 0, 0];
+    const upper: [number, number, number, number] = sea ? [...sea.look.up, 1] : [0, 0, 0, 0];
+    const hand = this.mode === 'walk' ? (sea ? 0.98 - sea.look.sun * 0.62 : this.torch ? 0.96 : this.pit ? 0.56 : this.zone ? 0.42 : 0.12) : 0;
 
     const b = kit.block;
     gl.useProgram(b.p);
@@ -1515,7 +1957,9 @@ export class KuniEngine {
     const tint = this.pit ? this.pit.theme.glow : this.mode === 'walk' && this.zone ? GLOWS[this.zone] : WARM;
     this.glow = this.glow.map((v, k) => v + (mix(WARM[k], tint[k], 0.75) - v) * 0.04) as V3;
     gl.uniform3fv(b.u('uGlow'), this.glow);
-    gl.uniform1f(b.u('uDim'), this.pit ? 0.17 : 0);
+    gl.uniform1f(b.u('uDim'), sea ? 0.05 + (1 - sea.look.sun) * 0.13 : this.pit ? 0.17 : 0);
+    gl.uniform4fv(b.u('uUp'), upper);
+    gl.uniform2f(b.u('uSun'), sea?.look.sun ?? 0, time);
     const haze: [number, number] = this.mode === 'orbit' ? [90 + this.dist, 300 + this.dist * 2.2] : [90, 330];
     gl.uniform2fv(b.u('uHaze'), haze);
     gl.uniform3f(b.u('uOff'), 0, 0, 0);
@@ -1556,6 +2000,8 @@ export class KuniEngine {
     gl.uniform3fv(s.u('uEye'), this.eye);
     gl.uniform3f(s.u('uSun'), sun[0] / sl, sun[1] / sl, sun[2] / sl);
     gl.uniform4fv(s.u('uFog'), fog);
+    gl.uniform4fv(s.u('uUp'), upper);
+    gl.uniform2f(s.u('uSeaSun'), sea?.look.sun ?? 0, time);
     gl.uniform1f(s.u('uDay'), this.day);
     gl.uniform1f(s.u('uT'), this.time);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -1594,6 +2040,7 @@ export class KuniEngine {
     this.crew.reset();
     if (!this.pit) this.tank.drawLight(this.crew, sight.cam, this.light, time, this.eye);
     this.angler.drawLight(this.crew, sight, time);
+    this.reef.drawLight(this.crew, this.shown, time, sight.cam, this.eye);
     if (this.crew.quads && this.beam) this.shine(kit, this.beam);
 
     if (this.ghost.quads) {
@@ -1693,16 +2140,21 @@ export class KuniEngine {
     boxFaces(this.crew, h.x, h.y, h.z, [-0.06, -0.06, -0.06, 16.06, tall + 0.06, 16.06], q, q, 1, 1);
   }
 
-  private outline(x: number, y: number, z: number): void {
+  private putAim(over: Hit | null): { x: number; y: number; z: number; no: unknown } | null {
+    if (this.paused || this.ghostCells || this.angler.busy || this.pit || this.onBoat() || this.isFar() || !(this.locked || this.hover)) return null;
+    const h = over ?? this.aimPut(this.locked ? this.f : this.ray(this.hover!.x, this.hover!.y), null);
+    return h && this.ev.spot(h);
+  }
+
+  private outline(x: number, y: number, z: number, t = 0.7, color = 13): void {
     const a = -0.4;
     const b = 16.4;
-    const t = 0.7;
     const L = -LAYER.pal - 1;
     const seg = (q: readonly [number, number, number, number, number, number]) => {
       const from = this.crew.n;
       boxFaces(this.crew, x, y, z, q, L, L, 1, 1);
       // 単色（PAL の 13 番）にする
-      for (let k = from; k < this.crew.n; k += 9) { this.crew.data[k + 3] = 13.5 / 16; this.crew.data[k + 4] = 0.5 / 16; }
+      for (let k = from; k < this.crew.n; k += 9) { this.crew.data[k + 3] = (color % 16 + 0.5) / 16; this.crew.data[k + 4] = (Math.floor(color / 16) + 0.5) / 16; }
     };
     for (const p of [a, b]) for (const q of [a, b]) {
       seg([a, p - t / 2, q - t / 2, b, p + t / 2, q + t / 2]);

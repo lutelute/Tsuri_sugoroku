@@ -85,7 +85,7 @@ export default function ArtGallery() {
 
       {show('gear') && (
         <section>
-          <Heading>道具（竿・リール・ルアー × Lv1〜5）</Heading>
+          <Heading>道具（釣りざお・リール・ルアー × Lv1〜5）</Heading>
           {types.map(t => (
             <div key={t} className="flex flex-wrap gap-3 mb-3">
               {[1, 2, 3, 4, 5].map(lv => (

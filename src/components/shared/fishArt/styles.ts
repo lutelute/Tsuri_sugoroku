@@ -8,10 +8,10 @@ import type { FishFormEntry } from './types';
 export type FishArtPref = 'hanga' | 'flat' | 'gyotaku' | 'classic';
 export const FISH_ART_PREFS: readonly FishArtPref[] = ['hanga', 'flat', 'gyotaku', 'classic'];
 export const FISH_ART_LABELS: Record<FishArtPref, string> = {
-  hanga: '木版',
-  flat: '描き分け',
+  hanga: '版画',
+  flat: 'くわしい絵',
   gyotaku: '魚拓',
-  classic: 'もとの絵',
+  classic: 'シンプル',
 };
 export const DEFAULT_FISH_ART: FishArtPref = 'hanga';
 

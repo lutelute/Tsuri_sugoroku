@@ -80,16 +80,16 @@ export const BINBO = {
 const KIND_ORDER: BinboMischiefKind[] = ['waste', 'sell', 'give', 'none'];
 
 const WASTE_FLAVORS = [
-  '役に立たない壺を買ってしまった',
-  'からくり人形を衝動買いしてしまった',
-  '宴会で大盤振る舞いしてしまった',
-  'あやしい開運札を買い込んでしまった',
-  '食べきれないほどの団子を注文してしまった',
+  '役に立たないつぼを買ってしまった',
+  '高いおもちゃをつい買ってしまった',
+  'みんなにごちそうしてしまった',
+  'あやしいお守りを山ほど買ってしまった',
+  '食べきれないほどのだんごを買ってしまった',
 ];
 
 const NONE_FLAVORS = [
-  '縁側で昼寝をしていて、今月は何もしなかった',
-  '団扇であおぎながら居眠り。今月は何もしなかった',
+  'ずっと昼寝をしていて、今月は何もしなかった',
+  'うちわを持ったまま居眠り。今月は何もしなかった',
   'ぼんやり雲を眺めていて、今月は何もしなかった',
 ];
 
@@ -283,7 +283,7 @@ export function binboMischief(
     if (amount <= 0) return nothing(`${prefix}財布が空っぽで、${who}もがっかり。今月は何もできなかった`);
     moneyDeltas[playerIndex] = -amount;
     const flavor = WASTE_FLAVORS[Math.floor(amount / 100) % WASTE_FLAVORS.length];
-    return { ...base, kind: 'waste', message: `${prefix}${who}が${flavor}。${yen(amount)}の無駄遣い！`, damage: amount };
+    return { ...base, kind: 'waste', message: `${prefix}${who}が${flavor}。${yen(amount)}のむだづかい！`, damage: amount };
   };
 
   if (rolled === 'waste') return doWaste('');
@@ -299,7 +299,7 @@ export function binboMischief(
       ...base,
       city: removePlots(city, sales),
       kind: 'sell',
-      message: `${who}が${names2}を勝手に半値で売り払ってしまった！（資産${yen(value)}が${yen(price)}に）`,
+      message: `${who}が${names2}を、勝手に半分の値段で売ってしまった！（${yen(value)}が${yen(price)}に）`,
       soldNodeId: sales[0].nodeId,
       sold: sales,
       damage: value,
@@ -314,7 +314,7 @@ export function binboMischief(
     moneyDeltas[playerIndex] = -amount;
     moneyDeltas[to] += amount;
     const toName = names?.[to] ?? 'ほかのプレイヤー';
-    return { ...base, kind: 'give', message: `${who}が財布から${yen(amount)}を抜き取って、${toName}に渡してしまった！`, giveTo: to, damage: amount };
+    return { ...base, kind: 'give', message: `${who}が、財布から${yen(amount)}を取って、${toName}に渡してしまった！`, giveTo: to, damage: amount };
   }
 
   const flavor = NONE_FLAVORS[(binbo?.months ?? 0) % NONE_FLAVORS.length];

@@ -5,6 +5,8 @@ interface ButtonProps {
   size?: 'sm' | 'md' | 'lg';
   disabled?: boolean;
   className?: string;
+  /** このボタンを押せるキー（'Enter'・'1' など。PC では印も出る。hooks/useBoardKeys） */
+  cap?: string;
 }
 
 // 和モダン: 藍を基調に、朱の差し色、金箔のアクセント
@@ -32,11 +34,13 @@ export default function Button({
   size = 'md',
   disabled = false,
   className = '',
+  cap,
 }: ButtonProps) {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
+      data-cap={cap}
       className={`
         ${variants[variant]}
         ${sizes[size]}

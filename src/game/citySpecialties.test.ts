@@ -23,8 +23,8 @@ function ownRegion(owners: Record<string, number>, region: Parameters<typeof reg
   return next;
 }
 
-describe('名産: データの網羅', () => {
-  it('盤面の県庁マスすべてに名産があり、表の名産はすべて盤面に並ぶ', () => {
+describe('名物: データの網羅', () => {
+  it('盤面の県庁マスすべてに名物があり、表の名物はすべて盤面に並ぶ', () => {
     expect(CAPITALS.length).toBeGreaterThan(0);
     const missing = CAPITALS.filter(n => !CITY_SPECIALTIES[n.id]).map(n => n.id);
     expect(missing).toEqual([]);
@@ -32,14 +32,14 @@ describe('名産: データの網羅', () => {
     expect(SPECIALTY_IDS.length).toBeGreaterThan(CAPITALS.length);
   });
 
-  it('名産は町のマス（isTown）にだけあり、nodeId がキーと一致する', () => {
+  it('名物は町のマス（isTown）にだけあり、nodeId がキーと一致する', () => {
     for (const [key, sp] of Object.entries(CITY_SPECIALTIES)) {
       expect(isTown(NODE_BY_ID.get(key)), key).toBe(true);
       expect(sp.nodeId).toBe(key);
     }
   });
 
-  it('県庁以外の名産は、県庁が2つ以下の地方を3つにする補いだけ', () => {
+  it('県庁以外の名物は、県庁が2つ以下の地方を3つにする補いだけ', () => {
     expect(NON_CAPITAL.length).toBeGreaterThan(0);
     for (const id of NON_CAPITAL) {
       const region = regionOfSpecialty(id)!;
@@ -55,7 +55,7 @@ describe('名産: データの網羅', () => {
       expect(sp.price, sp.nodeId).toBeGreaterThanOrEqual(4000);
       expect(sp.price, sp.nodeId).toBeLessThanOrEqual(12000);
       expect(sp.price % 1000, sp.nodeId).toBe(0);
-      expect(sp.short.length, sp.nodeId).toBeLessThanOrEqual(4);
+      expect(sp.short.length, sp.nodeId).toBeLessThanOrEqual(5);
       expect(sp.flavor.length, sp.nodeId).toBeGreaterThan(0);
     }
     expect(new Set(all.map(s => s.name)).size).toBe(all.length);
@@ -76,7 +76,7 @@ describe('名産: データの網羅', () => {
     }
   });
 
-  it('どの地方にも名産が3つ以上あり、2つだけの地方はない（偶然の独占を防ぐ）', () => {
+  it('どの地方にも名物が3つ以上あり、2つだけの地方はない（偶然の独占を防ぐ）', () => {
     const regions = new Set(CAPITALS.map(n => n.region));
     expect(new Set(SPECIALTY_REGIONS)).toEqual(regions);
     for (const r of SPECIALTY_REGIONS) {
@@ -90,7 +90,7 @@ describe('名産: データの網羅', () => {
     expect(regionOfSpecialty('otaru')).toBeNull();
   });
 
-  it('名産の名前・呼び名・称号の漢字にはすべてふりがなが付く', () => {
+  it('名物の名前・呼び名・賞の漢字にはすべてふりがなが付く', () => {
     const kanji = /[一-鿿]/;
     const texts = [
       ...Object.values(CITY_SPECIALTIES).flatMap(s => [s.name, s.short]),
@@ -103,7 +103,7 @@ describe('名産: データの網羅', () => {
   });
 });
 
-describe('名産: 季節と収入', () => {
+describe('名物: 季節と収入', () => {
   it('麦酒は夏、牡蠣は冬に稼ぐ', () => {
     expect(specialtySeasonMul('sapporo', 7)).toBeGreaterThan(specialtySeasonMul('sapporo', 1));
     expect(specialtySeasonMul('hiroshima', 1)).toBeGreaterThan(specialtySeasonMul('hiroshima', 7));
@@ -127,7 +127,7 @@ describe('名産: 季節と収入', () => {
     expect(specialtySeasonLabel('kochi')).toBe('4〜5月・9〜10月');
   });
 
-  it('持ち主にだけ収入が入り、名産のないマスは無視する', () => {
+  it('持ち主にだけ収入が入り、名物のないマスは無視する', () => {
     const owners: SpecialtyOwners = { sapporo: 0, tokyo: 1, choshi: 0 };
     expect(specialtyMonthlyIncome(owners, 0, 5)).toBe(specialtyIncome('sapporo', 5));
     expect(specialtyMonthlyIncome(owners, 1, 5)).toBe(specialtyIncome('tokyo', 5));
@@ -137,8 +137,8 @@ describe('名産: 季節と収入', () => {
   });
 });
 
-describe('名産: 地方独占', () => {
-  it('地方の名産をすべて1人で持つと独占になり、その地方の名産収入が2倍', () => {
+describe('名物: 地方独占', () => {
+  it('地方の名物をすべて1人で持つと独占になり、その地方の名物収入が2倍', () => {
     const owners = ownRegion({ tokyo: 0 }, 'hokkaido', 0);
     expect(regionalMonopolies(owners)).toEqual({ hokkaido: 0 });
     expect(isSpecialtyMonopolized(owners, 'sapporo')).toBe(true);
@@ -147,7 +147,7 @@ describe('名産: 地方独占', () => {
       regionSpecialtyIds('hokkaido').reduce((acc, id) => acc + specialtyIncome(id, 7, true), 0) + specialtyIncome('tokyo', 7, false);
     expect(specialtyMonthlyIncome(owners, 0, 7)).toBe(expected);
     expect(specialtyIncome('sapporo', 7, true)).toBe(specialtyIncome('sapporo', 7) * SPECIALTY_ECONOMY.monopolyMul);
-    expect(specialtyTitles(owners)).toEqual([{ region: 'hokkaido', playerIndex: 0, title: '北海道の顔役' }]);
+    expect(specialtyTitles(owners)).toEqual([{ region: 'hokkaido', playerIndex: 0, title: '北海道の名物王' }]);
   });
 
   it('1つでも他人や空きが混じれば独占ではない', () => {
@@ -168,12 +168,12 @@ describe('名産: 地方独占', () => {
     const owners = ownRegion(ownRegion({}, 'chubu', 0), 'kinki', 1);
     expect(regionalMonopolies(owners)).toEqual({ chubu: 0, kinki: 1 });
     expect(regionProgress(owners, 'kinki').monopolist).toBe(1);
-    expect(specialtyTitles(owners).map(t => t.title)).toEqual(['中部の顔役', '近畿の顔役']);
+    expect(specialtyTitles(owners).map(t => t.title)).toEqual(['中部の名物王', '近畿の名物王']);
   });
 });
 
-describe('名産: 売買', () => {
-  it('空きの名産は価格で買える（元の表は書き換えない）', () => {
+describe('名物: 売買', () => {
+  it('空きの名物は価格で買える（元の表は書き換えない）', () => {
     const owners: SpecialtyOwners = {};
     const r = buySpecialty(owners, 'sendai', 0, 20000);
     expect(r.ok).toBe(true);
@@ -184,7 +184,7 @@ describe('名産: 売買', () => {
     expect(owners).toEqual({});
   });
 
-  it('他人の名産は価値の acquireMul 倍で買収し、元の持ち主を返す', () => {
+  it('他人の名物は価値の acquireMul 倍で買い取りし、元の持ち主を返す', () => {
     const r = buySpecialty({ tokyo: 1 }, 'tokyo', 0, 1e9);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
@@ -197,31 +197,31 @@ describe('名産: 売買', () => {
     expect(specialtyBuyCost({}, 'tokyo')).toBe(12000);
   });
 
-  it('お金が足りない・自分の名産・名産のないマスは買えない', () => {
+  it('お金が足りない・自分の名物・名物のないマスは買えない', () => {
     const price = CITY_SPECIALTIES.kochi.price;
     const short = buySpecialty({}, 'kochi', 0, price - 1);
     expect(short).toEqual({ ok: false, reason: 'お金が足りない' });
     expect(buySpecialty({}, 'kochi', 0, price).ok).toBe(true);
     // 買収は価値の acquireMul 倍が要る
     expect(buySpecialty({ kochi: 1 }, 'kochi', 0, specialtyBuyCost({ kochi: 1 }, 'kochi') - 1).ok).toBe(false);
-    expect(buySpecialty({ kochi: 0 }, 'kochi', 0, 1e9)).toEqual({ ok: false, reason: 'すでに自分の名産' });
+    expect(buySpecialty({ kochi: 0 }, 'kochi', 0, 1e9)).toEqual({ ok: false, reason: 'もう自分の名物' });
     expect(buySpecialty({}, 'choshi', 0, 1e9).ok).toBe(false);
   });
 
-  it('最後の1つを買うと独占が完成し、買収で独占が崩れたことも返す', () => {
+  it('最後の1つを買うと独占が完成し、買い取りで独占が崩れたことも返す', () => {
     const ids = regionSpecialtyIds('chugoku');
     const last = ids[ids.length - 1];
     const allButLast = Object.fromEntries(ids.slice(0, -1).map(id => [id, 0]));
     const done = buySpecialty(allButLast, last, 0, 1e9);
     expect(done.ok && done.monopolyFormed).toBe('chugoku');
-    expect(done.ok && done.message).toContain('中国の顔役');
+    expect(done.ok && done.message).toContain('中国の名物王');
 
     const broke = buySpecialty(ownRegion({}, 'chugoku', 0), ids[0], 1, 1e9);
     expect(broke.ok && broke.monopolyBroken).toEqual({ region: 'chugoku', playerIndex: 0 });
     expect(broke.ok && broke.monopolyFormed).toBeUndefined();
   });
 
-  it('県庁以外の名産も県庁と同じく買え、収入・資産・地方独占・称号が付く', () => {
+  it('県庁以外の名物も県庁と同じく買え、収入・資産・地方独占・賞が付く', () => {
     // 北海道は札幌・釧路（県庁）と函館（県庁ではない）
     expect(regionSpecialtyIds('hokkaido')).toContain('hakodate');
     const bought = buySpecialty({}, 'hakodate', 0, 1e9);
@@ -236,7 +236,7 @@ describe('名産: 売買', () => {
     expect(regionalMonopolies({ sapporo: 0, kushiro: 0 })).toEqual({});
     const done = buySpecialty({ sapporo: 0, kushiro: 0 }, 'hakodate', 0, 1e9);
     expect(done.ok && done.monopolyFormed).toBe('hokkaido');
-    expect(done.ok && specialtyTitles(done.owners)).toEqual([{ region: 'hokkaido', playerIndex: 0, title: '北海道の顔役' }]);
+    expect(done.ok && specialtyTitles(done.owners)).toEqual([{ region: 'hokkaido', playerIndex: 0, title: '北海道の名物王' }]);
     for (const id of NON_CAPITAL) {
       const region = regionOfSpecialty(id)!;
       expect(isSpecialtyMonopolized(ownRegion({}, region, 2), id), id).toBe(true);

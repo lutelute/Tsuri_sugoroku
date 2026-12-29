@@ -64,16 +64,16 @@ export default function StrikingPhase({ success, outcome, rarity, fishId, quick 
         </div>
         <div className="um-ink absolute inset-x-0 top-[13%] text-center px-4">
           <p className={`fg-pop font-brush text-kin-300 ${quick ? 'text-4xl sm:text-6xl' : 'text-6xl sm:text-7xl'}`}>
-            <Ruby>{quick ? '手早く釣り上げた！' : perfect ? '会心！' : '掛かった！'}</Ruby>
+            <Ruby>{quick ? 'すぐに釣れた！' : perfect ? 'ぴったり！' : 'かかった！'}</Ruby>
           </p>
           {perfect && !quick && (
             <p className="fg-pop mt-2 inline-block rounded-full bg-shu-600/95 px-3 py-1 text-sm font-bold text-washi" style={{ animationDelay: '120ms', textShadow: 'none' }}>
-              <Ruby>会心の合わせ</Ruby> スタートで +{HEAD_START_PROGRESS}%
+              <Ruby>ぴったり！</Ruby> ゲージ +{HEAD_START_PROGRESS}%
             </p>
           )}
           {perfect && quick && (
             <p className="fg-pop mt-2 inline-block rounded-full bg-shu-600/95 px-3 py-1 text-sm font-bold text-washi" style={{ animationDelay: '120ms', textShadow: 'none' }}>
-              <Ruby>会心の合わせ</Ruby> <Ruby>大きさ</Ruby> +{Math.round(QUICK_CATCH_PERFECT_SIZE * 100)}%
+              <Ruby>ぴったり！</Ruby> <Ruby>大きさ</Ruby> +{Math.round(QUICK_CATCH_PERFECT_SIZE * 100)}%
             </p>
           )}
           {pullLine && !quick && (

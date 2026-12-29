@@ -26,8 +26,8 @@ function destroyedReport(nodeId: string, owner: number, kind: Plot['kind'] = 're
   return { kind: 'fire', title: '大火事', area: '', damages: [{ nodeId, kind, owner, destroyed: true, ...(vacant ? { vacant: true } : {}) }] };
 }
 
-describe('復興特需: 費用', () => {
-  it('建設・再開発・空き家の修理が3割引きになる', () => {
+describe('復興中: 費用', () => {
+  it('建設・レベルアップ・空き家の修理が3割引きになる', () => {
     let s = createInitialCityState();
     const before = buildCost('res', 'tokyo', s.towns.tokyo);
     const r = build(s, 'tokyo', 0, 'res', 0, 1e6, 1);
@@ -51,7 +51,7 @@ describe('復興特需: 費用', () => {
     expect(reno.ok && reno.cost).toBe(renovateCost(plot, 'tokyo', rs.towns.tokyo));
   });
 
-  it('資産価値・買収額は下がらない（被災者の建物が安く買われない）', () => {
+  it('資産価値・買い取り額は下がらない（被災者の建物が安く買われない）', () => {
     let s = createInitialCityState();
     const r = build(s, 'tokyo', 0, 'com', 0, 1e6, 1);
     if (!r.ok) throw new Error(r.reason);
@@ -64,8 +64,8 @@ describe('復興特需: 費用', () => {
   });
 });
 
-describe('復興特需: 需要', () => {
-  it('住宅・商業の需要が上がり、工業は上がらない', () => {
+describe('復興中: 必要度', () => {
+  it('住宅・お店の必要度が上がり、工場は上がらない', () => {
     let s = createInitialCityState();
     const r = build(s, 'sendai', 0, 'res', 0, 1e6, 1);
     if (!r.ok) throw new Error(r.reason);
@@ -77,7 +77,7 @@ describe('復興特需: 需要', () => {
     expect(b.i).toBeCloseTo(a.i, 5);
   });
 
-  it('目的地の特需と重なっても足し算しない（大きい方）', () => {
+  it('目的地の大にぎわいと重なっても足し算しない（大きい方）', () => {
     const s = createInitialCityState();
     const base = computeAllStats(s).get('sendai')!.demand;
     const both = computeAllStats(recovering(startBoom(s, 'sendai'), 'sendai')).get('sendai')!.demand;
@@ -90,7 +90,7 @@ describe('復興特需: 需要', () => {
   });
 });
 
-describe('復興特需: 残り月', () => {
+describe('復興中: 残り月', () => {
   it('月末ごとに1減り、6回目の月末で切れる', () => {
     setRandomSource(mulberry32(3));
     try {
@@ -106,7 +106,7 @@ describe('復興特需: 残り月', () => {
   });
 });
 
-describe('見舞金と特需の始まり（settleDisasters）', () => {
+describe('見舞金と大にぎわいの始まり（settleDisasters）', () => {
   it('全壊した建物の持ち主に建設費の3割、損壊（1段階ダウン）は0', () => {
     const s = createInitialCityState();
     const report: CityDisasterReport = {
@@ -120,10 +120,10 @@ describe('見舞金と特需の始まり（settleDisasters）', () => {
     expect(out.aid[1]).toBe(0);
     expect(out.recoveryTowns).toEqual(['tokyo']);
     expect(recoveryMonthsLeft(out.state.towns.tokyo)).toBe(RECOVERY.months);
-    expect(out.headlines.some(h => h.includes('復興特需'))).toBe(true);
+    expect(out.headlines.some(h => h.includes('復興中'))).toBe(true);
   });
 
-  it('見舞金は割引前・被災前の地価で計算する（特需中の町でも減らない）', () => {
+  it('見舞金は割引前・被災前の土地の値段で計算する（大にぎわい中の町でも減らない）', () => {
     const s = createInitialCityState();
     const inRecovery = recovering(s, 'tokyo', 2);
     expect(aidFor('res', 'tokyo', inRecovery.towns.tokyo)).toBe(aidFor('res', 'tokyo', s.towns.tokyo));
@@ -150,7 +150,7 @@ describe('見舞金と特需の始まり（settleDisasters）', () => {
     expect(out.headlines).toEqual([]);
   });
 
-  it('保険で元に戻った建物には見舞金を出さず、被害がすべて戻った町は特需にしない', () => {
+  it('保険で元に戻った建物には見舞金を出さず、被害がすべて戻った町は大にぎわいにしない', () => {
     setRandomSource(mulberry32(11));
     try {
       let s = createInitialCityState();
@@ -173,7 +173,7 @@ describe('見舞金と特需の始まり（settleDisasters）', () => {
     }
   });
 
-  it('保険の {...前, ...後} の合成でも、切れた特需が生き返らない', () => {
+  it('保険の {...前, ...後} の合成でも、切れた大にぎわいが生き返らない', () => {
     setRandomSource(mulberry32(5));
     try {
       let s = createInitialCityState();
@@ -206,11 +206,11 @@ describe('見舞金と特需の始まり（settleDisasters）', () => {
   });
 });
 
-describe('CPU: 復興特需の町をねらう', () => {
+describe('CPU: 復興中の町をねらう', () => {
   const towns = TOWN_IDS.filter(id => NODE_MAP.get(id)?.type === 'fishing');
   const player = { currentNode: 'tokyo', money: 50000, cpuStyle: 'steady' } as unknown as Player;
 
-  it('建てられる復興特需の町へ向かう道を選ぶ', () => {
+  it('建てられる復興中の町へ向かう道を選ぶ', () => {
     const [a, b] = towns;
     const base = { ...createInitialCityState(), destination: null };
     for (const target of [a, b]) {

@@ -45,14 +45,14 @@ describe('3D サイコロの向き', () => {
     }
   });
 
-  it('TOP_ROT で出目の面が真上を向く', () => {
+  it('TOP_ROT でサイコロの目の面が真上を向く', () => {
     for (let v = 1; v <= 6; v++) {
       const [rx, ry] = TOP_ROT[v];
       expect(applyTransform(`rotateX(${rx}deg) rotateY(${ry}deg)`, faceNormal(v))[1]).toBeCloseTo(-1);
     }
   });
 
-  it('振って止まると、出目の面が上にあり、いちばん大きく見える（何回振っても・何個目でも）', () => {
+  it('振って止まると、サイコロの目の面が上にあり、いちばん大きく見える（何回振っても・何個目でも）', () => {
     for (let v = 1; v <= 6; v++) {
       for (const rollId of [1, 2, 7]) {
         for (const seed of [0, 1, 2]) {
@@ -74,7 +74,7 @@ describe('3D サイコロの向き', () => {
     expect(shape(diceTransform(4, 3, 1))).toBe(shape(diceTransform(1, 0)));
   });
 
-  it('目の数は出目と一致する', () => {
+  it('目の数はサイコロの目と一致する', () => {
     for (let v = 1; v <= 6; v++) expect(PIPS[v]).toHaveLength(v);
   });
 });
@@ -90,7 +90,7 @@ describe('演出の補助', () => {
   });
 
   it('着順の呼び名', () => {
-    expect(finishLabel(0)).toBe('一着');
-    expect(finishLabel(3)).toBe('四着');
+    expect(finishLabel(0)).toBe('1位');
+    expect(finishLabel(3)).toBe('4位');
   });
 });

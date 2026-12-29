@@ -9,7 +9,7 @@ export default function CatchChances({ forecast }: { forecast: CatchForecast | n
       {(['unseen', 'rare'] as const).map(key => (
         <span key={key} className={key === 'rare' ? 'text-kin-300' : 'text-emerald-300'}>
           <span className="flex justify-between gap-0.5 flex-wrap">
-            <Ruby>{key === 'rare' ? 'レア以上' : '図鑑にない魚'}</Ruby>
+            <span><Ruby>{key === 'rare' ? 'レア以上' : '図鑑にない魚'}</Ruby></span>
             <b>{chanceText(forecast[key])}</b>
           </span>
           <span aria-hidden="true" className="block mt-1 h-1 overflow-hidden rounded-full bg-ai-950/70">

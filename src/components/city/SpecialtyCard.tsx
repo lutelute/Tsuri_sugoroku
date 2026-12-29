@@ -85,22 +85,22 @@ export default function SpecialtyCard({ nodeId, owners, players, currentPlayerIn
   const leader = prog.leader !== null ? players[prog.leader] : undefined;
 
   return (
-    <section data-guide="specialty" className={`washi-card rounded-xl p-3 relative overflow-hidden ${celebrate ? 'fx-rise' : ''}`} aria-label={`名産 ${sp.name}`}>
+    <section data-guide="specialty" className={`washi-card rounded-xl p-3 relative overflow-hidden ${celebrate ? 'fx-rise' : ''}`} aria-label={`名物 ${sp.name}`}>
       {celebrate === 'monopoly' && <Confetti variant="kin" mode="burst" count={40} seed={nodeId.length + currentPlayerIndex} originY="35%" />}
       {celebrate === 'monopoly' && <ScreenFlash color="#fff1c4" opacity={0.35} />}
       {/* 地方独占の朱印（独占した瞬間だけ押す音を鳴らす） */}
       {monopolized && (
         <span
           className="absolute top-2 right-2"
-          title={`${ownerPlayer?.name ?? ''}が${regionName}の名産を独占中（名産収入${SPECIALTY_ECONOMY.monopolyMul}倍）`}
+          title={`${ownerPlayer?.name ?? ''}が${regionName}の名物を独占中（名物の収入${SPECIALTY_ECONOMY.monopolyMul}倍）`}
         >
-          <Stamp tone="shu" size={46} delay={celebrate === 'monopoly' ? 350 : 0} tilt={8} silent={celebrate !== 'monopoly'}>顔役</Stamp>
+          <Stamp tone="shu" size={46} delay={celebrate === 'monopoly' ? 350 : 0} tilt={8} silent={celebrate !== 'monopoly'}>名物王</Stamp>
         </span>
       )}
       {/* 買った印 */}
       {(celebrate === 'buy' || celebrate === 'acquire') && !monopolized && (
         <span className="absolute top-2 right-2 pointer-events-none">
-          <Stamp tone={celebrate === 'buy' ? 'kin' : 'shu'} size={44} delay={80} tilt={8}>{celebrate === 'buy' ? '入手' : '買収'}</Stamp>
+          <Stamp tone={celebrate === 'buy' ? 'kin' : 'shu'} size={44} delay={80} tilt={8}>{celebrate === 'buy' ? '手に入れた' : '買い取り'}</Stamp>
         </span>
       )}
 
@@ -110,13 +110,13 @@ export default function SpecialtyCard({ nodeId, owners, players, currentPlayerIn
           <SpecialtyIcon icon={sp.icon} size={48} />
           {peak && (
             <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 text-[10px] px-1.5 rounded-full bg-shu-600 text-white font-bold whitespace-nowrap shadow">
-              <Ruby>旬</Ruby>
+              <Ruby>売れどき</Ruby>
             </span>
           )}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[10px] px-1.5 py-px rounded-sm bg-shu-600 text-white font-mincho tracking-widest"><Ruby>名産</Ruby></span>
+            <span className="text-[10px] px-1.5 py-px rounded-sm bg-shu-600 text-white font-mincho tracking-widest"><Ruby>名物</Ruby></span>
             <span className="text-[10px]" style={{ color: SUMI_FAINT }}><Ruby>{`${TOWN_NAME.get(nodeId) ?? ''}・${regionName}`}</Ruby></span>
           </div>
           <h4 className="font-mincho font-bold text-lg text-sumi leading-tight mt-0.5"><Ruby>{sp.name}</Ruby></h4>
@@ -126,10 +126,10 @@ export default function SpecialtyCard({ nodeId, owners, players, currentPlayerIn
 
       {/* 価格・月収・持ち主 */}
       <div className="grid grid-cols-3 gap-1.5 mt-2.5">
-        <Cell label={owner === null || isMine ? '価格' : '買収額'}>
+        <Cell label={owner === null || isMine ? '価格' : '買い取りの値段'}>
           ¥{(isMine ? specialtyValue(nodeId) : cost).toLocaleString()}
         </Cell>
-        <Cell label="今月の月収" sub={`季節×${mul.toFixed(1)}${monopolized ? `・独占×${SPECIALTY_ECONOMY.monopolyMul}` : ''}`}>
+        <Cell label="今月の収入" sub={`季節×${mul.toFixed(1)}${monopolized ? `・独占×${SPECIALTY_ECONOMY.monopolyMul}` : ''}`}>
           <span className={peak ? 'text-emerald-700' : slack ? 'text-shu-700' : ''}>+¥{income.toLocaleString()}</span>
         </Cell>
         <Cell label="持ち主">
@@ -144,20 +144,20 @@ export default function SpecialtyCard({ nodeId, owners, players, currentPlayerIn
         </Cell>
       </div>
       <p className="text-[10px] mt-1" style={{ color: SUMI_FAINT }}>
-        <Ruby>{`旬は${specialtySeasonLabel(nodeId)}。電気はいらず、自然には育たない`}</Ruby>
+        <Ruby>{`売れどきは${specialtySeasonLabel(nodeId)}。電気はいらない。ひとりでには育たない`}</Ruby>
       </p>
 
       {/* 地方独占の進み具合 */}
       <div className="mt-2 rounded-lg border border-kin-600/30 bg-[#fffaf0]/60 p-2">
         <div className="flex items-center justify-between gap-2 text-[11px]">
-          <span className="font-mincho font-bold text-sumi whitespace-nowrap"><Ruby>{`${regionName}の名産`}</Ruby></span>
+          <span className="font-mincho font-bold text-sumi whitespace-nowrap"><Ruby>{`${regionName}の名物`}</Ruby></span>
           {monopolist ? (
             <span className="font-bold truncate" style={{ color: monopolist.color }}>
-              {monopolist.name}<Ruby>{`が「${title}」（名産収入${SPECIALTY_ECONOMY.monopolyMul}倍）`}</Ruby>
+              {monopolist.name}<Ruby>{`が「${title}」（名物の収入${SPECIALTY_ECONOMY.monopolyMul}倍）`}</Ruby>
             </span>
           ) : leader ? (
             <span className="tabular-nums truncate" style={{ color: SUMI_SOFT }}>
-              <Ruby>最多</Ruby> <span style={{ color: leader.color }}>{leader.name}</span> {prog.leaderCount}/{prog.total}
+              <Ruby>一番多い</Ruby> <span style={{ color: leader.color }}>{leader.name}</span> {prog.leaderCount}/{prog.total}
             </span>
           ) : (
             <span className="tabular-nums" style={{ color: SUMI_FAINT }}><Ruby>{`まだ誰も持っていない 0/${prog.total}`}</Ruby></span>
@@ -210,13 +210,13 @@ export default function SpecialtyCard({ nodeId, owners, players, currentPlayerIn
       {/* 買う・買収する */}
       {isMine ? (
         <p className="mt-2 text-center text-[11px]" style={{ color: SUMI_SOFT }}>
-          <Ruby>{monopolized ? `あなたの名産。${regionName}を独占中で収入${SPECIALTY_ECONOMY.monopolyMul}倍` : 'あなたの名産。地方の名産をすべて集めると収入が倍になる'}</Ruby>
+          <Ruby>{monopolized ? `あなたの名物。${regionName}を独占中で収入${SPECIALTY_ECONOMY.monopolyMul}倍` : 'あなたの名物。地方の名物をすべて集めると収入が倍になる'}</Ruby>
         </p>
       ) : (
         <div className="mt-2.5">
           {wouldMonopolize && (
             <p className="text-[11px] text-shu-700 font-bold text-center mb-1">
-              <Ruby>{`手に入れると「${title}」！ ${regionName}の名産収入が${SPECIALTY_ECONOMY.monopolyMul}倍`}</Ruby>
+              <Ruby>{`手に入れると「${title}」！ ${regionName}の名物の収入が${SPECIALTY_ECONOMY.monopolyMul}倍`}</Ruby>
             </p>
           )}
           <Button
@@ -227,9 +227,9 @@ export default function SpecialtyCard({ nodeId, owners, players, currentPlayerIn
             disabled={disabled || !canAfford}
           >
             {owner === null ? (
-              <><Ruby>名産を買う</Ruby> <span className="tabular-nums">¥{cost.toLocaleString()}</span></>
+              <><Ruby>名物を買う</Ruby> <span className="tabular-nums">¥{cost.toLocaleString()}</span></>
             ) : (
-              <><Ruby>買収する</Ruby> <span className="tabular-nums">¥{cost.toLocaleString()}</span>（<Ruby>代金は持ち主へ</Ruby>）</>
+              <><Ruby>買い取る</Ruby> <span className="tabular-nums">¥{cost.toLocaleString()}</span>（<Ruby>お金は持ち主へ</Ruby>）</>
             )}
           </Button>
           {!canAfford && (

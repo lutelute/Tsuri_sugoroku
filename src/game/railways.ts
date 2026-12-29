@@ -47,10 +47,10 @@ export const RAIL_ECONOMY = {
 
 /** 地形の呼び名（町の画面・遊び方で使う） */
 export const RAIL_THEME_LABEL: Record<RouteTheme, string> = {
-  town: '街道',
-  river: '川沿い',
-  mountain: '峠',
-  sea: '航路',
+  town: '線路',
+  river: '川沿いの線路',
+  mountain: '山の線路',
+  sea: '船の道',
 };
 
 const ADJ = buildAdjacencyList();
@@ -119,8 +119,8 @@ function ownsBuildingIn(state: CityState, townId: string, playerIndex: number): 
 /** 線路を敷けるか。敷けなければ理由を返す */
 export function canLayRail(state: CityState, townId: string, routeId: string, playerIndex: number, money: number): string | null {
   if (!state.towns[townId]) return 'ここは町ではない';
-  if (!isRouteNode(routeId) || !routeEnds(townId).includes(routeId)) return 'この町に隣り合う中継マスではない';
-  if (!ownsBuildingIn(state, townId, playerIndex)) return '自分の建物がある町でだけ敷ける';
+  if (!isRouteNode(routeId) || !routeEnds(townId).includes(routeId)) return 'この町のとなりの道のマスではない';
+  if (!ownsBuildingIn(state, townId, playerIndex)) return '自分の建物がある町でだけ作れる';
   const owner = state.rails?.[routeId];
   if (owner !== undefined) return owner === playerIndex ? 'もう自分の線路がある' : 'もう他の人の線路がある';
   if (money < railPrice(routeId)) return 'お金が足りない';
@@ -150,13 +150,13 @@ export function layRail(state: CityState, townId: string, routeId: string, playe
   const err = canLayRail(state, townId, routeId, playerIndex, money);
   if (err) return { ok: false, reason: err };
   const cost = railPrice(routeId);
-  const name = NODE_MAP.get(routeId)?.name ?? '中継マス';
+  const name = NODE_MAP.get(routeId)?.name ?? '道のマス';
   const sea = routeThemeOf(routeId) === 'sea';
   return {
     ok: true,
     state: { ...state, rails: { ...(state.rails ?? EMPTY), [routeId]: playerIndex } },
     cost,
-    message: sea ? `${name}に船の航路を開いた` : `${name}に線路を敷いた`,
+    message: sea ? `${name}に船の道を作った` : `${name}に線路を作った`,
   };
 }
 

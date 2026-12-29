@@ -4,7 +4,7 @@ import { getReachableNodes } from './pathfinding';
 import { BOARD_NODES } from '../data/boardNodes';
 
 describe('経路探索の手数の上限', () => {
-  it('すべての中継マスに線路があっても、18歩の行き先を1秒以内に返す', () => {
+  it('すべての道のマスに線路があっても、18歩の行き先を1秒以内に返す', () => {
     const allRoutes = new Set(BOARD_NODES.filter(n => n.type === 'route').map(n => n.id));
     const t0 = Date.now();
     const paths = getReachableNodes('tokyo', 18, [], allRoutes);

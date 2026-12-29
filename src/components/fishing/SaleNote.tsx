@@ -37,7 +37,7 @@ export default function SaleNote({ className = '' }: { className?: string }) {
       {sale.boom && (
         <p className="text-xs text-kin-200 flex items-center gap-1.5">
           <span className="seal px-1.5 py-0.5 rounded font-mincho text-[10px] font-bold leading-none shrink-0"><Ruby>町おこし</Ruby></span>
-          <span><Ruby>{NODE_MAP.get(nodeId)?.name ?? ''}</Ruby><Ruby>に</Ruby><span className="tabular-nums">{FISH_MARKET.boomMonths}</span><Ruby>か月の特需</Ruby></span>
+          <span><Ruby>{NODE_MAP.get(nodeId)?.name ?? ''}</Ruby><Ruby>に</Ruby><span className="tabular-nums">{FISH_MARKET.boomMonths}</span><Ruby>か月の大にぎわい</Ruby></span>
         </p>
       )}
       <DerbyLine compact />

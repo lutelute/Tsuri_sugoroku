@@ -58,8 +58,8 @@ export default function FishingChoiceOverlay() {
   const hasLure = !!lureItem;
 
   const missingWarnings: string[] = [];
-  if (!hasReel) missingWarnings.push('リールなし: 巻き上げが困難');
-  if (!hasLure) missingWarnings.push('ルアーなし: 当たりが遅くコモンのみ');
+  if (!hasReel) missingWarnings.push('リールなし: 糸を巻きにくい');
+  if (!hasLure) missingWarnings.push('ルアーなし: 食いつくのが遅く、ふつうの魚だけ');
 
   // まちづくり: 魚市場（売値の見込みと漁場の状態）
   const market = isCity && city && node ? fishPriceParts(city, nodeId, turn) : null;
@@ -72,9 +72,9 @@ export default function FishingChoiceOverlay() {
   // 雑魚は手早く: 今の道具でどこまで省けるか
   const quickCommon = canQuickCatch('common', player.equipment);
   const quickUncommon = canQuickCatch('uncommon', player.equipment);
-  const quickNote = quickUncommon ? 'コモンとアンコモンは、合わせたらすぐ釣り上げる'
-    : quickCommon ? 'コモンは、合わせたらすぐ釣り上げる'
-      : `「巻き」が ${QUICK_CATCH_LEVEL.common} になると、小物のやり取りを省ける`;
+  const quickNote = quickUncommon ? '「ふつう」と「ややレア」の魚は、タップが決まればすぐ釣れる'
+    : quickCommon ? '「ふつう」の魚は、タップが決まればすぐ釣れる'
+      : `「巻く速さ」が ${QUICK_CATCH_LEVEL.common} になると、ふつうの魚はすぐ釣れる`;
 
   const close = () => setTurnPhase('action_choice');
 
@@ -120,7 +120,7 @@ export default function FishingChoiceOverlay() {
                         {marketPrice > 0 && (
                           <span><Ruby>1匹</Ruby> <Ruby>約</Ruby><span className="text-emerald-300 font-bold tabular-nums text-sm">¥{marketPrice.toLocaleString()}</span></span>
                         )}
-                        <span className="inline-flex items-center gap-1"><Ruby>漁場</Ruby><FisheryChip fishery={market.fishery} /></span>
+                        <span className="inline-flex items-center gap-1"><Ruby>釣り場の状態</Ruby><FisheryChip fishery={market.fishery} /></span>
                       </p>
                       {(marketBreakdown || market.fishery.note) && (
                         <p className="text-[10px] text-washi/55 leading-snug">
@@ -142,9 +142,9 @@ export default function FishingChoiceOverlay() {
                 {!hasRod && (
                   <div className="bg-shu-500/20 border border-shu-500/40 rounded-lg p-3 text-center">
                     <p className="text-shu-400 font-mincho font-bold text-sm flex items-center justify-center gap-1.5">
-                      <Icon name="rod" size={16} /><Ruby>釣竿がありません！</Ruby>
+                      <Icon name="rod" size={16} /><Ruby>釣りざおがない！</Ruby>
                     </p>
-                    <p className="text-shu-400/70 text-xs mt-1"><Ruby>竿がないと釣りはできません。ショップで購入しましょう。</Ruby></p>
+                    <p className="text-shu-400/70 text-xs mt-1"><Ruby>釣りざおがないと釣りができないよ。釣具店で買おう。</Ruby></p>
                   </div>
                 )}
                 {hasRod && missingWarnings.length > 0 && (
@@ -159,6 +159,7 @@ export default function FishingChoiceOverlay() {
                 {boatFishingRemaining > 0 && (
                   <button
                     onClick={() => hasRod && startBoatFishing()}
+                    data-cap="Enter"
                     disabled={!hasRod}
                     className={`w-full min-h-[60px] border rounded-xl px-3 py-2 text-left transition flex items-center gap-3
                       ${hasRod
@@ -179,8 +180,8 @@ export default function FishingChoiceOverlay() {
 
                 {/* 仕掛けを3つから選ぶ */}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-washi/70 font-mincho"><Ruby>仕掛けを選ぶ</Ruby></span>
-                  <span className="text-xs text-kin-300 inline-flex items-center gap-1.5" aria-label={`この手番の釣り あと${slotsLeft}回`}>
+                  <span className="text-xs text-washi/70 font-mincho"><Ruby>釣り方を選ぶ</Ruby></span>
+                  <span className="text-xs text-kin-300 inline-flex items-center gap-1.5" aria-label={`この番の釣り あと${slotsLeft}回`}>
                     <span className="flex gap-0.5" aria-hidden="true">
                       {Array.from({ length: MAX_FISHING_PER_TURN }, (_, i) => (
                         <span key={i} className={`w-2.5 h-2.5 rounded-full border ${i < slotsLeft ? 'bg-kin-400 border-kin-300' : 'bg-ai-950/70 border-kin-500/30'}`} />
@@ -190,7 +191,7 @@ export default function FishingChoiceOverlay() {
                     <span className="tabular-nums font-bold"><Ruby>{`あと${slotsLeft}回`}</Ruby></span>
                   </span>
                 </div>
-                <p className="text-[11px] text-washi/75"><Ruby>棒は最初にかかる魚の割合。釣り上げるには腕も必要です。</Ruby></p>
+                <p className="text-[11px] text-washi/75"><Ruby>棒は、最初に食いつく魚の確率。釣れるかどうかは腕しだい。</Ruby></p>
                 {RIG_ORDER.map(rig => {
                   const info = RIGS[rig];
                   const reason = rigBlockReason(rig, player.equipment, slotsLeft);
@@ -199,6 +200,7 @@ export default function FishingChoiceOverlay() {
                     <button
                       key={rig}
                       onClick={() => ok && startFishing(false, rig)}
+                      data-cap={RIG_ORDER.indexOf(rig) + 1}
                       data-guide={rig === 'futsu' ? 'fish-normal' : `fish-rig-${rig}`}
                       disabled={!ok}
                       className={`tk-rig w-full min-h-[60px] border rounded-xl px-3 py-2 text-left transition flex items-center gap-3
@@ -228,6 +230,7 @@ export default function FishingChoiceOverlay() {
                 {/* 船釣り（新規購入） */}
                 {boatFishingRemaining === 0 && (
                   <button
+                    data-cap={RIG_ORDER.length + 1}
                     onClick={() => {
                       if (!hasRod || !canAffordBoat) return;
                       playCoinLoss();
@@ -245,7 +248,7 @@ export default function FishingChoiceOverlay() {
                       <p className="font-mincho font-bold text-washi"><Ruby>船釣り</Ruby>
                         <span className="text-kin-300 ml-2 text-sm tabular-nums">¥{boatCost.toLocaleString()}</span>
                       </p>
-                      <p className="text-xs text-washi/60"><Ruby>{boat?.rare ? '沖に出て3回レア以上の魚を狙う' : '沖で3回。今はレア以上の魚が出ません'}</Ruby></p>
+                      <p className="text-xs text-washi/60"><Ruby>{boat?.rare ? '沖に出て、3回レア以上の魚をねらう' : '沖で3回。今はレア以上の魚が出ません'}</Ruby></p>
                       <CatchChances forecast={boat} />
                     </div>
                   </button>
@@ -263,14 +266,14 @@ export default function FishingChoiceOverlay() {
                   className="w-full min-h-11 flex items-center justify-between gap-3 rounded-lg border border-kin-500/20 bg-ai-950/40 hover:bg-ai-900/60 px-3 py-1.5 text-left cursor-pointer transition"
                 >
                   <span className="min-w-0">
-                    <span className="block text-xs text-washi/90 font-mincho"><Ruby>雑魚は手早く</Ruby></span>
+                    <span className="block text-xs text-washi/90 font-mincho"><Ruby>かんたん釣り</Ruby></span>
                     <span className="block text-[10px] text-washi/50 leading-snug"><Ruby>{quickNote}</Ruby></span>
                   </span>
                   <span className={`tk-switch ${quickCatch ? 'is-on' : ''}`} aria-hidden="true">
                     <span className="tk-switch-knob" />
                   </span>
                 </button>
-                <Button onClick={close} variant="secondary" size="sm" className="w-full min-h-11">
+                <Button onClick={close} cap="Esc" variant="secondary" size="sm" className="w-full min-h-11">
                   <Ruby>やめる</Ruby>
                 </Button>
               </div>
@@ -307,14 +310,14 @@ function GearPower({ equipment }: { equipment: PlayerEquipment }) {
   const zone = Math.round(getStrikeGreenZone(strike) * 100);
   const time = Math.round((FISHING_REELING_TIME_LIMIT_MS + interpolateBonus(REEL_TIME_EXTENSION, tolerance)) / 1000);
   const rows: { label: string; level: number; note: string }[] = [
-    { label: '合わせ', level: strike, note: `金の帯 ${zone}%` },
-    { label: '巻き', level: reeling, note: '巻く速さ' },
+    { label: 'タップのしやすさ', level: strike, note: `金色の幅 ${zone}%` },
+    { label: '巻く速さ', level: reeling, note: '巻く速さ' },
     { label: '糸の強さ', level: tolerance, note: `${time}秒` },
-    { label: '当たり', level: bite, note: '当たりの早さ' },
+    { label: '食いつく早さ', level: bite, note: '食いつく早さ' },
   ];
   return (
     <div className="bg-ai-950/40 border border-kin-500/20 rounded-lg px-3 py-2">
-      <p className="text-[11px] text-washi/50 mb-1"><Ruby>道具の力</Ruby></p>
+      <p className="text-[11px] text-washi/50 mb-1"><Ruby>道具の性能</Ruby></p>
       <div className="grid grid-cols-2 gap-x-3 gap-y-1">
         {rows.map(r => (
           <div key={r.label} className="flex items-center justify-between gap-1">

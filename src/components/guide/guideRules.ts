@@ -127,30 +127,30 @@ export const GUIDES: GuideDef[] = [
     id: 'city-yearend', mode: 'city', anyTurn: true, target: 'city-yearend', delayMs: 1800,
     when: c => c.phase === 'city_yearend',
     text: c => (c.finalYearEnd
-      ? { title: '最終決算', body: '最後の決算だよ。総資産の番付と称号を見たら、結果発表へ進もう。' }
-      : { title: '年度末の大決算', body: '3月は総資産の番付と称号の発表。称号には賞金がつくものもあるよ。' }),
+      ? { title: '最後のまとめ', body: '最後のまとめだよ。総資産のランキングと賞を見たら、結果発表へ進もう。' }
+      : { title: '1年のまとめ', body: '3月は総資産のランキングと賞の発表。賞には賞金がつくものもあるよ。' }),
   },
   {
     // 大決算のいちばん下（最終決算には出ないので、指す先が無ければ出ない）
     id: 'city-quest-next', mode: 'city', anyTurn: true, target: 'quest-next', delayMs: 500, chain: true,
     when: c => c.phase === 'city_yearend' && !c.finalYearEnd,
-    text: () => ({ title: '来年度のお題と舞台', body: `来年はこの${QUEST_GROUPS.length}つがお題。目的地は、来年度の舞台の地方に出やすいよ。` }),
+    text: () => ({ title: '来年の目標', body: `来年はこの${QUEST_GROUPS.length}つが目標。目的地は「注目の地方」に出やすいよ。` }),
   },
   {
     id: 'city-report', mode: 'city', anyTurn: true, target: 'city-report', delayMs: 1600,
     when: c => c.phase === 'city_report',
-    text: () => ({ title: '月末の決算', body: '建物の持ち主にお金が入る。条件の良い建物は育つ（▲）よ。' }),
+    text: () => ({ title: '月末のまとめ', body: '建物の持ち主にお金が入る。条件の良い建物は育つ（▲）よ。' }),
   },
   // ===== 止まったマスの画面 =====
   {
     id: 'event', mode: 'fishing', target: 'event-card', delayMs: 900,
     when: c => c.phase === 'event',
-    text: () => ({ title: '運命の札', body: '札をめくると、良いことも悪いことも起きる。' }),
+    text: () => ({ title: '何が起きる？', body: 'カードをめくろう。良いことも、悪いことも起きるよ。' }),
   },
   {
     id: 'city-event', mode: 'city', target: 'city-event', delayMs: 900,
     when: c => c.phase === 'city_event',
-    text: () => ({ title: 'まちの出来事', body: '札をめくろう。補助金などの良いことも、地震や台風もある。' }),
+    text: () => ({ title: '町の出来事', body: 'カードをめくろう。お金がもらえることも、地震や台風が来ることもあるよ。' }),
   },
   {
     id: 'festival', mode: 'both', target: 'festival', delayMs: 1000,
@@ -160,33 +160,33 @@ export const GUIDES: GuideDef[] = [
   {
     id: 'shop', mode: 'both', target: 'shop', delayMs: 900,
     when: c => c.phase === 'shop',
-    text: () => ({ title: '釣具店', body: '竿・リール・ルアーが買える。レベルの高い道具ほど釣りやすい。' }),
+    text: () => ({ title: '釣具店', body: '釣りざお・リール・ルアーが買える。レベルの高い道具ほど釣りやすい。' }),
   },
   {
     id: 'rest', mode: 'both', target: 'rest', delayMs: 900,
     when: c => c.phase === 'rest',
-    text: () => ({ title: '温泉でひと休み', body: 'お金がもらえて、傷んだ道具を直せるよ。' }),
+    text: () => ({ title: '温泉でひと休み', body: 'お金がもらえて、いたんだ道具を直せるよ。' }),
   },
   {
     id: 'fish-choice', mode: 'both', target: 'fish-normal', delayMs: 800,
     when: c => c.phase === 'fishing_choice',
-    text: () => ({ title: '仕掛けを選ぼう', body: 'まずは「ふつう」。数ねらいは小物がたくさん、大物ねらいはめずらしい魚。船釣りはお金がかかる。' }),
+    text: () => ({ title: '釣り方を選ぼう', body: 'まずは「おまかせ」。小さい魚をたくさん釣るか、レアな大物をねらうかも選べるよ。' }),
   },
   {
     id: 'fish-spot', mode: 'both', target: 'fish-spot', delayMs: 800,
     when: c => c.phase === 'fishing_choice',
-    text: () => ({ title: '釣り場の札', body: 'この釣り場で釣れる魚の数だよ。影絵は、まだ見ていない魚と、道具を育てると会える魚。' }),
+    text: () => ({ title: 'この釣り場の魚', body: 'ここで釣れる魚の数だよ。黒いかげは、まだ見ていない魚。良い道具で会える魚もいるよ。' }),
   },
   {
     id: 'fish-quick', mode: 'both', target: 'fish-quick', delayMs: 800,
     when: c => c.phase === 'fishing_choice',
-    text: () => ({ title: '雑魚は手早く', body: '道具が育つと、小物は合わせただけで釣り上げる。ここで切り替えられるよ。' }),
+    text: () => ({ title: 'かんたん釣り', body: '良い道具があると、ふつうの魚はタップが決まればすぐ釣れる。ここで切り替えられるよ。' }),
   },
   {
     // 釣果の画面（釣りの最中は時間を競うので出さない。釣り上げた後だけ）
     id: 'fish-sale', mode: 'city', target: 'fish-sale', delayMs: 1200,
     when: c => c.phase === 'fishing' && !!c.fishSaleShown,
-    text: () => ({ title: '魚市場の売値', body: '売値は、町の賑わいと漁場と物価で決まる。内訳はここに出るよ。' }),
+    text: () => ({ title: '魚が売れた！', body: '売れた値段は、お店の多さと釣り場の状態で変わる。くわしくはここに出るよ。' }),
   },
   // ===== 分かれ道 =====
   {
@@ -195,10 +195,10 @@ export const GUIDES: GuideDef[] = [
     text: () => ({ title: '行き先を選ぼう', body: '金の輪がおすすめ。光っているマスならどこへでも行けるよ。' }),
   },
   {
-    // 分かれ道の続き: 下の金のボタン（おすすめを切っているときは無いので出ない）
+    // 分かれ道の続き: 下の金の札（おすすめを切っているときは無いので出ない）
     id: 'path-best', mode: 'both', target: 'path-best', delayMs: 400, chain: true,
     when: c => c.phase === 'path_selection',
-    text: () => ({ title: '金のボタン', body: '金のボタンを押すと、おすすめの行き先へ1回で進めるよ。' }),
+    text: () => ({ title: '行き先の札', body: '金の札が、いちばんのおすすめ。押すと1回で進めるよ。' }),
   },
   // ===== まちづくり: 町の画面 =====
   {
@@ -217,7 +217,13 @@ export const GUIDES: GuideDef[] = [
     // 建物のある区画を選ぶと出る、再開発・買収の見込みの行
     id: 'city-preview', mode: 'city', target: 'action-preview', delayMs: 300, chain: true,
     when: c => c.phase === 'city',
-    text: () => ({ title: '再開発と買収の見込み', body: '再開発や買収でも、月にいくら増えるかと、何か月で元が取れるかが出るよ。' }),
+    text: () => ({ title: 'もうかるか見てみよう', body: 'レベルアップや買い取りで、月にいくら増えるかと、何か月で元が取れるかが出るよ。' }),
+  },
+  {
+    // 町の画面のいちばん上の札（おすすめを切っているとき・お金が足りないときは無いので出ない）
+    id: 'city-best', mode: 'city', target: 'town-best', delayMs: 700,
+    when: c => c.phase === 'city',
+    text: () => ({ title: 'おすすめの工事', body: `押すと、すぐ工事ができる。1回の訪問で工事は${CITY_ACTIONS_PER_VISIT}回まで。` }),
   },
   {
     id: 'city-town', mode: 'city', target: 'plot-empty', delayMs: 700,
@@ -233,44 +239,44 @@ export const GUIDES: GuideDef[] = [
     id: 'city-recovery', mode: 'city', target: 'recovery', delayMs: 700,
     when: c => c.phase === 'city' && !!c.recoveringHere,
     text: () => ({
-      title: '復興特需だ！',
-      body: `被害のあった町は${RECOVERY.months}か月のあいだ、建設・再開発・空き家の修理が${Math.round((1 - RECOVERY.costMul) * 10)}割引き。住宅と商業も育ちやすい。`,
+      title: '復興中！',
+      body: `被害のあった町は${RECOVERY.months}か月のあいだ、建設・レベルアップ・空き家の修理が${Math.round((1 - RECOVERY.costMul) * 10)}割引き。住宅とお店も育ちやすい。`,
     }),
   },
   {
     id: 'city-specialty', mode: 'city', target: 'specialty', delayMs: 700,
     when: c => c.phase === 'city' && c.hasSpecialtyHere,
-    text: () => ({ title: '名産を買おう', body: `この町には名産がある。持っていると毎月収入が入る。地方の名産をぜんぶ集めると収入${SPECIALTY_ECONOMY.monopolyMul}倍！` }),
+    text: () => ({ title: '名物を買おう', body: `この町には名物がある。持っていると毎月収入が入る。地方の名物を全部集めると収入${SPECIALTY_ECONOMY.monopolyMul}倍！` }),
   },
   {
     id: 'city-mayor', mode: 'city', target: 'enact-open', delayMs: 700,
     when: c => c.phase === 'city' && c.mayorHere === c.playerIndex,
-    text: () => ({ title: '町長になった！', body: '町長は1か月に1回、条例を決められる。町税や観光振興は、この町のすべての建物に効く。' }),
+    text: () => ({ title: '町長になった！', body: '町長は1か月に1回、町の決まりを作れる。この町にある全部の建物に効くよ。' }),
   },
   {
     id: 'city-fish', mode: 'city', target: 'town-fish', delayMs: 700,
     when: c => c.phase === 'city' && !!c.fishTownHere,
-    text: () => ({ title: '魚市場で売ろう', body: '釣った魚はこの町で売れる。商業地と漁港があると高く売れ、工場の公害で漁場が荒れる。' }),
+    text: () => ({ title: '魚市場で売ろう', body: '釣った魚はこの町で売れる。お店と漁港があると高く売れる。工場の公害がひどいと、釣り場の状態が悪くなる。' }),
   },
   {
     id: 'city-traits', mode: 'city', target: 'town-traits', delayMs: 700,
     when: c => c.phase === 'city' && !!c.traitsHere,
-    text: () => ({ title: '町の特色', body: 'この町ならではの決まり。建てられる物や、収入の増える建物が町ごとに違うよ。' }),
+    text: () => ({ title: '町の特色', body: '建てられる物や、もうかる建物が、町ごとにちがうよ。' }),
   },
   {
     id: 'city-rail', mode: 'city', target: 'rail-build', delayMs: 700,
     when: c => c.phase === 'city' && !!c.railHere,
-    text: () => ({ title: '線路を敷ける', body: '自分の建物がある町の隣に線路を敷ける。歩数を使わずに通り抜け、ほかの人からは運賃が入る。' }),
+    text: () => ({ title: '線路を作れる', body: '線路は、サイコロの数をへらさずに通れる。ほかの人が通ると運賃がもらえるよ。' }),
   },
   {
     id: 'city-monopoly', mode: 'city', target: 'plots', delayMs: 700,
     when: c => c.phase === 'city' && c.myPlotsHere >= 2 && c.monopolyHere === null,
-    text: () => ({ title: '独占をねらおう', body: `町のもとの区画をぜんぶ自分の建物にすると独占。収入が${CITY_ECONOMY.monopolyMul}倍になる。` }),
+    text: () => ({ title: '独占をねらおう', body: `はじめからある土地を全部自分の建物にすると独占。収入が${CITY_ECONOMY.monopolyMul}倍になる。` }),
   },
   {
     id: 'city-hand', mode: 'city', target: 'hand', delayMs: 800,
     when: c => (c.phase === 'idle' || c.phase === 'city') && c.handSize > 0,
-    text: () => ({ title: 'カードが来た！', body: '札をタップすると説明が出る。「使う」で使えるよ。振る前に使う札と、町で使う札がある。' }),
+    text: () => ({ title: 'カードが来た！', body: 'カードをタップすると説明が出て、「使う」で使える。サイコロの前に使うものと、町で使うものがあるよ。' }),
   },
   // ===== 手番の頭 =====
   {
@@ -295,43 +301,43 @@ export const GUIDES: GuideDef[] = [
   {
     id: 'city-quest', mode: 'city', target: 'quest', delayMs: IDLE_DELAY,
     when: c => c.phase === 'idle' && !!c.hasQuests,
-    text: () => ({ title: 'お題に挑戦', body: `今年のお題は${QUEST_GROUPS.length}つ。達成すると賞金。札を押すと、みんなの進み具合が見えるよ。` }),
+    text: () => ({ title: '目標に挑戦', body: `今年の目標は${QUEST_GROUPS.length}つ。達成すると賞金。ここを押すと、みんなの進み具合が見えるよ。` }),
   },
   {
     id: 'city-derby', mode: 'city', target: 'fish-derby', delayMs: IDLE_DELAY,
     when: c => c.phase === 'idle' && !!c.derbyNow,
-    text: () => ({ title: `${FISH_MARKET.derbyMonth}月は釣り大会`, body: '今月、釣った魚の売値の合計が1位の人に賞金が出る。釣り場の町で釣ろう。' }),
+    text: () => ({ title: `${FISH_MARKET.derbyMonth}月は釣り大会`, body: '今月、魚の売上が1位の人に賞金が出る。釣り場の町で釣ろう。' }),
   },
   {
     id: 'city-monthend', mode: 'city', target: 'players-bar', delayMs: IDLE_DELAY, skipIfSeen: ['city-report'],
     when: c => c.phase === 'idle' && c.hasMonthReport,
-    text: () => ({ title: '月末の決算', body: '毎月の終わりに建物からお金が入る。下の欄の総資産で比べよう。' }),
+    text: () => ({ title: '月末のまとめ', body: '毎月の終わりに建物からお金が入る。下にある総資産で比べよう。' }),
   },
   {
     id: 'city-season', mode: 'city', target: 'season', delayMs: IDLE_DELAY,
     when: c => c.phase === 'idle' && c.turn >= 2,
-    text: () => ({ title: '季節の行事', body: '月ごとの行事で、観光や商業の収入が変わる。今の季節は上に出るよ。' }),
+    text: () => ({ title: '季節の行事', body: '月ごとの行事で、観光やお店の収入が変わる。今の季節は上に出るよ。' }),
   },
   {
     id: 'deadline', mode: 'fishing', target: 'deadline', delayMs: IDLE_DELAY,
     when: c => c.phase === 'idle' && c.firstFinishTurn !== null,
-    text: () => ({ title: 'ゴールした人がいる', body: `最初のゴールから${GOAL_CLOSE_ROUNDS}巡で終わり（${MIN_CLOSE_TURN}巡目までは続く）。残りの巡数は上に出るよ。` }),
+    text: () => ({ title: 'ゴールした人がいる', body: `最初のゴールから${GOAL_CLOSE_ROUNDS}ターンで終わり（${MIN_CLOSE_TURN}ターン目までは続く）。残りは上に出るよ。` }),
   },
   {
     id: 'tools', mode: 'fishing', target: 'side-tools', union: true, delayMs: IDLE_DELAY,
     when: c => c.phase === 'idle' && c.caughtCount > 0,
-    text: () => ({ title: '道具箱・魚籠・図鑑', body: '道具の付け替えと修理、みんなが釣った魚、集めた魚の図鑑はここから見られる。' }),
+    text: () => ({ title: '道具箱・釣った魚・図鑑', body: '道具を替えたり直したり、みんなが釣った魚や図鑑を見たりできるよ。' }),
   },
   // ===== 行動選択 =====
   {
     id: 'fish-again', mode: 'fishing', target: 'action-choice', delayMs: 700,
     when: c => c.phase === 'action_choice' && c.canFishAgain,
-    text: c => ({ title: 'もう一度釣れる', body: `同じ釣りマスでは、1ターンに${c.maxFishing}回まで釣れるよ。` }),
+    text: c => ({ title: 'もう一度釣れる', body: `同じ釣り場では、1回の番で${c.maxFishing}回まで釣れるよ。` }),
   },
   {
     id: 'turn-end', mode: 'both', target: 'action-choice', delayMs: 700,
     when: c => c.phase === 'action_choice' && !c.canFishAgain,
-    text: () => ({ title: 'ターンを終える', body: 'やることが済んだら「ターンを終了する」。次の人の番になるよ。' }),
+    text: () => ({ title: '番を終わる', body: 'やることが終わったら「番を終わる」。次の人の番になるよ。' }),
   },
   {
     id: 'cpu-speed', mode: 'both', target: 'cpu-speed', delayMs: IDLE_DELAY,

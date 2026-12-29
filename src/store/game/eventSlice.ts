@@ -113,7 +113,7 @@ export const createEventSlice: GameSlice<EventActions> = (set, get) => ({
           choiceLabel: choice.label,
           success: true,
           moneyDelta: bonus,
-          message: `宴を堪能し、装備も全て新品同様に。所持金 +¥${bonus.toLocaleString()}`,
+          message: `おいしいものを食べて、道具も全部直った！ 所持金 +¥${bonus.toLocaleString()}`,
         };
         break;
       }
@@ -124,7 +124,7 @@ export const createEventSlice: GameSlice<EventActions> = (set, get) => ({
             choiceLabel: choice.label,
             success: false,
             moneyDelta: 0,
-            message: `所持金が足りず、購入できなかった。`,
+            message: `お金が足りなくて買えなかった。`,
           };
           break;
         }
@@ -134,13 +134,13 @@ export const createEventSlice: GameSlice<EventActions> = (set, get) => ({
           equipped: { ...p.equipment.equipped, [effect.equipmentType]: item.id },
           inventory: [...p.equipment.inventory, item],
         };
-        const typeLabel = effect.equipmentType === 'rod' ? '竿' : effect.equipmentType === 'reel' ? 'リール' : 'ルアー';
+        const typeLabel = effect.equipmentType === 'rod' ? '釣りざお' : effect.equipmentType === 'reel' ? 'リール' : 'ルアー';
         result = {
           choiceId: choice.id,
           choiceLabel: choice.label,
           success: true,
           moneyDelta: -effect.price,
-          message: `${typeLabel}Lv${effect.level}を入手して装着！ (¥${effect.price.toLocaleString()})`,
+          message: `${typeLabel}Lv${effect.level}を買って、つけた！（¥${effect.price.toLocaleString()})`,
         };
         break;
       }
@@ -169,7 +169,7 @@ export const createEventSlice: GameSlice<EventActions> = (set, get) => ({
             success: true,
             fishId: fishData.id,
             moneyDelta: effect.reward,
-            message: `${fishData.name}を見事に釣り上げた！ +¥${effect.reward.toLocaleString()}`,
+            message: `${fishData.name}を釣り上げた！ +¥${effect.reward.toLocaleString()}`,
             successChance,
           };
         } else {
@@ -178,7 +178,7 @@ export const createEventSlice: GameSlice<EventActions> = (set, get) => ({
             choiceLabel: choice.label,
             success: false,
             moneyDelta: 0,
-            message: `${fishData.name}は最後の力で糸を切って消えていった…`,
+            message: `${fishData.name}は、糸を切って逃げていった…`,
             successChance,
           };
         }
@@ -201,7 +201,7 @@ export const createEventSlice: GameSlice<EventActions> = (set, get) => ({
           choiceLabel: choice.label,
           success: true,
           moneyDelta: 0,
-          message: `次のラウンドで追加ターンを獲得！`,
+          message: `次のターンは2回動ける！`,
         };
         break;
       case 'lore_event': {
@@ -211,7 +211,7 @@ export const createEventSlice: GameSlice<EventActions> = (set, get) => ({
           choiceLabel: choice.label,
           success: true,
           moneyDelta: 0,
-          message: `伝承に耳を傾けた。`,
+          message: `海のお話を聞いた。`,
         };
         break;
       }

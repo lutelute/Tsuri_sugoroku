@@ -50,7 +50,7 @@ function StageHighlightImpl({ stage }: StageHighlightProps) {
             </text>
             {tagged && (
               <text x={pos.x} y={pos.y} textAnchor="middle" dominantBaseline="middle" className="qs-stage-tag" fontFamily='"Shippori Mincho", serif' fontWeight="800">
-                今年の舞台
+                注目の地方
               </text>
             )}
           </g>

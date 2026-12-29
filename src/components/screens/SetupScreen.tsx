@@ -210,7 +210,7 @@ export default function SetupScreen() {
     } else {
       const alreadyLinkedIndex = linkedUsers.findIndex((u, i) => i !== index && u?.uid === result.account.uid);
       if (alreadyLinkedIndex !== -1) {
-        newErrors[index] = `既にプレイヤー${alreadyLinkedIndex + 1}に紐付け済みです`;
+        newErrors[index] = `既にプレイヤー${alreadyLinkedIndex + 1}につながっています`;
         setSearchErrors([...newErrors]);
       } else {
         const newLinked = [...linkedUsers];
@@ -259,13 +259,13 @@ export default function SetupScreen() {
         <div className="hr-setup-grid">
           {/* あそびかた（タイトルと同じ絵の札） */}
           <section className="hr-setup-mode">
-            <h3 className="hr-label"><Ruby>あそびかた</Ruby></h3>
+            <h3 className="hr-label"><Ruby>遊びをえらぶ</Ruby></h3>
             <div className="grid grid-cols-2 gap-2.5">
               <ModeCard
                 mode="fishing"
-                title="釣り旅"
+                title="すごろく"
                 desc={SETUP_TEXT.fishingDesc}
-                ariaLabel="釣り旅をえらぶ"
+                ariaLabel="すごろくをえらぶ"
                 onClick={() => setMode('fishing')}
                 selected={mode === 'fishing'}
                 compact
@@ -282,14 +282,14 @@ export default function SetupScreen() {
             </div>
             {cityMode && (
               <p className="text-[11px] text-kin-300/85 mt-2.5 leading-relaxed">
-                <Ruby>止まった町に住宅・商業・工業・発電所などを建てよう。電力・公害・幸福度のバランスで町は毎月ひとりでに発展する。目的地に一番乗りで賞金、地震や台風にも注意！</Ruby>
+                <Ruby>止まった町に、住宅・お店・工場・発電所を建てよう。電気が届いて公園のある町は、毎月ひとりでに育つ。目的地に一番乗りすると賞金！地震や台風にも注意。</Ruby>
               </p>
             )}
           </section>
 
           {/* 人数と席 */}
           <section className="hr-setup-seats">
-            <h3 className="hr-label"><Ruby>プレイヤー人数</Ruby></h3>
+            <h3 className="hr-label"><Ruby>遊ぶ人数</Ruby></h3>
             <div className="flex gap-2 mb-3">
               {[1, 2, 3, 4].map(n => (
                 <button
@@ -349,13 +349,13 @@ export default function SetupScreen() {
                       {!isCpu && (
                         <button
                           onClick={() => (linked ? unlinkUser(i) : toggleAccount(i))}
-                          aria-label={linked ? 'アカウントの紐付けを解除' : 'アカウントをつなぐ'}
+                          aria-label={linked ? 'アカウントのつながりを外す' : 'アカウントをつなぐ'}
                           aria-expanded={linked ? undefined : open}
-                          title={linked ? '紐付けを解除' : 'アカウントをつなぐ（登録ユーザーの図鑑・装備を使う）'}
+                          title={linked ? 'つながりを外す' : 'アカウントをつなぐ（登録した人の図鑑と道具を使う）'}
                           className={`hr-seat-btn ${linked ? 'is-linked' : open ? 'is-open' : ''}`}
                         >
                           <Icon name={linked ? 'check' : 'link'} size={18} />
-                          <span className="text-[9px] leading-none mt-0.5">{linked ? <Ruby>解除</Ruby> : 'つなぐ'}</span>
+                          <span className="text-[9px] leading-none mt-0.5">{linked ? <Ruby>外す</Ruby> : 'つなぐ'}</span>
                         </button>
                       )}
 
@@ -427,7 +427,7 @@ export default function SetupScreen() {
                             onClick={() => linkCurrentUser(i)}
                             className="hr-pill text-xs text-kin-300/80 hover:text-kin-300 mt-2 transition cursor-pointer"
                           >
-                            <Ruby>自分のアカウントを紐付け</Ruby>
+                            <Ruby>自分のアカウントをつなぐ</Ruby>
                           </button>
                         )}
                         {searchErrors[i] && (
@@ -444,19 +444,19 @@ export default function SetupScreen() {
           {/* 引き継ぎモード */}
           {hasLinkedUser && !cityMode && (
             <section className="hr-setup-carry">
-              <h3 className="hr-label"><Ruby>装備・お金の引き継ぎ</Ruby></h3>
+              <h3 className="hr-label"><Ruby>前の道具とお金</Ruby></h3>
               <div className="flex gap-2">
                 <button onClick={() => setCarryOver(true)} aria-pressed={carryOver} className={`hr-seg flex-1 text-sm font-medium ${carryOver ? 'is-on' : ''}`}>
-                  <Ruby>引き継ぐ</Ruby>
+                  <Ruby>使う</Ruby>
                 </button>
                 <button onClick={() => setCarryOver(false)} aria-pressed={!carryOver} className={`hr-seg flex-1 text-sm font-medium ${!carryOver ? 'is-on' : ''}`}>
-                  <Ruby>引き継がない</Ruby>
+                  <Ruby>使わない</Ruby>
                 </button>
               </div>
               <p className="text-xs text-washi/50 mt-1.5">
                 <Ruby>{carryOver
-                  ? '前回の装備・所持金を引き継いでスタート'
-                  : '全員初期装備・初期所持金で公平にスタート'
+                  ? '前に遊んだときの道具とお金で始める'
+                  : '全員、はじめの道具とお金で始める'
                 }</Ruby>
               </p>
             </section>
@@ -464,7 +464,7 @@ export default function SetupScreen() {
 
           {/* ターン数設定 */}
           <section className="hr-setup-turns">
-            <h3 className="hr-label"><Ruby>{cityMode ? 'あそぶ期間' : '最大ターン数'}</Ruby></h3>
+            <h3 className="hr-label"><Ruby>{cityMode ? '遊ぶ長さ' : '遊ぶ長さ'}</Ruby></h3>
             <div className="flex gap-2">
               {turnOptions.map(n => (
                 <button
@@ -473,7 +473,7 @@ export default function SetupScreen() {
                   aria-pressed={maxTurns === n}
                   className={`hr-seg flex-1 text-sm font-medium ${maxTurns === n ? 'is-on' : ''}`}
                 >
-                  {n === 0 ? <Ruby>無制限</Ruby> : cityMode ? <span>{n / 12}<Ruby>年</Ruby></span> : `${n}T`}
+                  {n === 0 ? <Ruby>ずっと</Ruby> : cityMode ? <span>{n / 12}<Ruby>年</Ruby></span> : `${n}ターン`}
                 </button>
               ))}
             </div>
@@ -484,6 +484,7 @@ export default function SetupScreen() {
         <div className="flex gap-3 mt-5">
           <Button
             onClick={() => setScreen('title')}
+            cap="Esc"
             variant="secondary"
             className="flex-1 min-h-12"
           >
@@ -491,11 +492,12 @@ export default function SetupScreen() {
           </Button>
           <Button
             onClick={handleStart}
+            cap="Enter"
             variant="gold"
             className="flex-[2] min-h-12 font-mincho tracking-widest text-lg"
             disabled={starting}
           >
-            <Ruby>{starting ? '読込中...' : 'はじめる'}</Ruby>
+            <Ruby>{starting ? '準備中…' : 'はじめる'}</Ruby>
           </Button>
         </div>
       </div>

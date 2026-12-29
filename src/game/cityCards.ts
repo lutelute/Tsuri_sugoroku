@@ -11,6 +11,7 @@ import type { BuildingKind, CityActionResult, CityDisasterReport, CityState, Plo
 import { TOWN_IDS, build, canBuild, getTownInfo, priceScale } from './city';
 import { ROULETTE_MAX, ROULETTE_MIN } from './constants';
 import { random, randomInt } from '../utils/random';
+import type { MarkName } from './markName';
 
 // ===== 型 =====
 
@@ -40,7 +41,7 @@ export interface CardInfo {
   price: number | null;
   timing: CardTiming;
   /** 札の真ん中に大きく書く一文字 */
-  glyph: string;
+  mark: MarkName;
   category: CardCategory;
   /** 引くときの重み（合計100） */
   weight: number;
@@ -93,21 +94,21 @@ export const CARD_SHOP_CLASSES: readonly TownClass[] = ['metro', 'market'];
 export const CARD_IDS: readonly CityCardId[] = ['kyuko', 'tokkyu', 'buttobi', 'gyuho', 'jiage', 'kojiken', 'hoken', 'yuchi'];
 
 export const CARD_INFO: Record<CityCardId, CardInfo> = {
-  kyuko: { name: '急行', desc: 'このターンはサイコロを2個振る', price: 1500, timing: 'before_roll', glyph: '急', category: 'move', weight: 22 },
-  tokkyu: { name: '特急', desc: 'このターンはサイコロを3個振る', price: null, timing: 'before_roll', glyph: '特', category: 'move', weight: 6 },
-  buttobi: { name: 'ぶっとび', desc: '日本のどこかの町へ飛んでいく', price: 800, timing: 'before_roll', glyph: '飛', category: 'move', weight: 14 },
-  gyuho: { name: '牛歩', desc: '選んだ相手は2ターンの間、出目が2まで', price: 2000, timing: 'before_roll', glyph: '牛', category: 'attack', weight: 12 },
-  jiage: { name: '地上げ', desc: '次の買収が1.5倍でなく1.1倍で済む', price: 2500, timing: 'both', glyph: '地', category: 'town', weight: 10 },
-  kojiken: { name: '工事券', desc: 'この町での工事の回数が2回増える', price: 1800, timing: 'in_town', glyph: '工', category: 'town', weight: 14 },
-  hoken: { name: '保険', desc: '次の災害の被害を1回だけ防ぐ', price: 1200, timing: 'before_roll', glyph: '保', category: 'guard', weight: 14 },
-  yuchi: { name: '誘致', desc: '今いる町の空き区画に1軒ただで建てる', price: null, timing: 'in_town', glyph: '誘', category: 'town', weight: 8 },
+  kyuko: { name: '急行', desc: 'この番はサイコロを2個振る', price: 1500, timing: 'before_roll', mark: 'dice2', category: 'move', weight: 22 },
+  tokkyu: { name: '特急', desc: 'この番はサイコロを3個振る', price: null, timing: 'before_roll', mark: 'dice3', category: 'move', weight: 6 },
+  buttobi: { name: 'ワープ', desc: '日本のどこかの町へ飛んでいく', price: 800, timing: 'before_roll', mark: 'warp', category: 'move', weight: 14 },
+  gyuho: { name: 'のろのろ', desc: '選んだ相手は2ターンの間、サイコロの目が2まで', price: 2000, timing: 'before_roll', mark: 'snail', category: 'attack', weight: 12 },
+  jiage: { name: '買い取り割引', desc: '次に建物を買い取る値段が、1.5倍から1.1倍に下がる', price: 2500, timing: 'both', mark: 'tag', category: 'town', weight: 10 },
+  kojiken: { name: '工事＋2回', desc: 'この町での工事の回数が2回増える', price: 1800, timing: 'in_town', mark: 'hammer', category: 'town', weight: 14 },
+  hoken: { name: '保険', desc: '次の災害の被害を1回だけふせぐ', price: 1200, timing: 'before_roll', mark: 'shield', category: 'guard', weight: 14 },
+  yuchi: { name: '無料で1軒', desc: '今いる町の空き地に、ただで1軒建てる', price: null, timing: 'in_town', mark: 'gift', category: 'town', weight: 8 },
 };
 
 /** 札の種類ごとの色と帯の文字（移動=藍・妨害=朱・まち=金茶・守り=松葉） */
 export const CARD_CATEGORY_INFO: Record<CardCategory, { color: string; label: string }> = {
   move: { color: '#24496e', label: '移動' },
-  attack: { color: '#c63a26', label: '妨害' },
-  town: { color: '#9a6f24', label: 'まち' },
+  attack: { color: '#c63a26', label: 'じゃま' },
+  town: { color: '#9a6f24', label: '町' },
   guard: { color: '#1f6b3a', label: '守り' },
 };
 
@@ -184,7 +185,7 @@ export function buyCard(cs: CardState, playerIndex: number, card: CityCardId, mo
   if (price === null) return { error: `${CARD_INFO[card].name}は売っていない` };
   const hand = cs.hands[playerIndex];
   if (!hand) return { error: 'プレイヤーがいない' };
-  if (hand.length >= MAX_HAND) return { error: `手札がいっぱい（${MAX_HAND}枚まで）` };
+  if (hand.length >= MAX_HAND) return { error: `手持ちのカードがいっぱい（${MAX_HAND}枚まで）` };
   if (money < price) return { error: 'お金が足りない' };
   return { cs: addCard(cs, playerIndex, card).cs, cost: price };
 }
@@ -249,14 +250,14 @@ export function landGrabPrice(plotValue: number): number {
 // ===== カードを使う =====
 
 const USE_MESSAGE: Record<CityCardId, string> = {
-  kyuko: '急行！このターンはサイコロ2個',
-  tokkyu: '特急！このターンはサイコロ3個',
-  buttobi: 'ぶっとび！どこかの町へ飛んでいく',
-  gyuho: `牛歩！相手は${SLOW_TURNS}ターンの間、出目が${SLOW_CAP}まで`,
-  jiage: '地上げ屋を雇った。次の買収は1.1倍で済む',
-  kojiken: `工事券！この町での工事が${KOJIKEN_EXTRA}回増える`,
-  hoken: '保険に入った。次の災害を1回防ぐ',
-  yuchi: '誘致！空き区画に1軒ただで建つ',
+  kyuko: '急行！この番はサイコロ2個',
+  tokkyu: '特急！この番はサイコロ3個',
+  buttobi: 'ワープ！どこかの町へ飛んでいく',
+  gyuho: `のろのろ！相手は${SLOW_TURNS}ターンの間、サイコロの目が${SLOW_CAP}まで`,
+  jiage: '買い取り割引！次に買い取る値段が1.1倍に下がる',
+  kojiken: `この町での工事が${KOJIKEN_EXTRA}回増える`,
+  hoken: '保険に入った。次の災害を1回ふせぐ',
+  yuchi: '空き地に、ただで1軒建つ',
 };
 
 /**
@@ -266,7 +267,7 @@ const USE_MESSAGE: Record<CityCardId, string> = {
 export function playCard(cs: CardState, playerIndex: number, index: number, target?: number, ctx: PlayCardContext = {}): PlayCardResult {
   const hand = cs.hands[playerIndex];
   const card = hand?.[index];
-  if (!card) return { error: 'そのカードは手札にない' };
+  if (!card) return { error: 'そのカードは手持ちのカードにない' };
   const info = CARD_INFO[card];
   if (ctx.timing && !canUseAt(card, ctx.timing)) {
     return { error: info.timing === 'in_town' ? `${info.name}は町の画面で使うカード` : `${info.name}はサイコロを振る前に使うカード` };
@@ -278,8 +279,8 @@ export function playCard(cs: CardState, playerIndex: number, index: number, targ
     case 'kyuko':
     case 'tokkyu': {
       const count = card === 'kyuko' ? 2 : 3;
-      if (isSlowed(cs, playerIndex)) return { error: '牛歩中はサイコロを増やせない' };
-      if ((ctx.pendingDice ?? 1) >= count) return { error: `このターンはもうサイコロ${ctx.pendingDice}個` };
+      if (isSlowed(cs, playerIndex)) return { error: 'のろのろのときは、サイコロを増やせない' };
+      if ((ctx.pendingDice ?? 1) >= count) return { error: `この番はもうサイコロ${ctx.pendingDice}個` };
       effect = { kind: 'dice', count };
       break;
     }
@@ -287,14 +288,14 @@ export function playCard(cs: CardState, playerIndex: number, index: number, targ
       effect = { kind: 'warp' };
       break;
     case 'gyuho': {
-      if (target === undefined || target === playerIndex) return { error: '牛歩をかける相手を選んでね' };
+      if (target === undefined || target === playerIndex) return { error: 'のろのろにする相手を選んでね' };
       if (target < 0 || target >= cs.hands.length) return { error: 'その相手はいない' };
       next = { ...next, slow: [...next.slow.filter(s => s.playerIndex !== target), { playerIndex: target, turnsLeft: SLOW_TURNS }] };
       effect = { kind: 'slow', target };
       break;
     }
     case 'jiage':
-      if (hasLandGrab(cs, playerIndex)) return { error: 'すでに地上げが効いている' };
+      if (hasLandGrab(cs, playerIndex)) return { error: '買い取り割引は、もう使っている' };
       next = { ...next, landGrab: [...next.landGrab, playerIndex] };
       effect = { kind: 'land_grab' };
       break;
@@ -302,12 +303,12 @@ export function playCard(cs: CardState, playerIndex: number, index: number, targ
       effect = { kind: 'build_bonus', extra: KOJIKEN_EXTRA };
       break;
     case 'hoken':
-      if (hasInsurance(cs, playerIndex)) return { error: 'すでに保険に入っている' };
+      if (hasInsurance(cs, playerIndex)) return { error: '保険には、もう入っている' };
       next = { ...next, insured: [...next.insured, playerIndex] };
       effect = { kind: 'insurance' };
       break;
     case 'yuchi':
-      if (ctx.hasEmptyPlot === false) return { error: 'この町には空き区画がない' };
+      if (ctx.hasEmptyPlot === false) return { error: 'この町には空き地がない' };
       effect = { kind: 'free_build' };
       break;
   }
@@ -347,7 +348,7 @@ export function suggestFreeBuildKind(state: CityState, nodeId: string, plotIndex
 export function freeBuild(state: CityState, nodeId: string, plotIndex: number, kind: BuildingKind, playerIndex: number, turn: number): CityActionResult {
   const r = build(state, nodeId, plotIndex, kind, playerIndex, Number.MAX_SAFE_INTEGER, turn);
   if (!r.ok) return r;
-  return { ...r, cost: 0, message: `誘致で${r.message}` };
+  return { ...r, cost: 0, message: `カードで${r.message}` };
 }
 
 /** 災害で壊れたか（なくなった、または同じ持ち主のまま等級が下がった） */

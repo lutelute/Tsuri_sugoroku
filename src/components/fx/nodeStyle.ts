@@ -1,24 +1,24 @@
 import type { NodeType } from '../../game/types';
+import type { MarkName } from '../../game/markName';
 
 export type StampTone = 'shu' | 'kin' | 'ai' | 'sumi';
 
-/** マス種別ごとの判子（地図の漢字記号と揃える）と呼び名 */
-export const NODE_STAMP: Record<NodeType, { glyph: string; tone: StampTone; label: string }> = {
-  start: { glyph: '発', tone: 'shu', label: 'スタート' },
-  goal: { glyph: '終', tone: 'shu', label: 'ゴール' },
-  fishing: { glyph: '釣', tone: 'ai', label: '釣り場' },
-  fishing_special: { glyph: '名', tone: 'kin', label: '名釣り場' },
-  shop: { glyph: '店', tone: 'kin', label: '釣具店' },
-  event_good: { glyph: '吉', tone: 'shu', label: '吉のマス' },
-  event_bad: { glyph: '凶', tone: 'sumi', label: '凶のマス' },
-  event_random: { glyph: '籤', tone: 'ai', label: 'くじのマス' },
-  rest: { glyph: '湯', tone: 'ai', label: '温泉' },
-  route: { glyph: '道', tone: 'sumi', label: '街道' },
-  capital: { glyph: '祭', tone: 'shu', label: '祭りの町' },
+/** マスの種類ごとの印（地図の丸の中の絵と同じ）と呼び名 */
+export const NODE_STAMP: Record<NodeType, { mark: MarkName; tone: StampTone; label: string }> = {
+  start: { mark: 'torii', tone: 'shu', label: 'スタート' },
+  goal: { mark: 'flag', tone: 'shu', label: 'ゴール' },
+  fishing: { mark: 'fish', tone: 'ai', label: '釣り場' },
+  fishing_special: { mark: 'starfish', tone: 'kin', label: '特別な釣り場' },
+  shop: { mark: 'shop', tone: 'kin', label: '釣具店' },
+  event_good: { mark: 'good', tone: 'shu', label: 'ラッキーのマス' },
+  event_bad: { mark: 'bad', tone: 'sumi', label: 'ピンチのマス' },
+  event_random: { mark: 'question', tone: 'ai', label: 'ハテナのマス' },
+  rest: { mark: 'onsen', tone: 'ai', label: '温泉' },
+  route: { mark: 'road', tone: 'sumi', label: '道のマス' },
+  capital: { mark: 'festival', tone: 'shu', label: 'お祭りの町' },
 };
 
-/** 順位の呼び名（一着・二着…） */
+/** 順位の呼び名 */
 export function finishLabel(order: number): string {
-  const kanji = ['一', '二', '三', '四', '五', '六', '七', '八'];
-  return `${kanji[order] ?? String(order + 1)}着`;
+  return `${order + 1}位`;
 }

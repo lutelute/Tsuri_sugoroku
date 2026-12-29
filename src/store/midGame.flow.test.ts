@@ -65,7 +65,7 @@ function drive(until: (s: GameState) => boolean, limit = 60000): void {
       default: runCpuStep();
     }
   }
-  throw new Error(`進まない: ${useGameStore.getState().turn}巡目 ${useGameStore.getState().turnPhase}`);
+  throw new Error(`進まない: ${useGameStore.getState().turn}ターン目 ${useGameStore.getState().turnPhase}`);
 }
 
 /** 途中から入った人（人の席）を、テストの間だけ CPU の判断で動かす */
@@ -81,8 +81,8 @@ beforeEach(() => {
   useGameStore.getState().resetGame();
 });
 
-describe('釣り旅: 途中から仲間を増やし、途中でつなぎ、ここで終わる', () => {
-  it('増えた人は手番の最後に入り、つないだ人は図鑑とお金の増えた分だけ保存される（道具は保存しない）', async () => {
+describe('すごろく: 途中から仲間を増やし、途中でつなぎ、ここで終わる', () => {
+  it('増えた人は番の最後に入り、つないだ人は図鑑とお金の増えた分だけ保存される（道具は保存しない）', async () => {
     start('fishing', 2, 50);
     drive(s => s.turn >= 4 && s.turnPhase === 'idle');
 
@@ -170,7 +170,7 @@ describe('セーブしてやめる → つづきから', () => {
 });
 
 describe('まちづくり: 途中から仲間を増やしても最後まで進む', () => {
-  it('手札の枠が増え、月末の処理も結果まで固まらない', () => {
+  it('手持ちのカードの枠が増え、月末の処理も結果まで固まらない', () => {
     start('city', 2, 6);
     drive(s => s.turn >= 3 && s.turnPhase === 'idle');
     expect(useGameStore.getState().addLatePlayer('さぶろう')).toBe(true);

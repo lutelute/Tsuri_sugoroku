@@ -23,7 +23,7 @@ function Noren() {
     <div className="flex flex-col items-center mb-3" aria-hidden="true">
       <div className="h-1.5 w-44 rounded-full bg-gradient-to-b from-kin-400 to-kin-700 shadow" />
       <div className="fx-noren flex justify-center gap-1">
-        {['釣', '具', '屋'].map((c, i) => (
+        {['つ', 'り', 'ぐ'].map((c, i) => (
           <span
             key={c}
             className="w-[3.3rem] h-16 rounded-b-md flex items-start justify-center pt-2 font-brush text-2xl text-washi"
@@ -41,7 +41,7 @@ function Noren() {
   );
 }
 
-const TYPE_HEADINGS: Record<EquipmentType, string> = { rod: 'ロッド', reel: 'リール', lure: 'ルアー' };
+const TYPE_HEADINGS: Record<EquipmentType, string> = { rod: '釣りざお', reel: 'リール', lure: 'ルアー' };
 
 export default function ShopOverlay() {
   const { player, buyEquipment, skipShop } = useGameStore(
@@ -71,13 +71,13 @@ export default function ShopOverlay() {
       <div data-guide="shop" className="panel-ai fx-rise relative rounded-2xl p-4 sm:p-6 max-w-lg md:max-w-4xl w-[92%] my-4 max-h-[90vh] overflow-y-auto">
         {thanks > 0 && (
           <span key={thanks} className="absolute right-4 top-4 z-10 pointer-events-none">
-            <Stamp tone="shu" size={60} vertical tilt={12}>毎度あり</Stamp>
+            <Stamp tone="shu" size={60} vertical tilt={12}>まいど！</Stamp>
           </span>
         )}
         <div className="text-center mb-4">
           <Noren />
-          <h2 className="text-xl font-mincho text-kin-300 ink-underline inline-block"><Ruby>{node?.name ?? ''}</Ruby> ショップ</h2>
-          <p className="text-sm text-ai-200 mt-2">Tier <span className="tabular-nums">{shopTier}</span> — Lv.<span className="tabular-nums">{maxLevel}</span><Ruby>まで購入可能</Ruby></p>
+          <h2 className="text-xl font-mincho text-kin-300 ink-underline inline-block"><Ruby>{node?.name ?? ''}</Ruby> 釣具店</h2>
+          <p className="text-sm text-ai-200 mt-2">Tier <span className="tabular-nums">{shopTier}</span> — Lv.<span className="tabular-nums">{maxLevel}</span><Ruby>まで買える</Ruby></p>
           <p className="text-sm text-kin-300 mt-1 flex items-center justify-center gap-1">
             <Icon name="coin" size={16} className="text-kin-400" />
             <Ruby>所持金</Ruby>: <MoneyTicker value={player.money} className="font-bold" popClassName="text-base" />
@@ -128,8 +128,8 @@ export default function ShopOverlay() {
         ))}
         </div>
 
-        <Button onClick={skipShop} variant="secondary" className="w-full mt-2 md:mt-4 min-h-[44px]">
-          <Ruby>ショップを出る</Ruby>
+        <Button onClick={skipShop} cap="Esc" variant="secondary" className="w-full mt-2 md:mt-4 min-h-[44px]">
+          <Ruby>お店を出る</Ruby>
         </Button>
       </div>
     </div>

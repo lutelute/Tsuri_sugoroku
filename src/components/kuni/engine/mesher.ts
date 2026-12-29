@@ -60,9 +60,9 @@ const OPAQUE = (() => {
 })();
 
 /** 自分で光る絵（かげも夜も関係なく、そのままの色で出す） */
-const GLOW = new Set<number>([LAYER.chochin, LAYER.todai, LAYER.yogan, LAYER.hi, LAYER.andon, LAYER.hikari_b, LAYER.hikari_kinoko, LAYER.suishou, LAYER.hoshi_ishi]);
+const GLOW = new Set<number>([LAYER.chochin, LAYER.todai, LAYER.yogan, LAYER.hi, LAYER.andon, LAYER.hikari_b, LAYER.hikari_kinoko, LAYER.suishou, LAYER.hoshi_ishi, LAYER.kurage]);
 /** 自分の色のまま明るく見える絵（まわりの明かりの色にそまる） */
-const SOFT = new Set<number>([LAYER.suishou_b, LAYER.kinoko_kasa, LAYER.fuin, ...Array.from({ length: MIX_GLOW }, (_, k) => LAYER[mixKey(k) as MixTile])]);
+const SOFT = new Set<number>([LAYER.suishou_b, LAYER.kinoko_kasa, LAYER.fuin, LAYER.shinju_b, LAYER.kai_uchi, ...Array.from({ length: MIX_GLOW }, (_, k) => LAYER[mixKey(k) as MixTile])]);
 /** 光る面の印。描画側は、あかりの光が 1.5 をこえていたら光る面とみなす */
 const EMIT = 2;
 const SHOJI = bid('shoji');

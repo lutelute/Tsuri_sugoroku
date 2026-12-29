@@ -20,6 +20,7 @@ import MiniGameIntro from './MiniGameIntro';
 import FinishFlash from './FinishFlash';
 import FishIllustration from '../shared/FishIllustration';
 import Ruby from '../shared/Ruby';
+import { noteTap } from '../../utils/keys';
 
 /** テンション比がこれ以上で「危ない」（赤・振動） */
 const DANGER = 0.85;
@@ -55,7 +56,7 @@ interface Frame {
 const MOOD_TEXT: Record<FishMood, { text: string; className: string }> = {
   calm: { text: '長押しで巻く', className: 'text-washi/80' },
   warn: { text: 'くるぞ…！ 指を離せ！', className: 'text-shu-400 fg-blink' },
-  surge: { text: '暴れている！ 待て！', className: 'text-shu-400' },
+  surge: { text: 'あばれている！ 待とう！', className: 'text-shu-400' },
   tired: { text: '弱った！ 今だ、巻け！', className: 'text-kin-300' },
 };
 
@@ -172,10 +173,13 @@ export default function ReelingPhase({ fish, equipment, headStart = false, onSuc
     const down = (e: KeyboardEvent) => {
       if (!isHoldKey(e)) return;
       e.preventDefault();
+      noteTap();
       keyHoldRef.current = true;
     };
     const up = (e: KeyboardEvent) => {
-      if (isHoldKey(e)) keyHoldRef.current = false;
+      if (!isHoldKey(e)) return;
+      keyHoldRef.current = false;
+      noteTap();
     };
     const reset = () => {
       keyHoldRef.current = false;
@@ -326,7 +330,7 @@ export default function ReelingPhase({ fish, equipment, headStart = false, onSuc
           <TensionGauge ratio={ratio} color={lineColor} caution={CAUTION} danger={DANGER} />
         </div>
         <div>
-          <GaugeLabel left="寄せ" right={<><Ruby>あと</Ruby> {Math.max(0, Math.ceil(100 - progressRatio * 100))}%</>} />
+          <GaugeLabel left="ゲージ" right={<><Ruby>あと</Ruby> {Math.max(0, Math.ceil(100 - progressRatio * 100))}%</>} />
           <ProgressGauge ratio={progressRatio} />
         </div>
       </div>
@@ -342,7 +346,7 @@ export default function ReelingPhase({ fish, equipment, headStart = false, onSuc
       {!started && (
         <MiniGameIntro
           game="reeling"
-          bonusText={headStart ? `会心の合わせ: 寄せ +${HEAD_START_PROGRESS}%` : undefined}
+          bonusText={headStart ? `ぴったり！ ゲージ +${HEAD_START_PROGRESS}%` : undefined}
           onDone={() => setStarted(true)}
         />
       )}

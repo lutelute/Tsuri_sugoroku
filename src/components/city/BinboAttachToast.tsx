@@ -53,7 +53,7 @@ export default function BinboAttachToast({ playerName, playerColor, great, reaso
   const title = reason === 'destination' ? `${who}がとりついた！` : `${who}が移った！`;
   const plain = reason === 'destination'
     ? '目的地からいちばん遠かったので、ねらわれてしまった'
-    : passQuote ? 'すれ違いざまに押し付けた' : fromName ? `${fromName}がすれ違いざまに押し付けた` : 'すれ違いざまに移ってきた';
+    : passQuote ? 'すれ違って、相手に移した' : fromName ? `${fromName}とすれ違って、移されてしまった` : 'すれ違って、移ってきた';
   const body = `${passQuote}${comeLine ? `「${comeLine}」` : ''}${plain}`;
 
   return (
@@ -78,7 +78,7 @@ export default function BinboAttachToast({ playerName, playerColor, great, reaso
         <span className="block font-mincho font-bold leading-snug" style={{ color: great ? '#5a2d82' : '#a92e1d' }}><Ruby>{title}</Ruby></span>
         <span className="block text-xs text-[#4a3a28] mt-0.5 leading-relaxed"><Ruby>{body}</Ruby></span>
       </span>
-      <Stamp tone={reason === 'destination' ? 'sumi' : 'ai'} size={40} delay={260} tilt={-9}>{reason === 'destination' ? '凶' : '移'}</Stamp>
+      <Stamp tone={reason === 'destination' ? 'sumi' : 'ai'} size={40} delay={260} tilt={-9} mark={reason === 'destination' ? 'bad' : 'arrows'} />
     </button>
   );
 }

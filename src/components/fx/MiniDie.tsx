@@ -6,7 +6,7 @@ export default function MiniDie({ value, size = 22 }: { value: number; size?: nu
   return (
     <span
       role="img"
-      aria-label={`出目 ${value}`}
+      aria-label={`サイコロの目 ${value}`}
       className="inline-grid shrink-0 rounded-[22%] shadow"
       style={{
         width: size,

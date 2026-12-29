@@ -10,7 +10,7 @@ import { Ripple, Splash, SplashCrown } from '../FishingScene';
 
 /** レア以上は魚拓に判を押す */
 const RARITY_SEAL: Partial<Record<FishRarity, { text: string; tone: 'ai' | 'shu' }>> = {
-  rare: { text: '逸品', tone: 'ai' },
+  rare: { text: 'レア', tone: 'ai' },
   legendary: { text: '伝説', tone: 'shu' },
   mythical: { text: '幻の魚', tone: 'shu' },
 };
@@ -41,7 +41,7 @@ export default function GyotakuSheet({ fishId, rarity, size = 1, place, isNew = 
   return (
     <div className={`um-gyotaku ${seal ? 'is-show' : ''} ${size >= 1.5 ? 'is-huge' : ''} ${fast ? 'is-fast' : ''} ${className}`}>
       {place && (
-        <p className="um-gyotaku-note"><Ruby>{place}</Ruby>にて</p>
+        <p className="um-gyotaku-note"><Ruby>{place}</Ruby>で</p>
       )}
       {splash && (
         <div className="absolute left-1/2 bottom-[18%] w-0 h-0" aria-hidden>
@@ -63,7 +63,7 @@ export default function GyotakuSheet({ fishId, rarity, size = 1, place, isNew = 
       )}
       {isNew && (
         <span className="seal animate-seal-stamp absolute top-2 right-2 w-11 h-11 sm:w-12 sm:h-12 rounded-md font-mincho text-[11px] sm:text-xs font-bold" style={{ animationDelay: '0.5s' }}>
-          初物
+          初めて釣った！
         </span>
       )}
       {record && (

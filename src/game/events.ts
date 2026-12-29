@@ -38,17 +38,17 @@ export function applyEvent(player: Player, event: EventCard, turn: number, fishI
       return {
         player: p,
         message: effect.amount > 0
-          ? `¥${effect.amount.toLocaleString()}を獲得！`
-          : `¥${Math.abs(effect.amount).toLocaleString()}を失った...`,
+          ? `¥${effect.amount.toLocaleString()}をもらった！`
+          : `¥${Math.abs(effect.amount).toLocaleString()}を失った…`,
       };
 
     case 'skip_turn':
       p.skipNextTurn = true;
-      return { player: p, message: '次のターンは休み...' };
+      return { player: p, message: '次の番は1回休み…' };
 
     case 'extra_turn':
       p.extraTurn = true;
-      return { player: p, message: 'もう一度プレイできる！' };
+      return { player: p, message: 'もう一度サイコロを振れる！' };
 
     case 'free_upgrade': {
       const currentLevel = getEquippedLevel(p.equipment, effect.equipmentType);
@@ -59,25 +59,25 @@ export function applyEvent(player: Player, event: EventCard, turn: number, fishI
           equipped: { ...p.equipment.equipped, [effect.equipmentType]: newItem.id },
           inventory: newInventory,
         };
-        return { player: p, message: `${getEquipmentTypeName(effect.equipmentType)}がアップグレードした！` };
+        return { player: p, message: `${getEquipmentTypeName(effect.equipmentType)}のレベルが上がった！` };
       }
       p.money += 1000;
-      return { player: p, message: '装備はすでに最大レベルだ！代わりに¥1,000をもらった！' };
+      return { player: p, message: '道具はもう最高レベル！代わりに¥1,000もらった！' };
     }
 
     case 'fish_bonus':
       p.fishBonusMultiplier = effect.multiplier;
       p.fishBonusTurnsLeft = effect.duration;
-      return { player: p, message: `${effect.duration}ターンの間、釣りポイント${effect.multiplier}倍！` };
+      return { player: p, message: `${effect.duration}ターンの間、魚の得点が${effect.multiplier}倍！` };
 
     case 'steal_fish': {
       if (p.caughtFish.length > 0) {
         const newFish = [...p.caughtFish];
         newFish.pop();
         p.caughtFish = newFish;
-        return { player: p, message: '最後に釣った魚を失った...' };
+        return { player: p, message: '最後に釣った魚を取られた…' };
       }
-      return { player: p, message: '盗まれる魚がなかった！セーフ！' };
+      return { player: p, message: '取られる魚がなかった！セーフ！' };
     }
 
     case 'random_fish': {
@@ -89,7 +89,7 @@ export function applyEvent(player: Player, event: EventCard, turn: number, fishI
         p.caughtFish = [...p.caughtFish, caught];
         return { player: p, message: `${fish.name}を手に入れた！（${fish.points}pt）`, gained: [caught] };
       }
-      return { player: p, message: '残念、何も起こらなかった...' };
+      return { player: p, message: '残念、何も起きなかった…' };
     }
 
     case 'multi_fish': {
@@ -104,7 +104,7 @@ export function applyEvent(player: Player, event: EventCard, turn: number, fishI
         p.caughtFish = [...p.caughtFish, ...newFish];
         return { player: p, message: `大漁！${effect.count}匹の魚を手に入れた！`, gained: newFish };
       }
-      return { player: p, message: '残念、何も起こらなかった...' };
+      return { player: p, message: '残念、何も起きなかった…' };
     }
 
     case 'move':
@@ -131,7 +131,7 @@ export function applyEvent(player: Player, event: EventCard, turn: number, fishI
         current = pool[Math.floor(random() * pool.length)];
       }
       p.currentNode = current;
-      return { player: p, message: forward ? `${count}マス進んだ！` : `${count}マス戻った...` };
+      return { player: p, message: forward ? `${count}マス進んだ！` : `${count}マス戻った…` };
     }
 
     case 'equipment_damage': {
@@ -139,21 +139,21 @@ export function applyEvent(player: Player, event: EventCard, turn: number, fishI
       p.equipment = newEquipment;
       const typeName = getEquipmentTypeName(effect.equipmentType);
       if (broken) {
-        return { player: p, message: `${typeName}が壊れてしまった！修理が必要だ...` };
+        return { player: p, message: `${typeName}がこわれてしまった！直さないと使えない…` };
       }
-      return { player: p, message: `${typeName}の耐久度が大きく下がった！` };
+      return { player: p, message: `${typeName}がひどくいたんだ！` };
     }
 
     default:
-      return { player: p, message: 'イベント発生！' };
+      return { player: p, message: '何かが起きた！' };
   }
 }
 
 function getEquipmentTypeName(type: string): string {
   switch (type) {
-    case 'rod': return 'ロッド';
+    case 'rod': return '釣りざお';
     case 'reel': return 'リール';
     case 'lure': return 'ルアー';
-    default: return '装備';
+    default: return '道具';
   }
 }

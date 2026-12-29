@@ -1,9 +1,13 @@
 import type { AnimationEvent } from 'react';
 import Ruby from '../shared/Ruby';
+import Mark from '../shared/Mark';
+import type { MarkName } from '../../game/markName';
 import { playStamp } from '../../utils/sound';
 
 interface StampProps {
-  children: string;
+  children?: string;
+  /** 文字の代わりに絵の記号を押す */
+  mark?: MarkName;
   tone?: 'shu' | 'kin' | 'ai' | 'sumi';
   /** 一辺の大きさ(px) */
   size?: number;
@@ -23,7 +27,7 @@ interface StampProps {
 const STAMP_ANIMS = new Set(['seal-stamp', 'fx-fade-in']);
 
 /** 判子をぽんと押す演出。 */
-export default function Stamp({ children, tone = 'shu', size = 64, vertical = false, round = false, delay = 0, tilt = -8, className = '', silent = false }: StampProps) {
+export default function Stamp({ children = '', mark, tone = 'shu', size = 64, vertical = false, round = false, delay = 0, tilt = -8, className = '', silent = false }: StampProps) {
   const onStart = (e: AnimationEvent<HTMLSpanElement>) => {
     if (!silent && e.target === e.currentTarget && STAMP_ANIMS.has(e.animationName)) playStamp();
   };
@@ -47,9 +51,9 @@ export default function Stamp({ children, tone = 'shu', size = 64, vertical = fa
       }}
     >
       {/* 1つの要素に包む（ふりがな ON でも判子の枠内で折り返す） */}
-      <span className="block text-center">
-        <Ruby>{children}</Ruby>
-      </span>
+      {mark
+        ? <Mark name={mark} size="82%" cut={tone === 'kin' ? '#f3dc96' : 'rgba(20,14,8,0.6)'} />
+        : <span className="block text-center"><Ruby>{children}</Ruby></span>}
     </span>
   );
 }

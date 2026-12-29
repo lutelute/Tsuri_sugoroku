@@ -9,7 +9,7 @@ const spot = NODE_MAP.get('choshi')!;
 afterEach(resetRandomSource);
 
 describe('釣り場くらべ', () => {
-  it('同じ装備の抽選確率を図鑑で分け、次の乱数を消費しない', () => {
+  it('同じ道具の抽選確率を図鑑で分け、次の乱数を消費しない', () => {
     const eq = createInitialEquipment();
     setRandomSource(() => { throw new Error('予報で抽選してはいけない'); });
     const odds = fishOdds(spot.id, spot.region, eq, spot.type === 'fishing_special');
@@ -20,14 +20,14 @@ describe('釣り場くらべ', () => {
     expect(catchForecast(spot, eq, {})?.unseen).toBe(1);
     expect(catchForecast(spot, eq, { ...seen, [odds[0].fish.id]: true })?.unseen).toBe(0);
   });
-  it('仕掛け・船・漁場の制限を同時に反映する', () => {
+  it('仕掛け・船・釣り場の状態の制限を同時に反映する', () => {
     const eq = createInitialEquipment();
     expect(catchForecast(spot, eq, {}, undefined, 'kazu')?.rare).toBe(0);
     expect(catchForecast(spot, eq, {}, { commonOnly: true }, 'boat')?.rare).toBe(0);
     expect(catchForecast(spot, eq, {}, undefined, 'oomono')!.rare).toBeGreaterThan(catchForecast(spot, eq, {})!.rare);
     expect(catchForecast(spot, eq, {}, undefined, 'boat')?.rare).toBe(1);
   });
-  it('竿がないときと釣り場以外では予報を出さない', () => {
+  it('釣りざおがないときと釣り場以外では予報を出さない', () => {
     const eq = createInitialEquipment();
     expect(catchForecast(NODE_MAP.get('tokyo')!, eq, {})).toBeNull();
     eq.equipped.rod = null;

@@ -30,11 +30,11 @@ export default function CityToastCard({ title, body, seq, onDismiss }: CityToast
         style={{ borderTop: '4px solid #a92e1d' }}
         role="status"
       >
-        <Stamp tone={first ? 'shu' : arrived ? 'kin' : 'ai'} size={first ? 58 : 46} vertical={first} delay={220} tilt={-9}>
-          {first ? '一番乗り' : arrived ? '到着' : '報'}
+        <Stamp tone={first ? 'shu' : arrived ? 'kin' : 'ai'} size={first ? 58 : 46} vertical={first} delay={220} tilt={-9} mark={first || arrived ? undefined : 'bell'}>
+          {first ? '一番乗り' : arrived ? '到着' : ''}
         </Stamp>
         <span className="min-w-0">
-          <span className="block text-[10px] tracking-[0.3em] text-[#7a5a2a] font-mincho"><Ruby>瓦版</Ruby></span>
+          <span className="block text-[10px] tracking-[0.3em] text-[#7a5a2a] font-mincho"><Ruby>お知らせ</Ruby></span>
           <span className="block font-mincho font-bold text-[#a92e1d] leading-snug"><Ruby>{title}</Ruby></span>
           <span className="block text-xs text-[#4a3a28] mt-0.5 leading-relaxed"><Ruby>{body}</Ruby></span>
         </span>

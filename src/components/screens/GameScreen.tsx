@@ -206,14 +206,14 @@ export default function GameScreen() {
             key={`${turn}-${currentPlayerIndex}`}
             name={player.name}
             color={player.color}
-            sub={isCity ? `${calendarLabel(turn).year}年目 ${calendarLabel(turn).month}月` : `${turn}巡目`}
+            sub={isCity ? `${calendarLabel(turn).year}年目 ${calendarLabel(turn).month}月` : `${turn}ターン目`}
           />
         )}
 
         {turnPhase === 'path_selection' && (
           <div className="absolute top-2 left-1/2 z-20 animate-slide-in-down washi-card rounded-full pl-2 pr-4 py-1.5 shadow-xl flex items-center gap-2 text-sm font-bold font-mincho text-[#2a2118]" role="status">
             {rouletteResult ? <MiniDie value={rouletteResult} size={26} /> : null}
-            <span className="whitespace-nowrap"><Ruby>光っているマスをタップ！</Ruby></span>
+            <span className="whitespace-nowrap"><Ruby>光っているマスを選ぼう</Ruby></span>
           </div>
         )}
 
@@ -230,8 +230,9 @@ export default function GameScreen() {
             )}
             <ArrivalBanner
               key={`ar-${lastMove?.seq ?? 0}`}
+              node={node}
               name={node.name}
-              glyph={isCity && isTown(node) && node.type !== 'capital' ? '町' : node.id === 'tokyo' || node.id === 'kyoto' ? '都' : NODE_STAMP[node.type].glyph}
+              mark={isCity && isTown(node) && node.type !== 'capital' ? 'town' : NODE_STAMP[node.type].mark}
               tone={NODE_STAMP[node.type].tone}
               label={isCity && isTown(node) ? 'まち' : NODE_STAMP[node.type].label}
               delayMs={moveSteps * stepMs}
@@ -249,11 +250,12 @@ export default function GameScreen() {
               <span className="text-xs font-bold text-kin-200 bg-ai-900/85 border border-kin-500/40 rounded-full px-3 py-0.5"><Ruby>サイコロ</Ruby>{pendingDiceCount}<Ruby>個で振る</Ruby></span>
             )}
             {isCity && pendingDiceCap !== null && (
-              <span className="text-xs font-bold text-shu-200 bg-ai-900/85 border border-shu-500/40 rounded-full px-3 py-0.5"><Ruby>牛歩中</Ruby>：<Ruby>出目は</Ruby>{pendingDiceCap}<Ruby>まで</Ruby></span>
+              <span className="text-xs font-bold text-shu-200 bg-ai-900/85 border border-shu-500/40 rounded-full px-3 py-0.5"><Ruby>のろのろ中</Ruby>：<Ruby>サイコロの目は</Ruby>{pendingDiceCap}<Ruby>まで</Ruby></span>
             )}
             <div className="w-full max-w-xs" data-guide="roll">
             <Button
               onClick={() => setTurnPhase('roulette')}
+              cap="Enter"
               variant="gold"
               size="lg"
               className="w-full shadow-2xl font-mincho tracking-widest"
@@ -273,16 +275,18 @@ export default function GameScreen() {
             {isCity && isTown(node) && (
               <Button
                 onClick={() => setTurnPhase('city')}
+                cap="1"
                 variant="gold"
                 size="md"
                 className="w-full shadow-xl"
               >
-                <Ruby>まちづくり（区画を見る）</Ruby>
+                <Ruby>町を見る・建てる</Ruby>
               </Button>
             )}
             {canDoActionAgain && (
               <Button
                 onClick={doActionAgain}
+                cap={isCity && isTown(node) ? '2' : '1'}
                 variant="primary"
                 size="md"
                 className="w-full shadow-xl"
@@ -292,11 +296,12 @@ export default function GameScreen() {
             )}
             <Button
               onClick={() => setTurnPhase('turn_end')}
+              cap="Enter"
               variant="secondary"
               size="md"
               className="w-full shadow-xl"
             >
-              <Ruby>ターンを終了する</Ruby>
+              <Ruby>番を終わる</Ruby>
             </Button>
           </div>
         )}
@@ -305,6 +310,7 @@ export default function GameScreen() {
         <div className="absolute left-3 top-2 flex flex-col gap-2 z-20">
           <button
             onClick={() => setShowQuit(true)}
+            data-esc
             data-guide="session-menu"
             className="bg-ai-900/55 hover:bg-ai-700/70 backdrop-blur-sm border border-kin-500/35 rounded-full w-11 h-11 sm:w-14 sm:h-14 flex flex-col items-center justify-center text-washi transition cursor-pointer leading-none"
             title="やめる（セーブしてやめる・ここで終わる）"
@@ -333,6 +339,7 @@ export default function GameScreen() {
           <HowToButton mode={isCity ? 'city' : 'fishing'} />
           <button
             onClick={() => setShowInventory(true)}
+            data-cap="E"
             data-guide="side-tools"
             className="bg-ai-900/55 hover:bg-ai-700/70 backdrop-blur-sm border border-kin-500/35 rounded-full w-11 h-11 sm:w-14 sm:h-14 flex items-center justify-center text-washi transition cursor-pointer"
             title="道具箱"
@@ -342,15 +349,17 @@ export default function GameScreen() {
           </button>
           <button
             onClick={() => setShowCreel(true)}
+            data-cap="F"
             data-guide="side-tools"
             className="bg-ai-900/55 hover:bg-ai-700/70 backdrop-blur-sm border border-kin-500/35 rounded-full w-11 h-11 sm:w-14 sm:h-14 flex items-center justify-center text-washi transition cursor-pointer"
-            title="魚籠"
-            aria-label="魚籠を開く"
+            title="釣った魚"
+            aria-label="釣った魚を開く"
           >
             <Icon name="creel" size={28} />
           </button>
           <button
             onClick={() => setShowEncyclopedia(true)}
+            data-cap="B"
             data-guide="side-tools"
             className="bg-ai-900/55 hover:bg-ai-700/70 backdrop-blur-sm border border-kin-500/35 rounded-full w-11 h-11 sm:w-14 sm:h-14 flex items-center justify-center text-washi transition cursor-pointer"
             title="図鑑"

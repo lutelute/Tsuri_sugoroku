@@ -139,7 +139,7 @@ export function CraftSheet({ onClose, onMade, want }: { onClose: () => void; onM
 
 const PLAN_TABS = [{ id: 'usual', name: T.planUsual }, { id: 'big', name: T.planBig }, { id: 'aqua', name: T.planAqua }] as const;
 type PlanTab = (typeof PLAN_TABS)[number]['id'];
-const planTab = (b: Blueprint): PlanTab => (b.book ? 'aqua' : b.big ? 'big' : 'usual');
+const planTab = (b: Blueprint): PlanTab => (b.book || b.deep ? 'aqua' : b.big ? 'big' : 'usual');
 
 export function PlanSheet({ onClose, onPick, onBook, big = false }: { onClose: () => void; onPick: (bp: Blueprint) => void; /** さかなの ずかんを開く */ onBook: () => void; big?: boolean }) {
   const nation = useKuniStore(s => s.nation);
@@ -149,10 +149,10 @@ export function PlanSheet({ onClose, onPick, onBook, big = false }: { onClose: (
   const [known] = useState(nation?.known ?? []);
   if (!nation || !census) return null;
   const top = (b: Blueprint) => Number(bpOpen({ ...nation, known }, b));
-  const list = BLUEPRINTS.filter(b => planTab(b) === tab).map(bp => ({ bp, open: bpOpen(nation, bp), soon: !bpOpen(nation, bp) && (!!bp.book || nation.chapter < bp.ch) }));
+  const list = BLUEPRINTS.filter(b => planTab(b) === tab).map(bp => ({ bp, open: bpOpen(nation, bp), soon: !bpOpen(nation, bp) && (!!bp.book || !!bp.deep || nation.chapter < bp.ch) }));
   const kinds = kindsOf(nation.tsuri);
   // 使える物を先に、まだ先の章の物は最後に
-  list.sort((a, b) => top(b.bp) - top(a.bp) || (a.bp.book ?? a.bp.ch) - (b.bp.book ?? b.bp.ch));
+  list.sort((a, b) => top(b.bp) - top(a.bp) || (a.bp.book ?? (a.bp.deep ? 200 + a.bp.deep : a.bp.ch)) - (b.bp.book ?? (b.bp.deep ? 200 + b.bp.deep : b.bp.ch)));
   return (
     <BottomSheet wide label={T.plan} onClose={onClose}>
       <SheetHead title={T.plan} lead={tab === 'big' ? T.bigLead : tab === 'aqua' ? T.aquaLead : T.planLead} onClose={onClose}><CrewCount n={countOf(nation.items, 'daiku')} /><IdeaCount n={nation.idea} /></SheetHead>
@@ -178,7 +178,7 @@ export function PlanSheet({ onClose, onPick, onBook, big = false }: { onClose: (
               >
                 <span className="kn-plan-pic"><img src={blueprintPicture(bp)} alt="" draggable={false} loading="lazy" />{built && <i aria-hidden="true"><Icon name="check" size={16} strokeWidth={3} /></i>}{open && work > 0 && !nation.free && <em className="kn-plan-crew" aria-label={kuniText.crewOf(work)}><ItemPic k="daiku" size={20} />{work}</em>}</span>
                 <span className="kn-plan-title">{bp.name}</span>
-                <span className="kn-plan-desc">{soon ? (bp.book ? kuniText.fishNeed(bp.book - kinds) : kuniText.fromChapter(bp.ch)) : bp.desc}</span>
+                <span className="kn-plan-desc">{soon ? (bp.book ? kuniText.fishNeed(bp.book - kinds) : bp.deep ? `${kuniText.deepOpen(bp.deep)}ひらくよ` : kuniText.fromChapter(bp.ch)) : bp.desc}</span>
                 {!soon && !open && <span className={`kn-price ${nation.idea >= bp.cost ? '' : 'is-short'}`}><KuniGlyph name="idea" size={18} />{bp.cost}<b>{T.inventGo}</b></span>}
                 {!open && town && nation.chapter >= AFTER_HOME && <span className="kn-plan-town">{kuniText.orTown(town)}</span>}
                 {open && !built && !nation.known.includes(bp.id) && bp.cost > 0 && learned(nation, bp) && <span className="kn-plan-town is-on">{T.learntMark}</span>}
@@ -208,7 +208,7 @@ export function BagSheet({ onClose, onPick, slot, onSlot }: { onClose: () => voi
   const blocks = free ? BLOCKS.filter(b => !b.fixed && !b.hidden && !b.drop && (b.cat !== 'maze' || countOf(items, b.key) > 0)).map(b => b.key) : BLOCKS.filter(b => countOf(items, b.key) > 0).map(b => b.key);
   const cell = (k: string, dead: boolean) => (
     <li key={k}>
-      <button type="button" className={`kn-bag-item ${bar.includes(k) ? 'is-on' : ''}`} disabled={dead} onClick={() => onPick(k)}>
+      <button type="button" data-kuni={`bag-${k}`} className={`kn-bag-item ${bar.includes(k) ? 'is-on' : ''}`} disabled={dead} onClick={() => onPick(k)}>
         <ItemPic k={k} size={40} />{!TOOL_KEYS.has(k) && <b>{free && !dead ? '∞' : bigNum(countOf(items, k))}</b>}<span>{itemName(k)}</span>
       </button>
     </li>
@@ -219,7 +219,7 @@ export function BagSheet({ onClose, onPick, slot, onSlot }: { onClose: () => voi
       <div className="kn-bagbar">
         {bar.map((k, i) => <button key={i} type="button" aria-pressed={i === slot} className={`kn-slot ${i === slot ? 'is-on' : ''}`} onClick={() => onSlot(i)}>{k && <ItemPic k={k} size={38} />}</button>)}
       </div>
-      {([[T.food, foods, false], [T.place, blocks, false], [T.tools, tools, true], [T.lack2, mats, true]] as const).map(([name, list, dead]) => list.length > 0 && (
+      {([[T.tools, tools, false], [T.food, foods, false], [T.place, blocks, false], [T.lack2, mats, true]] as const).map(([name, list, dead]) => list.length > 0 && (
         <section key={name}><h4 className="kn-h4">{name}</h4><ul className="kn-bag">{list.map(k => cell(k, dead))}</ul></section>
       ))}
     </BottomSheet>

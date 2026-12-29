@@ -8,10 +8,10 @@ import type { EquipmentType, PlayerEquipment } from '../../game/types';
 
 /** 棒で見せる能力（上から: 合わせ・巻き・糸の強さ・当たり） */
 export const GEAR_STAT_ROWS: { ability: EquipmentAbility; label: string }[] = [
-  { ability: 'strike', label: '合わせ' },
-  { ability: 'reeling', label: '巻き' },
+  { ability: 'strike', label: 'タップ' },
+  { ability: 'reeling', label: '巻く速さ' },
   { ability: 'tensionTolerance', label: '糸の強さ' },
-  { ability: 'biteSpeed', label: '当たり' },
+  { ability: 'biteSpeed', label: '食いつき' },
 ];
 
 /** 実効レベルの上限（棒の右端） */
@@ -62,5 +62,5 @@ export const GEAR_COMPARE_LABEL: Record<1 | 0 | -1, string> = {
 export const GEAR_TEXT = {
   nowGear: 'いまの道具',
   nowPower: 'いまの道具と力',
-  durability: '耐久',
+  durability: '丈夫さ',
 } as const;

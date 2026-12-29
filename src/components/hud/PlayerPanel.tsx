@@ -39,16 +39,16 @@ export default function PlayerPanel({ player, isActive }: PlayerPanelProps) {
       {/* 装備 */}
       {isActive && (
         <div className="mt-2 pt-2 border-t border-kin-500/15 text-xs text-washi/55 space-y-0.5">
-          <div className="flex items-center gap-1.5"><Icon name="rod" size={13} className="text-washi/70" /> <Ruby>{getEquipmentName('rod', getEquippedLevel(player.equipment, 'rod')) || '未装着'}</Ruby></div>
-          <div className="flex items-center gap-1.5"><Icon name="reel" size={13} className="text-washi/70" /> <Ruby>{getEquipmentName('reel', getEquippedLevel(player.equipment, 'reel')) || '未装着'}</Ruby></div>
-          <div className="flex items-center gap-1.5"><Icon name="lure" size={13} className="text-washi/70" /> <Ruby>{getEquipmentName('lure', getEquippedLevel(player.equipment, 'lure')) || '未装着'}</Ruby></div>
+          <div className="flex items-center gap-1.5"><Icon name="rod" size={13} className="text-washi/70" /> <Ruby>{getEquipmentName('rod', getEquippedLevel(player.equipment, 'rod')) || 'なし'}</Ruby></div>
+          <div className="flex items-center gap-1.5"><Icon name="reel" size={13} className="text-washi/70" /> <Ruby>{getEquipmentName('reel', getEquippedLevel(player.equipment, 'reel')) || 'なし'}</Ruby></div>
+          <div className="flex items-center gap-1.5"><Icon name="lure" size={13} className="text-washi/70" /> <Ruby>{getEquipmentName('lure', getEquippedLevel(player.equipment, 'lure')) || 'なし'}</Ruby></div>
         </div>
       )}
 
       {/* バフ表示 */}
       {player.fishBonusTurnsLeft > 0 && (
         <div className="mt-1 text-xs text-kin-300 flex items-center gap-1">
-          ✦ <Ruby>釣り</Ruby>{player.fishBonusMultiplier}<Ruby>倍</Ruby> (<Ruby>残</Ruby>{player.fishBonusTurnsLeft}T)
+          ✦ <Ruby>釣り</Ruby>{player.fishBonusMultiplier}<Ruby>倍</Ruby> (<Ruby>あと</Ruby>{player.fishBonusTurnsLeft}T)
         </div>
       )}
     </div>

@@ -60,9 +60,9 @@ export function settleDisasters(
 
   const names = recoveryTowns.map(id => getTownInfo(id)?.name ?? id);
   const shown = names.length > 3 ? `${names.slice(0, 3).join('・')}ほか${names.length - 3}か所` : names.join('・');
-  const headlines = [`${shown}で復興特需（${RECOVERY.months}か月、建設・再開発が${recoveryDiscountTenths()}割引き）`];
+  const headlines = [`${shown}が復興中（${RECOVERY.months}か月、建設とレベルアップが${recoveryDiscountTenths()}割引き）`];
   const paid = aid.reduce((a, b) => a + b, 0);
-  if (paid > 0) headlines.push(`全壊した建物の持ち主に見舞金（合計¥${paid.toLocaleString()}）`);
+  if (paid > 0) headlines.push(`全部こわれた建物の持ち主にお見舞金（合計¥${paid.toLocaleString()}）`);
 
   return { state: { ...after, towns }, aid, recoveryTowns, headlines };
 }

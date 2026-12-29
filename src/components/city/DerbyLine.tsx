@@ -27,11 +27,11 @@ export default function DerbyLine({ className = '', compact = false }: DerbyLine
       <span className="inline-block mr-1.5 px-1.5 py-0.5 rounded bg-shu-600/85 text-washi font-mincho font-bold text-[11px] leading-none align-middle"><Ruby>釣り大会</Ruby></span>
       {!compact && (
         <span className="inline-block whitespace-nowrap mr-2">
-          <Ruby>水揚げ1位に</Ruby> <span className="tabular-nums text-kin-300 font-bold">¥{derby.prize.toLocaleString()}</span>
+          <Ruby>魚の売上1位に</Ruby> <span className="tabular-nums text-kin-300 font-bold">¥{derby.prize.toLocaleString()}</span>
         </span>
       )}
       <span className="inline-block whitespace-nowrap mr-1">
-        <Ruby>今月の水揚げ</Ruby> <span className="tabular-nums text-kin-300 font-bold">¥{mine.toLocaleString()}</span>
+        <Ruby>今月の売上</Ruby> <span className="tabular-nums text-kin-300 font-bold">¥{mine.toLocaleString()}</span>
       </span>
       <span className="inline-block whitespace-nowrap">
         {leading

@@ -44,6 +44,15 @@ const COMMON = `
 precision highp float;
 // 昼と夜の、地平線の色（霧と海の遠くにも同じ色を使う）
 vec3 horizon(float day){ return mix(vec3(.13,.20,.34), vec3(.80,.89,.92), day); }
+// うみの そこ: 水面で ゆれた日の光の、あみ目もよう（ドットに そろえる）
+float caustic(vec2 p, float t){
+  p = floor(p * 8.0) / 8.0;
+  float a = sin(p.x * 1.5 + sin(p.y * 1.2 + t * .9) * 1.3 + t * .6);
+  float b = sin(p.y * 1.7 + sin(p.x * 1.0 - t * .7) * 1.4 - t * .5);
+  return pow(clamp(1.0 - abs(a + b) * .62, 0.0, 1.0), 3.0);
+}
+// 見る向きで変わる水の色（上は明るく、下は深い）
+vec3 water(vec3 deep, vec4 up, float rise){ float k = smoothstep(-.55, .95, rise); return mix(deep * (1.0 - .35 * up.a * smoothstep(.0, -.8, rise)), up.rgb, k * k * up.a); }
 `;
 
 const BLOCK_VS = `#version 300 es
@@ -54,13 +63,13 @@ layout(location=2) in vec3 aLight;
 uniform mat4 uVP;
 uniform vec3 uEye;
 uniform vec3 uOff;   // 島の ずれ（となりの島・せり上がる島）
-out vec3 vUv; out vec3 vLight; out float vDist;
-void main(){ vec3 p = aPos + uOff; gl_Position = uVP * vec4(p, 1.0); vUv = aUv; vLight = aLight; vDist = distance(p, uEye); }`;
+out vec3 vUv; out vec3 vLight; out float vDist; out vec3 vP;
+void main(){ vec3 p = aPos + uOff; gl_Position = uVP * vec4(p, 1.0); vUv = aUv; vLight = aLight; vDist = distance(p, uEye); vP = p; }`;
 
 const BLOCK_FS = `#version 300 es
 ${COMMON}
 precision highp sampler2DArray;
-in vec3 vUv; in vec3 vLight; in float vDist;
+in vec3 vUv; in vec3 vLight; in float vDist; in vec3 vP;
 uniform sampler2DArray uTex;
 uniform float uDay;
 uniform vec4 uTint;   // rgb と混ぜる割合
@@ -70,6 +79,9 @@ uniform float uHand;  // 手に持った あかりの強さ
 uniform vec3 uGlow;   // あかりの色（地下の場所ごとに変わる）
 uniform float uDim;   // あかりの無い所の明るさ（あなの中は、まっくらにしない）
 uniform vec2 uHaze;   // かすみ始める遠さと、かすみきる遠さ
+uniform vec4 uUp;     // うみの そこ: 上のほうの水の色（a が 0 なら使わない）
+uniform vec2 uSun;    // うみの そこ: 日の光のとどき方と、時間
+uniform vec3 uEye;
 out vec4 o;
 void main(){
   // 層が負のもの（単色の箱）は、となりの色が混ざらないように縮めない絵から読む
@@ -79,15 +91,20 @@ void main(){
   // 明るさ 2 より上は、ガラスごしの うすい水の印
   float thin = step(1.9, vLight.x), shade = vLight.x - thin * 2.0;
   vec3 skyC = mix(vec3(.29,.37,.60), vec3(1.04,1.0,.94), uDay);
-  float hand = lamp > 1.5 ? 0.0 : uHand * clamp(1.06 - vDist / 12.0, 0.0, 1.0);
+  float hand = lamp > 1.5 ? 0.0 : uHand * clamp(1.06 - vDist / (uUp.a > 0.0 ? 19.0 : 12.0), 0.0, 1.0);
   // 空の光が届かない所（ほらあな）は、昼でも暗い
   vec3 l = skyC * (pow(sky, 1.5) * .96) + vec3(.075,.08,.10) + uGlow * uDim;
-  vec3 b = max(uGlow * pow(min(lamp, 1.0), 1.35), vec3(1.16,.82,.48) * pow(hand, 1.5)) * 1.15;
+  if (uUp.a > 0.0) {
+    float s2 = pow(sky, 1.5);
+    l = mix(vec3(.035,.06,.12), vec3(.74,.90,.96), uSun.x) * s2 * (.62 + .38 * smoothstep(5.0, 38.0, vP.y)) + vec3(.05,.07,.10) + uGlow * uDim;
+    l += vec3(.95,1.0,.82) * caustic(vP.xz + vP.y * .4, uSun.y) * uSun.x * .55 * s2 * smoothstep(.62, .98, shade) * exp(-vDist / 40.0);
+  }
+  vec3 b = max(uGlow * pow(min(lamp, 1.0), 1.35), (uUp.a > 0.0 ? vec3(.92,1.02,.98) : vec3(1.16,.82,.48)) * pow(hand, 1.5)) * 1.15;
   vec3 lit = l + b * (1.0 - .75 * clamp(max(l.r, l.g), 0., 1.));
   // あかり 2: 自分の色で光る / 3: 光るが、面の向きの明るさは付く（ひかる魚・足し算で重ねる光）
   vec3 c = lamp > 2.5 ? t.rgb * shade : lamp > 1.5 ? t.rgb * 1.08 : t.rgb * lit * shade;
   c = mix(c, uTint.rgb, uTint.a);
-  if (uFog.a > 0.0) c = mix(uFog.rgb, c, exp(-vDist / uFog.a));
+  if (uFog.a > 0.0) c = mix(water(uFog.rgb, uUp, (vP.y - uEye.y) / max(vDist, .01)), c, exp(-pow(vDist / uFog.a, 1.0 + .35 * uUp.a)));
   else c = mix(c, horizon(uDay), smoothstep(uHaze.x, uHaze.y, vDist) * .85 * step(.02, sky));
   o = vec4(c, uAlpha * (1.0 - thin * .55));
 }`;
@@ -100,15 +117,28 @@ const SKY_FS = `#version 300 es
 ${COMMON}
 in vec2 vN;
 uniform vec3 uF, uR, uU, uEye, uSun;
-uniform vec4 uFog;
+uniform vec4 uFog, uUp;
+uniform vec2 uSeaSun;
 uniform float uDay, uT;
 out vec4 o;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
   return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
 void main(){
-  if (uFog.a > 0.0) { o = vec4(uFog.rgb, 1.0); return; }
   vec3 d = normalize(uF + vN.x * uR + vN.y * uU);
+  if (uFog.a > 0.0) {
+    vec3 w = water(uFog.rgb, uUp, d.y);
+    if (uUp.a > 0.0 && d.y > .04) {
+      // 下から見た水面: あみ目に ゆれる光と、にじんだ お日さま
+      float far = (54.0 - uEye.y) / d.y;
+      vec2 p = uEye.xz + d.xz * far;
+      w += vec3(.62,.70,.58) * (caustic(p * .55, uT * .8) * .75 + caustic(p * .21 + 7.0, uT * .5) * .5) * exp(-far / 34.0) * uSeaSun.x;
+      float s = max(0.0, dot(d, normalize(vec3(.32, 1.0, -.38))));
+      w += vec3(1.0,.98,.84) * (pow(s, 60.0) * .6 + pow(s, 9.0) * .26) * uSeaSun.x;
+    }
+    o = vec4(w, 1.0);
+    return;
+  }
   vec3 hor = horizon(uDay);
   vec3 zen = mix(vec3(.025,.06,.14), vec3(.20,.46,.70), uDay);
   vec3 c = mix(hor, zen, smoothstep(0.0, .62, d.y));
@@ -218,6 +248,7 @@ export class Kit {
   private index: WebGLBuffer;
   private indexQuads = 0;
   private tex: WebGLTexture;
+  private layers: number;
   private floor: WebGLTexture;
   private floorReady = false;
   readonly gl: WebGL2RenderingContext;
@@ -230,9 +261,11 @@ export class Kit {
     this.index = gl.createBuffer()!;
     this.tex = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 5, gl.RGBA8, TILE, TILE, TILES.length);
+    // かさねられる枚数の上限は端末ごとに違う（WebGL2 の決まりでは 256 以上）。足りなければ、後ろの まぜブロックの絵から入れない
+    this.layers = Math.min(TILES.length, gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS) as number);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 5, gl.RGBA8, TILE, TILE, this.layers);
     const tiles = allTiles();
-    TILES.forEach((t, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, TILE, TILE, 1, gl.RGBA, gl.UNSIGNED_BYTE, tiles.get(t)!));
+    TILES.slice(0, this.layers).forEach((t, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, TILE, TILE, 1, gl.RGBA, gl.UNSIGNED_BYTE, tiles.get(t)!));
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_LINEAR);
@@ -248,7 +281,7 @@ export class Kit {
   setTiles(list: readonly { layer: number; d: Uint8Array }[]): void {
     const { gl } = this;
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
-    for (const t of list) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, t.layer, TILE, TILE, 1, gl.RGBA, gl.UNSIGNED_BYTE, t.d);
+    for (const t of list) if (t.layer < this.layers) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, t.layer, TILE, TILE, 1, gl.RGBA, gl.UNSIGNED_BYTE, t.d);
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   }
   /** ほっているときの ひび */

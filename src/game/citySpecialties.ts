@@ -76,7 +76,7 @@ export function regionSpecialtyIds(region: Region): string[] {
 
 /** 称号「○○の顔役」 */
 export function specialtyTitle(region: Region): string {
-  return `${SPECIALTY_REGION_NAME[region]}の顔役`;
+  return `${SPECIALTY_REGION_NAME[region]}の名物王`;
 }
 
 // ===== 季節 =====
@@ -96,7 +96,7 @@ export function specialtyPeakMonths(nodeId: string): number[] {
 /** 旬の表示用ラベル。例: 「6〜8月」「4〜5月・9〜10月」「11〜3月」。旬がなければ「通年」 */
 export function specialtySeasonLabel(nodeId: string): string {
   const set = new Set(specialtyPeakMonths(nodeId));
-  if (set.size === 0 || set.size === 12) return '通年';
+  if (set.size === 0 || set.size === 12) return '一年中';
   const prev = (m: number) => (m === 1 ? 12 : m - 1);
   const next = (m: number) => (m === 12 ? 1 : m + 1);
   const runs: string[] = [];
@@ -260,9 +260,9 @@ export type SpecialtyBuyResult =
 export function buySpecialty(owners: SpecialtyOwners | undefined, nodeId: string, playerIndex: number, money: number): SpecialtyBuyResult {
   const sp = getSpecialty(nodeId);
   const region = regionOfSpecialty(nodeId);
-  if (!sp || region === null) return { ok: false, reason: 'この町には名産がない' };
+  if (!sp || region === null) return { ok: false, reason: 'この町には名物がない' };
   const prev = ownerOf(owners, nodeId);
-  if (prev === playerIndex) return { ok: false, reason: 'すでに自分の名産' };
+  if (prev === playerIndex) return { ok: false, reason: 'もう自分の名物' };
   const cost = specialtyBuyCost(owners, nodeId);
   if (money < cost) return { ok: false, reason: 'お金が足りない' };
 
@@ -273,8 +273,8 @@ export function buySpecialty(owners: SpecialtyOwners | undefined, nodeId: string
   const formed = after[region] === playerIndex && before[region] !== playerIndex ? region : undefined;
   const broken = prev !== null && before[region] === prev ? { region, playerIndex: prev } : undefined;
 
-  let message = prev === null ? `名産「${sp.name}」を手に入れた` : `名産「${sp.name}」を買収した`;
-  if (formed) message += `。${SPECIALTY_REGION_NAME[region]}の名産を独占、「${specialtyTitle(region)}」になった`;
+  let message = prev === null ? `名物「${sp.name}」を手に入れた` : `名物「${sp.name}」を買い取った`;
+  if (formed) message += `。${SPECIALTY_REGION_NAME[region]}の名物を独占、「${specialtyTitle(region)}」になった`;
 
   return {
     ok: true,

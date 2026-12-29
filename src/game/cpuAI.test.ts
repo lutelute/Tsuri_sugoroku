@@ -41,7 +41,7 @@ describe('CPU: 道選び', () => {
     expect(idx).toBe(1);
   });
 
-  it('釣り旅では凶のマスより名所を選ぶ', () => {
+  it('すごろくでは凶のマスより名所を選ぶ', () => {
     setRandomSource(() => 0.5);
     const idx = chooseCpuPath({
       paths: [['start', 'x', 'tottori'], ['start', 'y', 'choshi']], mode: 'fishing', player: makePlayer(), playerIndex: 0,
@@ -83,7 +83,7 @@ describe('CPU: 工事', () => {
 });
 
 describe('CPU: 買い物・祭り・釣り', () => {
-  it('いちばん低い装備から、店の品ぞろえの範囲で買う', () => {
+  it('いちばん低い道具から、店の品ぞろえの範囲で買う', () => {
     const p = makePlayer({ money: 5000 });
     const buy = chooseShopPurchase(p, 1);
     expect(buy).toMatchObject({ type: 'rod', level: 2 });
@@ -104,7 +104,7 @@ describe('CPU: 買い物・祭り・釣り', () => {
     expect(chooseCapitalChoice(ev, makePlayer())).toBe('cash');
   });
 
-  it('釣りの成功率は装備が良いほど高く、レアほど低い', () => {
+  it('釣りの成功率は道具が良いほど高く、レアほど低い', () => {
     const common = FISH_DATABASE.find(f => f.rarity === 'common')!;
     const mythical = FISH_DATABASE.find(f => f.rarity === 'mythical')!;
     const weak = makePlayer();
@@ -117,8 +117,8 @@ describe('CPU: 買い物・祭り・釣り', () => {
   });
 });
 
-describe('CPU: 名産と貧乏神', () => {
-  it('空いている名産は予備費を残せるなら買い、他人の物は独占が完成するときだけ買収する', () => {
+describe('CPU: 名物と貧乏神', () => {
+  it('空いている名物は予備費を残せるなら買い、他人の物は独占が完成するときだけ買い取る', () => {
     expect(shouldBuySpecialty({}, 'sapporo', 0, 20000, 'steady')).toBe(true);
     expect(shouldBuySpecialty({}, 'sapporo', 0, 9500, 'steady')).toBe(false);
     expect(shouldBuySpecialty({}, 'otaru', 0, 99999, 'steady')).toBe(false); // 名産のないマス

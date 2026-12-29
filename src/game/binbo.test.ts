@@ -67,7 +67,7 @@ describe('貧乏神: 目的地でとりつく', () => {
     expect(b.playerIndex).toBe(2);
   });
 
-  it('距離も所持金も同じなら、到着者の次に手番が来る人', () => {
+  it('距離も所持金も同じなら、到着者の次に番が来る人', () => {
     expect(attachOnDestination(undefined, 2, [far, far, dest, far], dest, 4, [100, 100, 0, 100]).playerIndex).toBe(3);
     expect(attachOnDestination(undefined, 3, [far, far, far, dest], dest, 4).playerIndex).toBe(0);
   });
@@ -98,7 +98,7 @@ describe('貧乏神: 通る・止まると移る', () => {
     expect(r.to).toBe(2);
   });
 
-  it('同じマスに何人もいたら、動いた人の次に手番が来る人へ', () => {
+  it('同じマスに何人もいたら、動いた人の次に番が来る人へ', () => {
     const r = transferOnMove(held(2), 2, path, ['b', 'b', 'a', 'b']);
     expect(r.to).toBe(3);
     const r2 = transferOnMove(held(3), 3, path, ['b', 'b', 'x', 'a']);
@@ -173,7 +173,7 @@ describe('貧乏神: 月末の悪さ', () => {
     expect(r.moneyDeltas).toEqual([0, 0]);
   });
 
-  it('売る: 資産価値の一番低い建物を半値で売り、町から消える（発展度などは残る）', () => {
+  it('売る: 資産価値の一番低い建物を半値で売り、町から消える（町レベルなどは残る）', () => {
     let city = withPlot(base, 'tokyo', 0, 'res', 0, { level: 3 });
     city = withPlot(city, 'tokyo', 1, 'res', 0, { level: 1 });
     city = withPlot(city, 'tokyo', 2, 'com', 1); // 他人の建物は売らない

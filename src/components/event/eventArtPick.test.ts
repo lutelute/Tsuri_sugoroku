@@ -4,7 +4,7 @@ import { CITY_EVENT_CARDS } from '../../game/city';
 import { EVENT_ART_KINDS, eventArtFor, cityEventArtFor } from './eventArtPick';
 
 describe('札の絵柄（eventArtPick）', () => {
-  it('釣り旅の札は、どれにも絵が付く', () => {
+  it('すごろくの札は、どれにも絵が付く', () => {
     for (const card of EVENT_CARDS) {
       const spec = eventArtFor(card);
       expect(EVENT_ART_KINDS, `${card.id}（${card.name}）`).toContain(spec.kind);

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef } from 'react';
 import { useGameStore } from './store/useGameStore';
 import { useAuthStore } from './store/useAuthStore';
 import { useKuniPocket } from './store/useKuniPocket';
+import { useBoardKeys } from './hooks/useBoardKeys';
 import TitleScreen from './components/screens/TitleScreen';
 // タイトル以外は遅延読み込み（地図の海岸線データや釣りミニゲームを初回表示に含めない）
 const SetupScreen = lazy(() => import('./components/screens/SetupScreen'));
@@ -21,6 +22,8 @@ const FishGallery = import.meta.env.DEV && new URLSearchParams(window.location.s
 const KuniFishGallery = import.meta.env.DEV && new URLSearchParams(window.location.search).get('gallery') === 'kunifish' ? lazy(() => import('./components/dev/KuniFishGallery')) : null;
 // 開発ビルドだけ: めずらしさ別の札と台紙（URL に ?gallery=cards）
 const CardGallery = import.meta.env.DEV && new URLSearchParams(window.location.search).get('gallery') === 'cards' ? lazy(() => import('./components/dev/CardGallery')) : null;
+// 開発ビルドだけ: 地図のマスの絵の一覧（URL に ?gallery=points）
+const PointGallery = import.meta.env.DEV && new URLSearchParams(window.location.search).get('gallery') === 'points' ? lazy(() => import('./components/dev/PointGallery')) : null;
 
 export default function App() {
   const screen = useGameStore(s => s.screen);
@@ -32,6 +35,8 @@ export default function App() {
   const initialized = useAuthStore(s => s.initialized);
   const kuniOpen = useKuniPocket(s => s.open);
   const prevUidRef = useRef<string | null>(null);
+  // くにを開いている間は、くにのキー（KuniPlay）だけが効く
+  useBoardKeys(!kuniOpen);
 
   // Firebase Auth リスナー初期化
   useEffect(() => {
@@ -62,6 +67,7 @@ export default function App() {
   if (ArtGallery) return <Suspense fallback={null}><ArtGallery /></Suspense>;
   if (FishGallery) return <Suspense fallback={null}><FishGallery /></Suspense>;
   if (KuniFishGallery) return <Suspense fallback={null}><KuniFishGallery /></Suspense>;
+  if (PointGallery) return <Suspense fallback={null}><PointGallery /></Suspense>;
   if (CardGallery) return <Suspense fallback={null}><CardGallery /></Suspense>;
 
   // 認証初期化待ち

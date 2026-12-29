@@ -190,14 +190,14 @@ export function runCpuStep() {
         return st.cityActionsThisTurn === 0 ? withCpuLine(player, scene, body, st.turn) : body;
       };
       if (act.type === 'build') {
-        if (!st.cityBuild(act.plot, act.kind)) st.announce(`${player.name}：建設`, say('build', `${town}に${BUILDING_INFO[act.kind].name}を建てた`));
+        if (!st.cityBuild(act.plot, act.kind)) st.announce(`${player.name}：建てた`, say('build', `${town}に${BUILDING_INFO[act.kind].name}を建てた`));
         else st.setTurnPhase('action_choice');
       } else if (act.type === 'upgrade') {
         const kind = st.city.towns[player.currentNode]?.plots[act.plot]?.kind;
-        if (!st.cityUpgrade(act.plot)) st.announce(`${player.name}：再開発`, say('upgrade', `${town}の${kind ? BUILDING_INFO[kind].name : '建物'}を再開発した`));
+        if (!st.cityUpgrade(act.plot)) st.announce(`${player.name}：レベルアップ`, say('upgrade', `${town}の${kind ? BUILDING_INFO[kind].name : '建物'}のレベルを上げた`));
         else st.setTurnPhase('action_choice');
       } else if (act.type === 'renovate') {
-        if (!st.cityRenovate(act.plot)) st.announce(`${player.name}：修繕`, `${town}の空き家を直した`);
+        if (!st.cityRenovate(act.plot)) st.announce(`${player.name}：空き家の修理`, `${town}の空き家を直した`);
         else st.setTurnPhase('action_choice');
       } else if (act.type === 'enact') {
         // 条例・線路のお知らせはストアが出す
@@ -206,7 +206,7 @@ export function runCpuStep() {
         if (st.cityLayRail(act.route)) st.setTurnPhase('action_choice');
       } else {
         const prev = st.city.towns[player.currentNode]?.plots[act.plot];
-        if (!st.cityAcquire(act.plot)) st.announce(`${player.name}：買収`, say('acquire', `${town}の${prev ? BUILDING_INFO[prev.kind].name : '建物'}を${prev ? st.players[prev.owner]?.name : ''}から買収した`));
+        if (!st.cityAcquire(act.plot)) st.announce(`${player.name}：買い取り`, say('acquire', `${town}の${prev ? BUILDING_INFO[prev.kind].name : '建物'}を${prev ? st.players[prev.owner]?.name : ''}から買い取った`));
         else st.setTurnPhase('action_choice');
       }
       return;

@@ -5,11 +5,11 @@ import type { Fish, FishRarity, Region } from '../../game/types';
 export const RARITY_ORDER: FishRarity[] = ['common', 'uncommon', 'rare', 'legendary', 'mythical'];
 
 export const RARITY_NAMES: Record<FishRarity, string> = {
-  common: 'コモン',
-  uncommon: 'アンコモン',
+  common: 'ふつう',
+  uncommon: 'ややレア',
   rare: 'レア',
-  legendary: 'レジェンダリー',
-  mythical: 'ミシカル',
+  legendary: '伝説',
+  mythical: '幻',
 };
 
 /** 地方の名前（図鑑での呼び方） */

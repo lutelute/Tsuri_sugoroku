@@ -13,6 +13,8 @@ export interface Mugen {
   home: Home | null;
   /** いちばん深くまで行った かい（着いた所） */
   best: number;
+  /** うみの そこで いちばん深くまで行った ふかさ（着いた所。0 は まだ もぐっていない） */
+  deep: number;
   /** さいごに島をひらいていた時（ミリ秒）。るすばんの かけらを数える */
   seen: number;
   /** ひろく ほる を使うか */
@@ -24,7 +26,7 @@ export interface Mugen {
 }
 export interface Home { lv: number; x: number; y: number; z: number; rot: number }
 
-export const newMugen = (): Mugen => ({ plus: { tsuru: 0, ono: 0, suki: 0, katana: 0, sao: 0 }, home: null, best: 0, seen: 0, wide: true, mix: [], found: [] });
+export const newMugen = (): Mugen => ({ plus: { tsuru: 0, ono: 0, suki: 0, katana: 0, sao: 0, kabuto: 0 }, home: null, best: 0, deep: 0, seen: 0, wide: true, mix: [], found: [] });
 
 /** 10 の何乗か。計算できる数（10の308乗）をこえないように、300 で止める */
 export const p10 = (e: number): number => 10 ** Math.max(0, Math.min(300, e));
@@ -93,7 +95,7 @@ export const digBoost = (plus: number): number => 1 + plus * 0.12;
 /** もとからある物をこわしたとき、何倍とれるか */
 export const yieldOf = (plus: number): number => 1 + Math.floor(plus / 10);
 
-export type PerkId = 'yield' | 'wide' | 'vein' | 'grove' | 'sweep' | 'drain' | 'crit' | 'strong' | 'shine' | 'twin' | 'aura' | 'huge';
+export type PerkId = 'yield' | 'wide' | 'vein' | 'grove' | 'sweep' | 'drain' | 'crit' | 'strong' | 'shine' | 'twin' | 'aura' | 'huge' | 'swift' | 'net' | 'calm' | 'breath';
 export interface Perk { at: number; id: PerkId; text: string }
 /** きまった所でふえる 力。このあとも 10ごとに「とれる かず」か「かいしん」が上がる */
 export const PERKS: Record<ToolKind, readonly Perk[]> = {
@@ -120,6 +122,11 @@ export const PERKS: Record<ToolKind, readonly Perk[]> = {
     { at: 10, id: 'twin', text: 'ときどき 2ひき いっしょに つれる' },
     { at: 15, id: 'aura', text: 'オーラと にじの さかなが もっと くる' },
   ],
+  kabuto: [
+    { at: 5, id: 'swift', text: 'もっと はやく およげる' },
+    { at: 10, id: 'net', text: 'あみが おおきくなる' },
+    { at: 15, id: 'calm', text: 'サメに ぶつかっても いきが あまり へらない' },
+  ],
 };
 export const hasPerk = (kind: ToolKind, plus: number, id: PerkId): boolean => PERKS[kind].some(p => p.id === id && plus >= p.at);
 /** つぎに ふえる 力 */
@@ -128,6 +135,7 @@ export function nextPerk(kind: ToolKind, plus: number): Perk {
   if (p) return p;
   const at = (Math.floor(plus / 10) + 1) * 10;
   if (kind === 'sao') return { at, id: 'huge', text: 'さかなが もっと おおきくなる' };
+  if (kind === 'kabuto') return { at, id: 'breath', text: 'いきが もっと つづく' };
   return kind === 'katana' ? { at, id: 'strong', text: 'かたなの いろが かわる' } : { at, id: 'yield', text: `とれる かずが ${yieldOf(at)}ばい` };
 }
 /** 2ひき いっしょに つれる 出やすさ */
@@ -138,10 +146,13 @@ export const CRIT = { chance: 0.18, mul: 5 } as const;
 /** すごろくで1回止まるたびに ふえる素材の数（道具ぜんぶの きょうかから） */
 export const boardBonus = (m: Mugen): number => Math.min(20, Math.floor(sumPlus(m) / 12));
 /** すごろくで1回止まるたびに もらえる かけら。深くまで行った人ほど多い */
-export const boardKakera = (m: Mugen): number => Math.ceil(3 * floorScale(Math.max(1, m.best)));
+/** かけらの もとになる 深さ: あなと うみの そこの、深いほう */
+export type Reach = Pick<Mugen, 'best'> & Partial<Pick<Mugen, 'deep'>>;
+export const reachOf = (m: Reach): number => Math.max(1, m.best, m.deep ?? 0);
+export const boardKakera = (m: Mugen): number => Math.ceil(3 * floorScale(reachOf(m)));
 /** 島の こうせき1つ・島の ようかい1ぴき・はじめて見つけた まぜブロック */
-export const oreKakera = (m: Mugen): number => Math.ceil(floorScale(Math.max(1, m.best)));
-export const foundKakera = (m: Mugen): number => Math.ceil(4 * floorScale(Math.max(1, m.best)));
+export const oreKakera = (m: Reach): number => Math.ceil(floorScale(reachOf(m)));
+export const foundKakera = (m: Mugen): number => Math.ceil(4 * floorScale(reachOf(m)));
 export const sumPlus = (m: Mugen): number => TOOL_KINDS.reduce((s, k) => s + m.plus[k], 0);
 
 // ===== じぶんの いえ =====
@@ -199,6 +210,7 @@ export function cleanMugen(v: unknown): Mugen {
   const h = o.home as Record<string, unknown> | null | undefined;
   if (h && typeof h === 'object' && int(h.lv) > 0) m.home = { lv: int(h.lv), x: int(h.x), y: int(h.y), z: int(h.z), rot: int(h.rot, 3) };
   m.best = int(o.best);
+  m.deep = int(o.deep);
   m.seen = int(o.seen, Number.MAX_SAFE_INTEGER);
   m.wide = o.wide !== false;
   // 並びの番号がブロックの番号になるので、おかしな物も所はつめない

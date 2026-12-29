@@ -31,14 +31,14 @@ function roster(players: Player[], over: Partial<GameState> = {}) {
 }
 
 describe('途中から仲間を増やす', () => {
-  it('4人までで、終わった対局には増やせない', () => {
+  it('4人までで、終わったゲームには増やせない', () => {
     expect(MAX_PLAYERS).toBe(4);
     expect(canAddPlayer({ players: [player(0)], gameOver: false })).toBe(true);
     expect(canAddPlayer({ players: [0, 1, 2, 3].map(i => player(i)), gameOver: false })).toBe(false);
     expect(canAddPlayer({ players: [player(0)], gameOver: true })).toBe(false);
   });
 
-  it('釣り旅はスタートから、はじめの道具とお金で入り、手番は最後', () => {
+  it('すごろくはスタートから、はじめの道具とお金で入り、番は最後', () => {
     const s = roster([player(0), player(1, { isCpu: true, cpuStyle: 'steady' })]);
     const patch = withLatePlayer(s, ' はなこ ', { a: true })!;
     expect(patch.players).toHaveLength(3);
@@ -55,7 +55,7 @@ describe('途中から仲間を増やす', () => {
     expect(patch.players![1].name).toBe('プレイヤー2');
   });
 
-  it('まちづくりは最初の町のお金で入り、カードの手札の枠も増える', () => {
+  it('まちづくりは最初の町のお金で入り、カードの手持ちのカードの枠も増える', () => {
     const s = roster([player(0)], {
       settings: { ...fishingSettings, mode: 'city', playerCount: 1 },
       cityCards: { hands: [['kyuko']], slow: [], insured: [], landGrab: [] },

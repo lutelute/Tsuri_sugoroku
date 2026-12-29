@@ -93,17 +93,17 @@ describe('指し示す要素', () => {
 });
 
 describe('pickGuide', () => {
-  it('最初の手番ではサイコロの案内', () => {
+  it('最初の番ではサイコロの案内', () => {
     expect(pick(ctx())).toBe('roll');
     expect(pick(ctx({ mode: 'city' }))).toBe('roll');
   });
 
-  it('CPU の手番では出さない', () => {
+  it('CPU の番では出さない', () => {
     expect(pick(ctx({ humanTurn: false }))).toBeNull();
     expect(pick(ctx({ humanTurn: false, phase: 'path_selection' }))).toBeNull();
   });
 
-  it('決算の画面は人が閉じるので、CPU の手番でも人がいれば出す', () => {
+  it('まとめの画面は人が閉じるので、CPU の番でも人がいれば出す', () => {
     expect(pick(ctx({ mode: 'city', phase: 'city_report', humanTurn: false }))).toBe('city-report');
     expect(pick(ctx({ mode: 'city', phase: 'city_yearend', humanTurn: false }))).toBe('city-yearend');
     expect(pick(ctx({ mode: 'city', phase: 'city_report', humanTurn: false, anyHuman: false }))).toBeNull();
@@ -118,14 +118,15 @@ describe('pickGuide', () => {
     const c = ctx({ mode: 'city', phase: 'city', inTown: true, hasSpecialtyHere: true });
     expect(pick(c)).toBe('city-build'); // 区画を選んだ後なら建てる物の案内
     // 見込みの行（action-preview）は、建物のある区画を選んだときだけ画面にある
-    expect(pick(c, [], t => t !== 'build-options' && t !== 'action-preview')).toBe('city-town');
-    expect(pick(c, [], t => t !== 'build-options' && t !== 'action-preview' && t !== 'plot-empty')).toBe('city-specialty');
+    expect(pick(c, [], t => t !== 'build-options' && t !== 'action-preview')).toBe('city-best'); // 町を開いてすぐは、おすすめの工事
+    expect(pick(c, [], t => t !== 'build-options' && t !== 'action-preview' && t !== 'town-best')).toBe('city-town');
+    expect(pick(c, [], t => t !== 'build-options' && t !== 'action-preview' && t !== 'town-best' && t !== 'plot-empty')).toBe('city-specialty');
     expect(pick(c, [], () => false)).toBeNull();
   });
 
   it('同じ段階では案内を1つまで（操作の結果として現れる案内は続けてよい）', () => {
     const c = ctx({ mode: 'city', phase: 'city', phaseKey: '2:0:city', inTown: true, hasSpecialtyHere: true });
-    const noSelect = (t: string) => t !== 'build-options' && t !== 'action-preview';
+    const noSelect = (t: string) => t !== 'build-options' && t !== 'action-preview' && t !== 'town-best';
     expect(pick(c, ['city-town'], noSelect, '2:0:city')).toBeNull();
     expect(pick(c, ['city-town'], ALL, '2:0:city')).toBe('city-build');
     expect(pick(c, ['city-town'], noSelect, '1:0:city')).toBe('city-specialty');
@@ -150,7 +151,7 @@ describe('pickGuide', () => {
     expect(pick(ctx({ phase: 'fishing' }))).toBeNull();
   });
 
-  it('まちづくりの手番の頭: サイコロ → 貧乏神 → 目的地 → 決算 → 季節', () => {
+  it('まちづくりの番の頭: サイコロ → 貧乏神 → 目的地 → まとめ → 季節', () => {
     const c = ctx({ mode: 'city', turn: 2, hasDestination: true, binboHolder: 1, binboHolderName: 'CPU', hasMonthReport: true });
     expect(pick(c)).toBe('roll');
     expect(pick(c, ['roll'])).toBe('city-binbo');
@@ -159,15 +160,15 @@ describe('pickGuide', () => {
     expect(pick(c, ['roll', 'city-binbo', 'city-destination', 'city-report'])).toBe('city-season');
   });
 
-  it('CPU がいる対局だけ、速さのボタンを案内する', () => {
+  it('CPU がいるゲームだけ、速さのボタンを案内する', () => {
     const c = ctx({ turn: 2, caughtCount: 0 });
     expect(pick(c, ['roll', 'kuni'])).toBeNull();
     expect(pick({ ...c, anyCpu: true }, ['roll', 'kuni'])).toBe('cpu-speed');
   });
 
-  it('手札が来たら手札の案内（振る前・町の中）', () => {
+  it('手持ちのカードが来たら手持ちのカードの案内（振る前・町の中）', () => {
     expect(pick(ctx({ mode: 'city', handSize: 1 }), ['roll'])).toBe('city-hand');
-    expect(pick(ctx({ mode: 'city', phase: 'city', handSize: 2 }), ['city-build', 'city-preview', 'city-town'])).toBe('city-hand');
+    expect(pick(ctx({ mode: 'city', phase: 'city', handSize: 2 }), ['city-build', 'city-preview', 'city-best', 'city-town'])).toBe('city-hand');
   });
 
   it('目的地に一番乗りした直後の案内', () => {
@@ -200,7 +201,7 @@ describe('pickGuide', () => {
 });
 
 describe('pickGuide: v6 で足した案内', () => {
-  it('釣り方を選ぶ画面: 仕掛け → 釣り場の札 → 雑魚は手早く（訪れるたびに1つずつ）', () => {
+  it('釣り方を選ぶ画面: 仕掛け → 釣り場の札 → かんたん釣り（訪れるたびに1つずつ）', () => {
     const c = ctx({ phase: 'fishing_choice', phaseKey: '1:0:fishing_choice' });
     expect(pick(c)).toBe('fish-choice');
     expect(pick(c, ['fish-choice'])).toBe('fish-spot');
@@ -211,7 +212,7 @@ describe('pickGuide: v6 で足した案内', () => {
     expect(pick({ ...c, mode: 'city' })).toBe('fish-choice');
   });
 
-  it('釣果の売値の内訳は、まちづくりで釣り上げた後だけ（釣りの最中は出さない）', () => {
+  it('釣った魚の売値の内訳は、まちづくりで釣り上げた後だけ（釣りの最中は出さない）', () => {
     expect(pick(ctx({ mode: 'city', phase: 'fishing' }))).toBeNull();
     expect(pick(ctx({ mode: 'city', phase: 'fishing', fishSaleShown: true }))).toBe('fish-sale');
     expect(pick(ctx({ mode: 'fishing', phase: 'fishing', fishSaleShown: true }))).toBeNull();
@@ -219,7 +220,7 @@ describe('pickGuide: v6 で足した案内', () => {
 
   it('町の画面: 魚市場・町の特色・鉄道は、その町にあるときだけ（独占の案内より先）', () => {
     const base = ctx({ mode: 'city', phase: 'city', inTown: true, myPlotsHere: 2 });
-    const noBuild = (t: string) => t !== 'build-options' && t !== 'action-preview' && t !== 'plot-empty';
+    const noBuild = (t: string) => t !== 'build-options' && t !== 'action-preview' && t !== 'town-best' && t !== 'plot-empty';
     expect(pick(base, [], noBuild)).toBe('city-monopoly');
     expect(pick({ ...base, fishTownHere: true }, [], noBuild)).toBe('city-fish');
     expect(pick({ ...base, traitsHere: true }, [], noBuild)).toBe('city-traits');
@@ -229,7 +230,7 @@ describe('pickGuide: v6 で足した案内', () => {
     expect(pick({ ...base, railHere: true }, [], t => noBuild(t) && t !== 'rail-build')).toBe('city-monopoly');
   });
 
-  it('お題は目的地の次に案内する。古いセーブ（お題なし）では出さない', () => {
+  it('目標は目的地の次に案内する。古いセーブ（目標なし）では出さない', () => {
     const c = ctx({ mode: 'city', turn: 3, hasDestination: true, hasMonthReport: true, hasQuests: true });
     expect(pick(c, ['roll'])).toBe('city-destination');
     expect(pick(c, ['roll', 'city-destination'])).toBe('city-quest');
@@ -244,15 +245,15 @@ describe('pickGuide: v6 で足した案内', () => {
     expect(guideById('city-derby')!.text(c).title).toMatch(/^\d+月は釣り大会$/);
   });
 
-  it('大決算: 番付の次に来年度のお題。最終決算では文が替わり、来年度のお題は出さない', () => {
+  it('まとめ: ランキングの次に来年の目標。最後のまとめでは文が替わり、来年の目標は出さない', () => {
     const c = ctx({ mode: 'city', phase: 'city_yearend', phaseKey: '13:0:city_yearend', humanTurn: false });
     expect(pick(c)).toBe('city-yearend');
     // 番付の案内を閉じた直後でも、続けて出す（chain）
     expect(pick(c, ['city-yearend'], ALL, '13:0:city_yearend')).toBe('city-quest-next');
     const g = guideById('city-yearend')!;
-    expect(g.text(c).title).toBe('年度末の大決算');
+    expect(g.text(c).title).toBe('1年のまとめ');
     const fin = { ...c, finalYearEnd: true };
-    expect(g.text(fin).title).toBe('最終決算');
+    expect(g.text(fin).title).toBe('最後のまとめ');
     expect(g.text(fin).body).toContain('結果発表');
     expect(pick(fin, ['city-yearend'], ALL, '13:0:city_yearend')).toBeNull();
   });
@@ -265,9 +266,9 @@ describe('pickGuide: v6 で足した案内', () => {
     expect(pick({ ...c, mode: 'city' }, ['path'])).toBe('path-best');
   });
 
-  it('町の画面: 足りないものは空き地の案内の次。再開発・買収の見込みは、その行が出たら続けて案内する', () => {
+  it('町の画面: 足りないものは空き地の案内の次。レベルアップ・買い取りの見込みは、その行が出たら続けて案内する', () => {
     const c = ctx({ mode: 'city', phase: 'city', phaseKey: '3:0:city', inTown: true, needsHere: true, hasSpecialtyHere: true });
-    const noBuild = (t: string) => t !== 'build-options' && t !== 'plot-empty' && t !== 'action-preview';
+    const noBuild = (t: string) => t !== 'build-options' && t !== 'town-best' && t !== 'plot-empty' && t !== 'action-preview';
     expect(pick(c, [], noBuild)).toBe('city-needs');
     expect(pick({ ...c, needsHere: false }, [], noBuild)).toBe('city-specialty');
     // 建物のある区画を選んで見込みの行が出たら、同じ訪問の中でも出す
@@ -318,7 +319,7 @@ describe('buildGuideContext', () => {
     ...over,
   });
 
-  it('手番の人・CPU・段階の区切り', () => {
+  it('番の人・CPU・段階の区切り', () => {
     const c = buildGuideContext(state(), 3);
     expect(c.onGame).toBe(true);
     expect(c.mode).toBe('fishing');
@@ -338,7 +339,7 @@ describe('buildGuideContext', () => {
     expect(buildGuideContext({ ...onFishing, nodeActionsThisTurn: 0 }, 3).canFishAgain).toBe(false);
   });
 
-  it('まちづくり: 目的地・貧乏神・決算', () => {
+  it('まちづくり: 目的地・貧乏神・まとめ', () => {
     const city = createInitialCityState();
     const s = state({
       settings: { playerCount: 2, playerNames: ['あ', 'い'], playerUids: [null, null], maxTurns: 36, mode: 'city' },
@@ -353,7 +354,7 @@ describe('buildGuideContext', () => {
     expect(c.binboHolderName).toBe('い');
     expect(c.hasMonthReport).toBe(true);
   });
-  it('まちづくり: お題・町の特色・釣り場・釣り大会・最終決算・線路', () => {
+  it('まちづくり: 目標・町の特色・釣り場・釣り大会・最後のまとめ・線路', () => {
     const settings = { playerCount: 2, playerNames: ['あ', 'い'], playerUids: [null, null], maxTurns: 36, mode: 'city' as const };
     const traitTown = BOARD_NODES.find(n => traitIdsOf(n.id).length > 0)!.id;
     const fishTown = BOARD_NODES.find(n => isFishingSpot(n.id))!.id;

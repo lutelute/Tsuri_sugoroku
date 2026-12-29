@@ -64,7 +64,7 @@ export function DurabilityBamboo({ value, width = 84, onWashi = false, className
   const W = 84;
   const seg = W / 5;
   return (
-    <span className={`inline-flex items-center gap-1.5 ${className}`} role="img" aria-label={`耐久 ${Math.round(v)}%`}>
+    <span className={`inline-flex items-center gap-1.5 ${className}`} role="img" aria-label={`丈夫さ ${Math.round(v)}%`}>
       <svg viewBox={`0 0 ${W} 12`} width={width} height={(width * 12) / W} className="shrink-0">
         {/* 空の竹 */}
         <rect x="0.8" y="1.6" width={W - 1.6} height="8.8" rx="3.4" fill={onWashi ? 'rgba(12,31,51,0.22)' : 'rgba(8,22,38,0.7)'} stroke={onWashi ? 'rgba(12,31,51,0.45)' : 'rgba(127,169,205,0.45)'} strokeWidth="0.9" />
@@ -90,7 +90,7 @@ export function DurabilityBamboo({ value, width = 84, onWashi = false, className
 /** 等級の印（ひし形が5つ。等級の数だけ金色） */
 export function LevelPips({ level, onWashi = false }: { level: number; onWashi?: boolean }) {
   return (
-    <svg viewBox="0 0 44 9" width="44" height="9" className="shrink-0" role="img" aria-label={`等級 ${level}`}>
+    <svg viewBox="0 0 44 9" width="44" height="9" className="shrink-0" role="img" aria-label={`レベル ${level}`}>
       {[0, 1, 2, 3, 4].map(i => (
         <path
           key={i}

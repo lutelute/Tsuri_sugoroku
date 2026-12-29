@@ -28,7 +28,7 @@ function rate(kind: BotKind, rarity: FishRarity, eq: PlayerEquipment, n = 200): 
   return { success: ok / n, avgTime: ok ? time / ok : Infinity };
 }
 
-describe('やり取り: 公平さ（その魚に出会える装備なら釣れる）', () => {
+describe('やり取り: 公平さ（その魚に出会える道具なら釣れる）', () => {
   it('common（Lv1）: テンションを見て指を離せば誰でも釣れる', () => {
     expect(rate('careless', 'common', gear(1)).success).toBeGreaterThanOrEqual(0.9);
   });
@@ -45,29 +45,29 @@ describe('やり取り: 公平さ（その魚に出会える装備なら釣れ�
     expect(rate('good', 'legendary', gear(3)).success).toBeGreaterThanOrEqual(0.95);
   });
 
-  it('legendary の初遭遇（Lv2〜3装備が多い）: 慣れてきた子供なら大半は釣れ、初見でも望みがある', () => {
+  it('legendary の初遭遇（Lv2〜3道具が多い）: 慣れてきた子供なら大半は釣れ、初見でも望みがある', () => {
     expect(rate('good', 'legendary', gear(2)).success).toBeGreaterThanOrEqual(0.95);
     expect(rate('novice', 'legendary', gear(2)).success).toBeGreaterThanOrEqual(0.5);
     expect(rate('novice', 'legendary', gear(3)).success).toBeGreaterThanOrEqual(0.9);
     expect(rate('careless', 'legendary', gear(3)).success).toBeGreaterThanOrEqual(0.3);
   });
 
-  it('mythical: 最高装備なら波を読めば確実、慣れてきた子供でも半分以上釣れる', () => {
+  it('mythical: 最高道具なら波を読めば確実、慣れてきた子供でも半分以上釣れる', () => {
     expect(rate('good', 'mythical', gear(5)).success).toBeGreaterThanOrEqual(0.95);
     expect(rate('good', 'mythical', gear(4)).success).toBeGreaterThanOrEqual(0.9);
     expect(rate('novice', 'mythical', gear(5)).success).toBeGreaterThanOrEqual(0.45);
   });
 });
 
-describe('やり取り: 手応え（腕と装備の差が出る）', () => {
-  it('その魚に見合う装備で押しっぱなしにすると糸が切れる（common でも「離す」ことを覚える）', () => {
+describe('やり取り: 手応え（腕と道具の差が出る）', () => {
+  it('その魚に見合う道具で押しっぱなしにすると糸が切れる（common でも「離す」ことを覚える）', () => {
     const expected: Record<FishRarity, number> = { common: 1, uncommon: 1, rare: 2, legendary: 3, mythical: 5 };
     for (const r of Object.keys(RARITY_DIFFICULTY) as FishRarity[]) {
       expect(rate('greedy', r, gear(expected[r]), 50).success).toBe(0);
     }
   });
 
-  it('最高装備なら雑魚は押しっぱなしでも一瞬（装備を育てた気持ちよさ）', () => {
+  it('最高道具なら雑魚は押しっぱなしでも一瞬（道具を育てた気持ちよさ）', () => {
     expect(rate('greedy', 'common', gear(5), 50).success).toBe(1);
   });
 
@@ -79,7 +79,7 @@ describe('やり取り: 手応え（腕と装備の差が出る）', () => {
     expect(rate('good', 'mythical', gear(5)).success - rate('careless', 'mythical', gear(5)).success).toBeGreaterThanOrEqual(0.5);
   });
 
-  it('装備が良くなって成功率が下がることはない（どの腕前でも）', () => {
+  it('道具が良くなって成功率が下がることはない（どの腕前でも）', () => {
     const minLevel: Record<FishRarity, number> = { common: 1, uncommon: 1, rare: 1, legendary: 2, mythical: 4 };
     for (const r of Object.keys(RARITY_DIFFICULTY) as FishRarity[]) {
       for (const kind of ['good', 'novice', 'careless'] as BotKind[]) {
@@ -93,7 +93,7 @@ describe('やり取り: 手応え（腕と装備の差が出る）', () => {
     }
   });
 
-  it('装備が良いほど早く釣れる', () => {
+  it('道具が良いほど早く釣れる', () => {
     expect(rate('good', 'legendary', gear(5)).avgTime).toBeLessThan(rate('good', 'legendary', gear(3)).avgTime);
     expect(rate('good', 'common', gear(4)).avgTime).toBeLessThan(rate('good', 'common', gear(1)).avgTime);
   });

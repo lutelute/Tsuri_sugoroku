@@ -23,7 +23,7 @@ describe('釣り場の絵えらび', () => {
     expect(pickScene({ node: at('naha'), boat: true })).toMatchObject({ base: 'open', water: 'south' });
   });
 
-  it('釣り旅は巡と釣った回数で時刻が進む', () => {
+  it('すごろくは巡と釣った回数で時刻が進む', () => {
     const skies = [1, 2, 3, 4, 5, 6].map(turn => pickScene({ node: at('akita'), turn }).sky);
     expect(skies).toEqual(['dawn', 'day', 'day', 'dusk', 'night', 'dawn']);
     // 同じ手番で釣り直すと、次の時刻の空になる

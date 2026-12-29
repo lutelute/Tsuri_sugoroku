@@ -30,10 +30,10 @@ export interface BinboOverlayProps {
 const INTRO_MS = 1100;
 
 const KIND_STYLE: Record<BinboMischiefKind, { title: string; seal: string; tone: 'shu' | 'kin' | 'ai' | 'sumi'; accent: string }> = {
-  waste: { title: '無駄遣い', seal: '散財', tone: 'sumi', accent: '#7a4a1e' },
-  sell: { title: '勝手に売却', seal: '売却', tone: 'shu', accent: '#a92e1d' },
-  give: { title: '勝手に施し', seal: '施し', tone: 'ai', accent: '#24496e' },
-  none: { title: 'ひと休み', seal: '無事', tone: 'kin', accent: '#1f6b3a' },
+  waste: { title: 'むだづかい', seal: 'むだ', tone: 'sumi', accent: '#7a4a1e' },
+  sell: { title: '勝手に売った', seal: '売った', tone: 'shu', accent: '#a92e1d' },
+  give: { title: '勝手にあげた', seal: 'あげた', tone: 'ai', accent: '#24496e' },
+  none: { title: 'ひと休み', seal: 'セーフ', tone: 'kin', accent: '#1f6b3a' },
 };
 
 /** 穴あき銭 */
@@ -94,7 +94,7 @@ function MischiefProp({ kind, great, animate, targetColor }: { kind: BinboMischi
                 )}
                 <line x1={58} y1={62} x2={58} y2={68} stroke="#5a4a36" strokeWidth={0.8} />
                 <rect x={51} y={68} width={14} height={18} rx={1} fill="#fbf6e8" stroke="#a92e1d" strokeWidth={1.2} />
-                <text x={58} y={78} textAnchor="middle" dominantBaseline="middle" fontSize={11} fontWeight="bold" fill="#a92e1d" fontFamily='"Shippori Mincho", serif'>売</text>
+                <text x={58} y={78} textAnchor="middle" dominantBaseline="middle" fontSize={6.4} fontWeight="bold" fill="#a92e1d" fontFamily='"Shippori Mincho", serif'>売る</text>
               </g>
             </g>
           ))}
@@ -228,7 +228,7 @@ export default function BinboOverlay({ playerName, playerColor, kind, message, g
             type="button"
             onClick={() => setRevealed(true)}
             disabled={revealed}
-            aria-label={revealed ? undefined : '悪さを見る'}
+            aria-label={revealed ? undefined : '何をした？'}
             className="relative w-full rounded-xl mb-3 [@media(max-height:520px)]:mb-2 flex items-end justify-center gap-1 pt-3 pb-1 overflow-hidden cursor-pointer disabled:cursor-default"
             style={{
               background: great
@@ -259,8 +259,8 @@ export default function BinboOverlay({ playerName, playerColor, kind, message, g
             </div>
           ) : (
             <div>
-              <h3 id="binbo-overlay-title" className="font-brush text-2xl leading-tight text-[#2a2118] mb-1"><Ruby>{`${who}がなにやら企んでいる`}</Ruby>……</h3>
-              <p className="text-[11px] text-[#7a5a2a]"><Ruby>舞台を押すとすぐに見られます</Ruby></p>
+              <h3 id="binbo-overlay-title" className="font-brush text-2xl leading-tight text-[#2a2118] mb-1"><Ruby>{`${who}が何かしようとしている…`}</Ruby>……</h3>
+              <p className="text-[11px] text-[#7a5a2a]"><Ruby>画面を押すとすぐ見られるよ</Ruby></p>
             </div>
           )}
         </div>

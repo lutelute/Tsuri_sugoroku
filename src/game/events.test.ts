@@ -62,8 +62,8 @@ describe('applyEvent: ターン制御', () => {
   });
 });
 
-describe('applyEvent: 装備', () => {
-  it('free_upgrade で装着装備のレベルが1上がる', () => {
+describe('applyEvent: 道具', () => {
+  it('free_upgrade でつける道具のレベルが1上がる', () => {
     const p = makePlayer();
     expect(getEquippedLevel(p.equipment, 'rod')).toBe(1);
     const r = applyEvent(p, makeEvent({ kind: 'free_upgrade', equipmentType: 'rod' }), 1);

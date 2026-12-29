@@ -594,5 +594,27 @@ export function playMiss(): void {
   noise(c, { t: 0.05, dur: 0.2, g: 0.06, type: 'bandpass', f: 1400, f2: 600, q: 0.8 });
 }
 
+/** あわ「ぽこぽこ」。n は あわの数 */
+export function playBubble(n = 3): void {
+  const c = gate('bubble', 260);
+  if (!c) return;
+  for (let k = 0; k < n; k++) { const f = 320 + ((k * 7) % 5) * 90; tone(c, { f, f2: f * 2.3, t: k * 0.075, dur: 0.07, g: 0.075, a: 0.004 }); }
+}
+
+/** 水の中で あみを ふる「しゅわっ」 */
+export function playSwish(): void {
+  const c = gate('swish', 220);
+  if (!c) return;
+  noise(c, { dur: 0.3, g: 0.12, type: 'bandpass', f: 420, f2: 1300, q: 1.1, a: 0.05 });
+}
+
+/** 貝が ひらく（木の「かこっ」と、しんじゅの鈴） */
+export function playShell(): void {
+  const c = gate('shell', 300);
+  if (!c) return;
+  tone(c, { f: 520, f2: 380, type: 'triangle', dur: 0.09, g: 0.16, a: 0.002 });
+  [0, 2, 4, 7].forEach((idx, i) => bell(c, scaleFreq(D5, YO, idx), 0.08 + i * 0.075, 0.07, 1.1));
+}
+
 // 最初の操作で鳴らせるよう、読み込み時に見張りを付ける（ブラウザのみ）
 installAudioUnlock();

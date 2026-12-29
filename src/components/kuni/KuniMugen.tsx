@@ -11,6 +11,7 @@ import { homeOpen } from '../../game/kuni/story';
 import { luckOf, sizeMul } from '../../game/kuni/tsuri';
 import { MIX_COUNT, ingredient, mixName, starsOfMix } from '../../game/kuni/mix';
 import { themeOf } from '../../game/kuni/pit';
+import { airOf } from '../../game/kuni/umi';
 import { SEA } from '../../game/kuni/world';
 import { homeBill, useKuniStore } from '../../store/useKuniStore';
 import { playBad, playBuild, playCardFlip, playChime, playFanfare, playGood, playWhack } from '../../utils/sound';
@@ -19,6 +20,7 @@ import Icon from '../shared/Icon';
 import KuniGlyph from './KuniGlyph';
 import { blueprintPicture, bossFace, facePicture, mixIcon, toolIcon } from './engine/icons';
 import { ItemPic, Need, SheetHead, Tabs } from './KuniSheets';
+import { SeaTab } from './KuniUmi';
 import { KUNI_TEXT as T, MUGEN_TABS, kuniText } from './kuniText';
 import type { MugenTab } from './kuniText';
 
@@ -37,18 +39,22 @@ interface Props {
   /** いえを建てる所を えらぶ */
   onSettle: () => void;
   onDive: (floor: number) => void;
+  /** うみの そこへ */
+  onSea: (depth: number) => void;
+  /** もぐりかぶとを つくりに行く */
+  onKabuto: () => void;
   /** あなの中（どうぐの きょうかだけ できる） */
   inPit: boolean;
 }
 
-export function MugenSheet({ tab, onTab, onClose, onSettle, onDive, inPit }: Props) {
+export function MugenSheet({ tab, onTab, onClose, onSettle, onDive, onSea, onKabuto, inPit }: Props) {
   const have = useKuniStore(s => countOf(s.nation?.items ?? {}, 'kakera'));
   const now = inPit ? 'dougu' : tab;
   return (
     <BottomSheet wide label={T.strong} onClose={onClose}>
-      <SheetHead title={T.strong} lead={{ dougu: T.forgeLead, ie: T.homeLead, ana: T.pitLead, maze: T.mixLead }[now]} onClose={onClose}><Kakera n={have} /></SheetHead>
+      <SheetHead title={T.strong} lead={{ dougu: T.forgeLead, ie: T.homeLead, ana: T.pitLead, umi: T.umLead, maze: T.mixLead }[now]} onClose={onClose}><Kakera n={have} /></SheetHead>
       {!inPit && <Tabs tabs={MUGEN_TABS} on={now} onPick={t => { onTab(t); playCardFlip(); }} />}
-      {now === 'dougu' ? <Forge /> : now === 'ie' ? <HomeTab onSettle={onSettle} /> : now === 'ana' ? <PitTab onDive={onDive} /> : <MixTab />}
+      {now === 'dougu' ? <Forge /> : now === 'ie' ? <HomeTab onSettle={onSettle} /> : now === 'ana' ? <PitTab onDive={onDive} /> : now === 'umi' ? <SeaTab onDive={onSea} onCraft={onKabuto} /> : <MixTab />}
       <div className="h-4" />
     </BottomSheet>
   );
@@ -109,6 +115,8 @@ function ForgeCard({ kind }: { kind: ToolKind }) {
                 ? <Rise name={T.might} now={bigNum(DAMAGE[tier] * power(plus))} next={bigNum(DAMAGE[tier] * power(plus + 1))} />
                 : kind === 'sao'
                   ? <><Rise name={T.fiSize} now={`${sizeMul(plus).toFixed(1)}ばい`} next={`${sizeMul(plus + 1).toFixed(1)}ばい`} /><Rise name={T.fiRare} now={`${luckOf(tier, plus).toFixed(2)}ばい`} next={`${luckOf(tier, plus + 1).toFixed(2)}ばい`} /></>
+                  : kind === 'kabuto'
+                  ? <Rise name={T.umAirLong} now={kuniText.breath(airOf(Math.max(1, nation.mugen.deep), tier, plus))} next={kuniText.breath(airOf(Math.max(1, nation.mugen.deep), tier, plus + 1))} />
                   : <><Rise name={T.speed} now={`${digBoost(plus).toFixed(1)}ばい`} next={`${digBoost(plus + 1).toFixed(1)}ばい`} /><Rise name={T.amount} now={`${yieldOf(plus)}ばい`} next={`${yieldOf(plus)}ばい`} /></>}
             </ul>
             <p className="mg-perk"><span>{kuniText.untilPerk(next.at - plus)}<b>{next.text}</b></span><i aria-hidden="true"><b style={{ transform: `scaleX(${(plus - from) / Math.max(1, next.at - from)})` }} /></i></p>

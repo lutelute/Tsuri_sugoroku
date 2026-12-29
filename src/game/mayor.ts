@@ -65,12 +65,12 @@ export const ORDINANCE_KINDS: OrdinanceKind[] = ['factory', 'childcare', 'touris
 const E = ORDINANCE_ECONOMY;
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
-export const ORDINANCE_INFO: Record<OrdinanceKind, { name: string; short: string; effect: string; burden: string; color: string }> = {
-  factory: { name: '工場誘致', short: '工', effect: `工業の需要+${E.factoryIndDemand}・公害+${E.factoryPollution}`, burden: 'なし', color: '#c99a2e' },
-  childcare: { name: '子育て支援', short: '育', effect: `住宅の需要+${E.childcareResDemand}`, burden: `毎月¥${E.childcareCost}`, color: '#4f9d5d' },
-  tourism: { name: '観光振興', short: '観', effect: `観光収入+${pct(E.tourismIncomeMul - 1)}・幸福度+${E.tourismHappiness}`, burden: `毎月¥${E.tourismCost}`, color: '#d9628a' },
-  scenery: { name: '景観条例', short: '景', effect: `幸福度+${E.sceneryHappiness}・工業地の新築を禁止`, burden: 'なし', color: '#2f7f6a' },
-  tax: { name: '町税', short: '税', effect: `ほかのプレイヤーの建物の収入の${pct(E.taxRate)}が町長へ・幸福度${E.taxHappiness}`, burden: 'なし', color: '#8a5a9a' },
+export const ORDINANCE_INFO: Record<OrdinanceKind, { name: string; effect: string; burden: string; color: string }> = {
+  factory: { name: '工場を増やす', effect: `工場の必要度+${E.factoryIndDemand}・公害+${E.factoryPollution}`, burden: 'なし', color: '#c99a2e' },
+  childcare: { name: '子育てを応援', effect: `住宅の必要度+${E.childcareResDemand}`, burden: `毎月¥${E.childcareCost}`, color: '#4f9d5d' },
+  tourism: { name: '観光客を呼ぶ', effect: `観光収入+${pct(E.tourismIncomeMul - 1)}・幸福度+${E.tourismHappiness}`, burden: `毎月¥${E.tourismCost}`, color: '#d9628a' },
+  scenery: { name: 'きれいな町並み', effect: `幸福度+${E.sceneryHappiness}・新しい工場は建てられない`, burden: 'なし', color: '#2f7f6a' },
+  tax: { name: '町の税金', effect: `ほかのプレイヤーの建物の収入の${pct(E.taxRate)}が町長へ・幸福度${E.taxHappiness}`, burden: 'なし', color: '#8a5a9a' },
 };
 
 // ===== 町長 =====
@@ -158,13 +158,13 @@ export function ordinanceMonthlyCost(kind: OrdinanceKind | null | undefined): nu
 /** 条例を決められるか（kind が null なら今の条例をやめる）。できなければ理由 */
 export function canEnact(state: CityState, nodeId: string, playerIndex: number, kind: OrdinanceKind | null, money: number, turn: number): string | null {
   const town = state.towns[nodeId];
-  if (!town) return 'ここには条例がない';
-  if (mayorOf(town) !== playerIndex) return '条例を決められるのは町長だけ';
+  if (!town) return 'ここには町の決まりがない';
+  if (mayorOf(town) !== playerIndex) return '町の決まりを変えられるのは町長だけ';
   const cur = town.ordinance;
   const last = town.lastEnact ?? (cur ? { by: cur.by, turn: cur.turn } : undefined);
-  if (last && last.by === playerIndex && last.turn === turn) return '条例は1か月に1回まで';
-  if (kind === null) return cur ? null : 'やめる条例がない';
-  if (cur?.kind === kind) return 'すでにこの条例が出ている';
+  if (last && last.by === playerIndex && last.turn === turn) return '町の決まりを変えられるのは1か月に1回まで';
+  if (kind === null) return cur ? null : 'やめる決まりがない';
+  if (cur?.kind === kind) return 'もうこの決まりになっている';
   if (money < E.enactCost) return 'お金が足りない';
   return null;
 }
@@ -180,8 +180,8 @@ export function enactOrdinance(state: CityState, nodeId: string, playerIndex: nu
   const next: TownState = { ...town, ordinance, lastEnact: { by: playerIndex, turn } };
   if (!ordinance) delete next.ordinance;
   const message = kind
-    ? `${name}に「${ORDINANCE_INFO[kind].name}」の条例を出した`
-    : `${name}の「${prev ? ORDINANCE_INFO[prev.kind].name : ''}」の条例をやめた`;
+    ? `${name}に「${ORDINANCE_INFO[kind].name}」の決まりを作った`
+    : `${name}の「${prev ? ORDINANCE_INFO[prev.kind].name : ''}」の決まりをやめた`;
   return { ok: true, state: { ...state, towns: { ...state.towns, [nodeId]: next } }, cost: kind ? E.enactCost : 0, message };
 }
 
