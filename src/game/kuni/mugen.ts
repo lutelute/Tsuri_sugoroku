@@ -24,7 +24,7 @@ export interface Mugen {
 }
 export interface Home { lv: number; x: number; y: number; z: number; rot: number }
 
-export const newMugen = (): Mugen => ({ plus: { tsuru: 0, ono: 0, suki: 0, katana: 0 }, home: null, best: 0, seen: 0, wide: true, mix: [], found: [] });
+export const newMugen = (): Mugen => ({ plus: { tsuru: 0, ono: 0, suki: 0, katana: 0, sao: 0 }, home: null, best: 0, seen: 0, wide: true, mix: [], found: [] });
 
 /** 10 の何乗か。計算できる数（10の308乗）をこえないように、300 で止める */
 export const p10 = (e: number): number => 10 ** Math.max(0, Math.min(300, e));
@@ -93,7 +93,7 @@ export const digBoost = (plus: number): number => 1 + plus * 0.12;
 /** もとからある物をこわしたとき、何倍とれるか */
 export const yieldOf = (plus: number): number => 1 + Math.floor(plus / 10);
 
-export type PerkId = 'yield' | 'wide' | 'vein' | 'grove' | 'sweep' | 'drain' | 'crit' | 'strong';
+export type PerkId = 'yield' | 'wide' | 'vein' | 'grove' | 'sweep' | 'drain' | 'crit' | 'strong' | 'shine' | 'twin' | 'aura' | 'huge';
 export interface Perk { at: number; id: PerkId; text: string }
 /** きまった所でふえる 力。このあとも 10ごとに「とれる かず」か「かいしん」が上がる */
 export const PERKS: Record<ToolKind, readonly Perk[]> = {
@@ -115,6 +115,11 @@ export const PERKS: Record<ToolKind, readonly Perk[]> = {
     { at: 10, id: 'crit', text: 'ときどき かいしんの いちげき（5ばい）' },
     { at: 15, id: 'drain', text: 'かつと げんきが もどる' },
   ],
+  sao: [
+    { at: 5, id: 'shine', text: 'ひかる さかなが もっと くる' },
+    { at: 10, id: 'twin', text: 'ときどき 2ひき いっしょに つれる' },
+    { at: 15, id: 'aura', text: 'オーラと にじの さかなが もっと くる' },
+  ],
 };
 export const hasPerk = (kind: ToolKind, plus: number, id: PerkId): boolean => PERKS[kind].some(p => p.id === id && plus >= p.at);
 /** つぎに ふえる 力 */
@@ -122,8 +127,11 @@ export function nextPerk(kind: ToolKind, plus: number): Perk {
   const p = PERKS[kind].find(q => q.at > plus);
   if (p) return p;
   const at = (Math.floor(plus / 10) + 1) * 10;
+  if (kind === 'sao') return { at, id: 'huge', text: 'さかなが もっと おおきくなる' };
   return kind === 'katana' ? { at, id: 'strong', text: 'かたなの いろが かわる' } : { at, id: 'yield', text: `とれる かずが ${yieldOf(at)}ばい` };
 }
+/** 2ひき いっしょに つれる 出やすさ */
+export const TWIN = 0.2;
 /** かいしんの いちげき: 出やすさと強さ */
 export const CRIT = { chance: 0.18, mul: 5 } as const;
 

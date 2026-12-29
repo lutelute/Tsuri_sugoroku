@@ -52,6 +52,8 @@ import { packNation, unpackNation } from '../game/kuni/save';
 import { DEFAULT_FLAG } from '../game/kuni/basics';
 import { boardKakera, clearKakera, forgeCost, foundKakera, homeCost, restRate } from '../game/kuni/mugen';
 import { homeBed, homeNeeds } from '../game/kuni/home';
+import { GLOWS } from '../game/kuni/fishArt';
+import { baitOf, fishKey, hasGlow, newTsuri } from '../game/kuni/tsuri';
 import { mixOf } from '../game/kuni/mix';
 import { DECK, folkAsk, onLine } from '../game/kuni/sea';
 
@@ -525,6 +527,63 @@ describe('つよく: きょうか・いえ・まぜまぜ', () => {
     expect(BLOCK(st().nation!.world, [x, y, z])).toBe(bid(r.key));
     expect(st().nation!.mugen.mix[Number(r.key.slice(3))]).toBe(r.code);
     expect(st().breakAt(x, y, z)).toEqual({ [r.key]: 1 });
+  });
+});
+
+describe('つり', () => {
+  const SEA_WATER = { lava: false, depth: 2, under: false, night: false };
+  it('さおが無ければ つれない。つれた魚が ずかんと 持ち物に入り、開き直しても のこる。えさは 1ひきに1つ へる', async () => {
+    await start();
+    expect(st().fishFor(SEA_WATER, 'none')).toBeNull();
+    give({ sao1: 1, esa_niji: 2 });
+    const f = st().fishFor(SEA_WATER, 'niji')!;
+    expect(GLOWS[f.g].level).toBeGreaterThanOrEqual(baitOf('niji').least);
+    expect(have('esa_niji')).toBe(2); // なげただけでは へらない
+    const kakera = have('kakera');
+    const got = st().catchFish(f, 'niji')!;
+    expect(got.n).toBe(1);
+    expect(have('esa_niji')).toBe(1);
+    expect(have('kakera')).toBeGreaterThan(kakera);
+    expect(hasGlow(st().nation!.tsuri, f.k, f.g)).toBe(true);
+    // えさを もっていなければ、えさなしで つる
+    give({ esa_niji: 0 });
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    expect(GLOWS[st().fishFor(SEA_WATER, 'niji')!.g].level).toBeLessThan(baitOf('niji').least);
+    vi.restoreAllMocks();
+    st().toggleShow(fishKey(f));
+    await settle();
+    const { tsuri } = st().nation!;
+    await reopen();
+    expect(st().nation!.tsuri).toEqual(tsuri);
+    expect(tsuri.show).toEqual([fishKey(f)]);
+  });
+
+  it('しゅるいが ふえると すいぞくかんが ひらく。建てると 魚が入り、朝に おきゃくさんの かけらが とどく', async () => {
+    await start();
+    st().devGive();
+    const bp = BLUEPRINTS.find(b => b.id === 'suisou')!;
+    expect(bpOpen(st().nation!, bp)).toBe(false);
+    st().devFish(3);
+    expect(bpOpen(st().nation!, bp)).toBe(true);
+    expect(st().census!.tank).toBe(0);
+    const before = have('kakera');
+    st().morning();
+    const plain = have('kakera') - before;
+    const s = findSpot(st().nation!.world, bp, 0, PLAZA)!;
+    expect(st().build(bp, s.x, s.y, s.z, s.rot)).toBe('ok');
+    expect(st().census!.tank).toBeGreaterThan(0);
+    const after = have('kakera');
+    st().morning();
+    expect(have('kakera') - after).toBeGreaterThan(plain);
+  });
+
+  it('v6.3 までの くにには ずかんが無い。開くと からの ずかんから はじまる', async () => {
+    await start();
+    const old = JSON.parse(packNation(st().nation!)) as Record<string, unknown>;
+    delete old.tsuri;
+    const n = unpackNation(JSON.stringify({ ...old, v: 4 }));
+    expect(n?.tsuri).toEqual(newTsuri());
+    expect(n?.name).toBe('てすと');
   });
 });
 

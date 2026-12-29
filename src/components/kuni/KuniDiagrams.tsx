@@ -1,12 +1,14 @@
 // 遊び方の「くにづくり」の動く図解（320x160 の SVG。HowToDiagrams の表に入れる）。
 // 持ち物の絵は島と同じもの（engine/icons）を使う。動きは index.css の kn-d-。止めたときは、でき上がりの絵になる。
 import type { CSSProperties, ReactNode } from 'react';
-import { itemIcon, blueprintPicture, bossFace, facePicture, mixIcon, toolIcon } from './engine/icons';
+import { fishIcon, itemIcon, blueprintPicture, bossFace, facePicture, mixIcon, toolIcon } from './engine/icons';
 import { BLUEPRINTS } from '../../game/kuni/blueprints';
 import { homeBlueprint } from '../../game/kuni/home';
 import { codeOf, ingredient, mix } from '../../game/kuni/mix';
 import { themeOf } from '../../game/kuni/pit';
 import { SEA } from '../../game/kuni/world';
+import { glowIndex } from '../../game/kuni/fishArt';
+import type { GlowId } from '../../game/kuni/fishArt';
 
 const KOYA = BLUEPRINTS.find(b => b.id === 'koya')!;
 const SANS = '"Zen Kaku Gothic New", "Noto Sans JP", sans-serif';
@@ -395,6 +397,51 @@ export function KuniSave() {
       <g transform="translate(160 40)"><Fog x={0} y={0} /></g>
       <path d="M100 74C112 56 118 50 128 46M192 46c10 4 16 10 28 28" fill="none" stroke={KIN} strokeWidth="3" strokeDasharray="7 6" className="se-d-flow" />
       <Kana x={160} y={151} size={12} fill={KIN}>アカウントで どの きかいでも つづき</Kana>
+    </>
+  );
+}
+const SUIZOKUKAN = BLUEPRINTS.find(b => b.id === 'suizokukan')!;
+const Fish = ({ k, g, x, y, s = 40, className, style }: { k: string; g: GlowId; x: number; y: number; s?: number; className?: string; style?: CSSProperties }) => (
+  <image href={fishIcon(k, glowIndex(g))} x={x - s / 2} y={y - s / 2} width={s} height={s} className={className} style={{ ...style, imageRendering: 'pixelated' }} />
+);
+/** なげる → いまだ！ → まく と、いろいろな かがやき */
+export function KuniTsuri() {
+  return (
+    <>
+      {SEA_BG}
+      <path d="M0 74h58v8h8v10h8v68H0z" fill="#ead9a4" />
+      <path d="M0 74h50v7H0z" fill="#7cb85a" />
+      <Person x={42} y={74} color="#24496e" />
+      <path d="M48 62 84 34" stroke="#8a5a2c" strokeWidth="3.500" strokeLinecap="round" />
+      <path d="M84 34C98 44 104 66 106 88" fill="none" stroke="#fffaf0" strokeWidth="1.500" />
+      <ellipse cx={106} cy={94} rx={18} ry={5} fill="none" stroke="#bfe6ee" strokeWidth="1.500" className="kn-d-glow" />
+      <g className="kn-d-tap" style={at(0.4)}><circle cx={106} cy={90} r={6} fill="#fffaf0" stroke="#2a2118" strokeWidth="1" /><path d="M100 90a6 6 0 0 1 12 0Z" fill="#e34a33" /></g>
+      <Kana x={106} y={120} size={12} fill={KIN} className="kn-d-pop" style={at(0.7)}>いまだ！</Kana>
+      <Arrow x={138} y={74} w={22} />
+      {([['aji', 'futsu', 'ふつう'], ['tai', 'hono', 'ほのお'], ['maguro', 'niji', 'にじいろ']] as const).map(([k, g, name], i) => (
+        <g key={k} className="kn-d-pop" style={at(1.2 + i * 0.5)}>
+          <rect x={174 + (i % 2) * 70} y={12 + Math.floor(i / 2) * 62} width={i === 2 ? 134 : 64} height={56} rx={9} fill="#14284a" stroke={i === 2 ? KIN : '#4d7ea8'} strokeWidth="1.500" />
+          <Fish k={k} g={g} x={i === 2 ? 212 : 206 + i * 70} y={35 + Math.floor(i / 2) * 62} s={i === 2 ? 54 : 42} />
+          <Kana x={i === 2 ? 270 : 206 + i * 70} y={i === 2 ? 106 : 63} size={i === 2 ? 12 : 9}>{name}</Kana>
+        </g>
+      ))}
+      <Kana x={196} y={151} size={12} fill={KIN}>おしつづけて まこう</Kana>
+    </>
+  );
+}
+/** ずかんが ふえる → すいぞくかんが ひらく → おきゃくさん */
+export function KuniAqua() {
+  return (
+    <>
+      <rect x={10} y={18} width={92} height={104} rx={9} fill="#d3ecf5" stroke={KIN} strokeWidth="2" />
+      {(['iwashi', 'aji', 'karei', 'tai', 'fugu', 'tako', 'kani', 'ika'] as const).map((k, i) => <Fish key={k} k={k} g={i % 3 === 2 ? 'kin' : 'futsu'} x={30 + (i % 3) * 26} y={38 + Math.floor(i / 3) * 30} s={26} className="kn-d-pop" style={at(0.1 + i * 0.14)} />)}
+      <Kana x={56} y={138}>さかなの ずかん</Kana>
+      <Arrow x={110} y={74} w={24} />
+      <image href={blueprintPicture(SUIZOKUKAN)} x={142} y={14} width={128} height={112} className="kn-d-rise" style={at(1.2)} />
+      <Person x={284} y={122} color="#a8322a" className="kn-d-walkin" style={at(2.2)} />
+      <Person x={304} y={126} color="#2f9e6e" className="kn-d-walkin" style={at(2.5)} />
+      <Item k="kakera" x={294} y={76} s={26} className="kn-d-pop" style={at(3)} />
+      <Kana x={210} y={151} size={12} fill={KIN}>つった さかなが およぐよ</Kana>
     </>
   );
 }

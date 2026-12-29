@@ -1,7 +1,11 @@
 // くにづくりの操作の印（線画）。ほかの画面のアイコン（shared/Icon）と同じ太さで描く。
-export type KuniGlyphName = 'undo' | 'moon' | 'sun' | 'view' | 'pick' | 'craft' | 'plan' | 'walk' | 'bird' | 'turn' | 'hand' | 'idea' | 'story' | 'helper' | 'lock' | 'arrow' | 'strong' | 'out' | 'who' | 'sea' | 'grow' | 'town' | 'link' | 'train' | 'cloud' | 'alert';
+export type KuniGlyphName = 'fish' | 'rod' | 'book' | 'tank' | 'undo' | 'moon' | 'sun' | 'view' | 'pick' | 'craft' | 'plan' | 'walk' | 'bird' | 'turn' | 'hand' | 'idea' | 'story' | 'helper' | 'lock' | 'arrow' | 'strong' | 'out' | 'who' | 'sea' | 'grow' | 'town' | 'link' | 'train' | 'cloud' | 'alert';
 
 const D: Record<Exclude<KuniGlyphName, 'hand'>, React.ReactNode> = {
+  fish: <><path d="M3.500 8v8l4-3.200c2.200 2.700 4.600 3.900 7 3.900 3 0 5.200-1.900 6.500-4.700-1.300-2.800-3.500-4.700-6.500-4.700-2.400 0-4.800 1.200-7 3.900Z" /><path d="M16.800 11v.1" strokeWidth="2.600" /></>,
+  rod: <><path d="M4 20.500 17.500 3.500" /><path d="M17.500 3.500c2.500 3 2.500 7 2 10.500" strokeWidth="1.300" /><circle cx="19.300" cy="16" r="1.900" /><circle cx="8.700" cy="16.800" r="2.100" /></>,
+  book: <><path d="M12 6.500C9.500 4.800 6.500 4.600 3.500 5.200v13c3-.600 6-.400 8.500 1.300 2.500-1.700 5.500-1.900 8.500-1.300v-13c-3-.600-6-.400-8.500 1.300Z" /><path d="M12 6.500v13" /></>,
+  tank: <><path d="M3.500 6h17v13h-17Z" /><path d="M3.500 9.500c2-1.300 4 1.300 6 0s4 1.300 6 0 3.500.800 5 0" /><path d="M9 14.500c1.500-1.700 4-1.700 5.500 0-1.500 1.700-4 1.700-5.500 0Zm5.500 0 1.700-1.200v2.400Z" /></>,
   undo: <path d="M9 5 4.5 9.5 9 14M5 9.5h9a5 5 0 0 1 0 10h-3" />,
   moon: <path d="M19 14.5A8 8 0 1 1 10 4.6a6.4 6.4 0 0 0 9 9.9Z" />,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8" /></>,

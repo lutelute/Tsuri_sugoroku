@@ -1793,15 +1793,73 @@ const SCENES = [
     },
   },
   {
-    name: 'kuni-howto', desc: 'くにづくり: 遊び方の18ページ',
+    name: 'kuni-fish', desc: 'くにづくり: しまで つり（なげる・かかる・まく・つれた札・ずかん・すいぞくかん）',
+    async run(t) {
+      const calm = () => t.kuni((s, e) => { for (const x of [...e.sites]) e.finish(x); const g = s.getState(); g.clearQuestUp(); g.clearChapterUp(); g.clearRankUp(); });
+      const phase = (name, ms = 12000) => t.page.waitForFunction(n => window.__kuni.engine.angler.phase === n, name, { timeout: ms });
+      await t.kuniStart();
+      await t.kuniChapter(3);
+      // 岸べに近い所を見わたしながら つる。かかる魚は にじいろの マダイに決めておく
+      await t.kuni(s => { const n = s.getState().nation; s.setState({ nation: { ...n, items: { ...n.items, sao2: 1 } }, fishFor: () => ({ k: 'tai', g: 10, cm: 62 }) }); });
+      await t.clickText('そらから', { within: '.kn-tools' });
+      await t.wait(1400);
+      await t.clickSel('[data-kuni="rod"]');
+      await t.wait(1700);
+      await t.shot('さお');
+      const v = t.page.viewportSize();
+      await t.page.mouse.click(v.width / 2, v.height / 2);
+      await phase('near');
+      await t.shot('さかなの かげ', { settle: 900 });
+      await phase('bite');
+      await t.shot('いまだ', { settle: 100 });
+      await t.kuni((s, e) => e.hook());
+      await t.wait(900);
+      await t.shot('まく', { settle: 0 });
+      for (let i = 0; i < 200; i++) {
+        const on = await t.kuni((s, e) => { const a = e.angler; if (a.phase !== 'fight') return false; e.reel(!(a.fight.wild && a.fight.tense > 0.4)); return true; });
+        if (!on) break;
+        await t.wait(80);
+      }
+      await phase('show');
+      await t.shot('つれた', { settle: 1200 });
+      await t.clickText('おわる');
+      await t.page.waitForSelector('.fi-catch', { state: 'detached', timeout: 3000 });
+      await calm();
+      // ずかんを うめて、すいぞくかんを建てる
+      await t.kuni(s => { s.getState().devGive(); s.getState().devFish(24); });
+      await t.wait(500);
+      await calm();
+      await t.clickSel('[data-kuni="fishbook"]');
+      await t.wait(900);
+      await t.shot('ずかん');
+      await t.clickSel('.fi-cell:nth-child(1)');
+      await t.wait(1200);
+      await t.shot('かがやき');
+      await t.page.keyboard.press('Escape');
+      await t.wait(600);
+      await t.kuni((s, e) => {
+        const { works, findSpot } = window.__kuni;
+        const bp = works.find(b => b.id === 'suizokukan');
+        const q = findSpot(s.getState().nation.world, bp, 0, [48, 53]);
+        s.getState().build(bp, q.x, q.y, q.z, q.rot);
+        for (const x of [...e.sites]) e.finish(x);
+        e.focus(q.x, q.y + 3, q.z, 24);
+      });
+      await t.wait(3200);
+      await calm();
+      await t.shot('すいぞくかん');
+    },
+  },
+  {
+    name: 'kuni-howto', desc: 'くにづくり: 遊び方の20ページ',
     async run(t) {
       await t.clickText('遊び方');
       await t.wait(600);
       await t.clickText('くにづくり', { tags: '[role=tab]' });
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 20; i++) {
         await t.wait(2600);
         await t.shot(`p${i + 1}`);
-        if (i < 17) await t.clickText('つぎへ');
+        if (i < 19) await t.clickText('つぎへ');
       }
     },
   },

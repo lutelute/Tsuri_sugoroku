@@ -7,6 +7,7 @@ import type { World } from './world';
 import { Plan } from './plan';
 import type { Cell } from './plan';
 import { BIG_WORKS } from './bigWorks';
+import { AQUA_WORKS } from './aquaWorks';
 
 export type { Cell } from './plan';
 
@@ -26,6 +27,8 @@ export interface Blueprint {
   big?: boolean;
   /** 海に置く（高さは海面にそろえる） */
   sea?: boolean;
+  /** くにで つれた魚の しゅるいが この数になると ひらく（すいぞくかんの なかま。章では ひらかない） */
+  book?: number;
 }
 
 /** はっぱの テント。自分が ねる所で、ひとは すまない（ふとんではなく ねぶくろ） */
@@ -514,6 +517,7 @@ export const BLUEPRINTS: readonly Blueprint[] = [
   { id: 'eki', name: 'えきしゃ', desc: 'れんがの えき', ch: 8, cost: 4, cells: eki() },
   { id: 'shiro', name: 'おしろ', desc: '4にん すめて、はたも たつ', ch: 9, cost: 0, cells: shiro() },
   ...BIG_WORKS,
+  ...AQUA_WORKS,
 ];
 export const BIG_COUNT = BIG_WORKS.length;
 export const BP_BY_ID: ReadonlyMap<string, Blueprint> = new Map(BLUEPRINTS.map(b => [b.id, b]));
@@ -525,7 +529,7 @@ export const BIG_SAVE = 3;
 export const WORK = { per: 18, max: 30 } as const;
 export function workOf(bp: Blueprint): number {
   if (bp.id === 'tent') return 0;
-  return Math.max(1, Math.min(WORK.max, Math.round(bp.cells.filter(c => c.b !== AIR).length / WORK.per)));
+  return Math.max(1, Math.min(WORK.max, Math.round(bp.cells.filter(c => c.b !== AIR && !(bp.book && c.b === MIZU)).length / WORK.per)));
 }
 
 /** 必要なブロックの数と、だいくさんの数 */
@@ -537,7 +541,7 @@ export function blueprintCost(bp: Blueprint): Items {
     const key = def?.drop?.key ?? def?.key;
     if (key && key !== 'mizu') out[key] = (out[key] ?? 0) + 1;
   }
-  if (bp.big) for (const k of Object.keys(out)) out[k] = Math.ceil(out[k] / BIG_SAVE);
+  if (bp.big || bp.book) for (const k of Object.keys(out)) out[k] = Math.ceil(out[k] / BIG_SAVE);
   const work = workOf(bp);
   if (work) out.daiku = work;
   return out;

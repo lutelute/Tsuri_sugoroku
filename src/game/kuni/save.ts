@@ -9,6 +9,8 @@ import { TOP_RANK } from './nation';
 import { cleanFlag } from './basics';
 import { KAKERA_MAX, cleanMugen, newMugen } from './mugen';
 import type { Mugen } from './mugen';
+import { cleanTsuri, newTsuri } from './tsuri';
+import type { Tsuri } from './tsuri';
 import { HOME, cleanLands, cleanLinks, homeLand } from './sea';
 import type { Land, Links } from './sea';
 import { ISLE_GEN, createIsle } from './isles';
@@ -20,8 +22,8 @@ export const NAME_MAX = 10;
 export const BAR = 9;
 /** 二重に受け取らないように覚えておく、ポイントの引きかえの印の数 */
 const TOKENS = 60;
-/** 保存の形の番号。これより大きい番号の保存は、この版では開かない（知らない中身を消さないため）。4 から、章の順と すみたい ひと が入った */
-export const SAVE_V = 4;
+/** 保存の形の番号。これより大きい番号の保存は、この版では開かない（知らない中身を消さないため）。4 から、章の順と すみたい ひと、5 から、くにの釣りの ずかん が入った */
+export const SAVE_V = 5;
 
 export interface Nation {
   name: string;
@@ -70,6 +72,8 @@ export interface Nation {
   plans: string[];
   /** v6.2 までの章の順で進んでいる（story.chaptersOf） */
   old: boolean;
+  /** くにの釣りの ずかん（すごろくの図鑑とは べつ） */
+  tsuri: Tsuri;
   /** ほかの端末のすごろくで拾って、アカウントの袋（累計）から受け取り済みの数 */
   got: Items;
 }
@@ -163,6 +167,7 @@ export function unpackNation(text: string | null): Nation | null {
       tokens: strs(o.tokens),
       mugen: cleanMugen(o.mugen),
       got: counts(o.got),
+      tsuri: cleanTsuri(o.tsuri),
       fish: Math.floor(num(o.fish)),
       base: num(o.v) < 4 ? -1 : Math.floor(num(o.base)),
       plans: strs(o.plans).filter(k => k in TOWN_PLANS),
@@ -173,11 +178,11 @@ export function unpackNation(text: string | null): Nation | null {
   }
 }
 function createNationShell(name: string, flag: unknown, seed: number): Omit<Nation, 'world'> {
-  return { ...EMPTY, mugen: newMugen(), name: cleanName(name), flag: cleanFlag(flag), seed, lands: [homeLand(seed)] };
+  return { ...EMPTY, mugen: newMugen(), tsuri: newTsuri(), name: cleanName(name), flag: cleanFlag(flag), seed, lands: [homeLand(seed)] };
 }
 const EMPTY: Nation = {
   name: '', flag: '', seed: 1, rank: 0, items: {}, world: new Uint8Array(0), free: false, gathered: 0, placed: 0,
-  chapter: 0, done: [], idea: 0, known: [], log: {}, bar: Array<string>(BAR).fill(''), bed: null, bedAt: HOME, homeOn: HOME, yokai: true, tokens: [], mugen: newMugen(), got: {}, fish: 0, base: 0, plans: [], old: false,
+  chapter: 0, done: [], idea: 0, known: [], log: {}, bar: Array<string>(BAR).fill(''), bed: null, bedAt: HOME, homeOn: HOME, yokai: true, tokens: [], mugen: newMugen(), got: {}, fish: 0, base: 0, plans: [], old: false, tsuri: newTsuri(),
   lands: [], links: {}, at: HOME,
 };
 

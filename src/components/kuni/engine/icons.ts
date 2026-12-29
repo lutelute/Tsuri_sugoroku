@@ -7,6 +7,7 @@ import { TILE, allTiles, drawFlag, drawMix } from './textures';
 import { D, H, SEA, W, idx } from '../../../game/kuni/world';
 import type { World } from '../../../game/kuni/world';
 import { bandOf } from '../../../game/kuni/mugen';
+import { ARTS, FISH_COLORS, GLOWS, KIND_BY_ID, hueAt, pixelColor } from '../../../game/kuni/fishArt';
 
 const SIN = 0.5;
 const COS = 0.866;
@@ -128,6 +129,7 @@ const MATERIAL_ART: Record<string, { rows: string[]; map: Record<string, string>
 const LUMP = ['................', '................', '................', '......kkkk......', '....kkbbaakk....', '...kbbaaaaack...', '..kbbaaaaaacck..', '..kbaaakaaacck..', '..kaaakbkaacck..', '..kaaaakaaacck..', '..kcaaaaaaccck..', '...kcaaaaccck...', '....kkccccckk...', '......kkkkk.....', '................', '................'];
 const JEWEL = ['................', '................', '................', '....kkkkkkkk....', '...kwbbabbaak...', '..kwbbaabbaack..', '.kkkkkkkkkkkkkk.', '..kbaawaaaaack..', '...kbaawaaack...', '....kbaaaack....', '.....kbaack.....', '......kack......', '.......kk.......', '................', '................', '................'];
 const BAR = MATERIAL_ART.tetsu.rows;
+const BAIT = ['................', '................', '......kkkk......', '.....kbbaak.....', '.....kbaaak.....', '.....kaaack.....', '....kkkaackk....', '...kbbakkbbak...', '..kbbaaakbaaak..', '..kbaaaackaaack.', '..kaaaacckaaack.', '...kaacck.kack..', '....kkkk...kk...', '................', '................', '................'];
 Object.assign(MATERIAL_ART, {
   aradou: { rows: LUMP, map: { a: '#d8733a', b: '#f4ae84', c: '#9c4a22', k: '#4a2210' } },
   aratetsu: { rows: LUMP, map: { a: '#d9a27c', b: '#f6d8c2', c: '#a06a48', k: '#4a3022' } },
@@ -138,6 +140,8 @@ Object.assign(MATERIAL_ART, {
   hisui: { rows: JEWEL, map: { a: '#38c47a', b: '#a2efc4', c: '#1c7a4a', w: '#f0fff6', k: '#0c3f26' } },
   kongou: { rows: JEWEL, map: { a: '#5fe0e6', b: '#c8f8fa', c: '#2f98a8', w: '#ffffff', k: '#14505c' } },
   kakera: { map: { a: '#ffe06a', b: '#fffbd8', c: '#e09a2a', k: '#8a5a12', w: '#ffffff' }, rows: ['................', '.......kk.......', '.......kk.......', '......kbak......', '......kbak......', '.kkkkkbbaakkkkk.', '.kbbbbwwaaaaack.', '..kbbwwaaaaack..', '...kbbaaaaack...', '....kbaaaack....', '....kbaaaack....', '...kbaaacaack...', '...kaackkcaack..', '..kackk..kkcck..', '..kkk......kkk..', '................'] },
+  esa_hikari: { rows: BAIT, map: { a: '#ffd84a', b: '#fffbd8', c: '#f09a2e', k: '#7a4a12' } },
+  esa_niji: { rows: BAIT, map: { a: '#f28ac0', b: '#fff2a8', c: '#5aa8e8', k: '#4a2a72' } },
   daiku: { map: { h: '#2b2119', a: '#f1c9a0', b: '#fbe3c6', w: '#ffffff', r: '#e34a33', k: '#3a2416', n: '#2f6ea8', m: '#1f4d7c', t: '#8d929a', g: '#c2935a' }, rows: ['................', '.....kkkkkk.....', '....khhhhhhk....', '...khhhhhhhhk...', '..kwwrwwrwwrwk..', '...kwwrwwrwwkk..', '...kaaaaaaaakwk.', '...kakaaaakak...', '...kaaaaaaaak...', '...kabaaaabak...', '....kaakkaak.tt.', '.....kaaaak.tttt', '....knnwwnnk.gt.', '...knnnwwnnnkg..', '...knmnnnnmnag..', '...kkkkkkkkkkg..'] },
   tsuno: { map: { a: '#f1d893', b: '#fff7dc', c: '#b8862f', k: '#5c3b20' }, rows: ['................', '...........kk...', '..........kbk...', '.........kbak...', '........kbaak...', '.......kbaack...', '......kbbaack...', '.....kbbaaack...', '....kbbaaacck...', '...kbbaaaacck...', '...kbaaaaacck...', '...kcccccccck...', '....kkkkkkkk....', '................', '................', '................'] },
   kome: { map: { a: '#fbf7ee', b: '#ffffff', c: '#d8cfba', k: '#8a7a64' }, rows: ['................', '................', '......kk........', '.....kbak.kk....', '.....kaakkbak...', '..kk.kackkaak...', '.kbakkkk.kack...', '.kaak.kbkkkk....', '.kackkbak..kk...', '..kk.kaakkkbak..', '..kkkkackbakaak.', '.kbakkkkkaakack.', '.kaak...kackkk..', '.kack....kk.....', '..kk............', '................'] },
@@ -153,6 +157,7 @@ Object.assign(MATERIAL_ART, {
 /** 道具の絵（柄は共通、頭の色は段ごと） */
 const HEAD = [['', '', ''], ['#c2935a', '#e0b880', '#8f6535'], ['#8d929a', '#c3cad0', '#5d636d'], ['#dfe5ea', '#ffffff', '#9aa3ad'], ['#5fe0e6', '#d8fbfb', '#2f98a8']] as const;
 const TOOL_ART: Record<string, string[]> = {
+  sao: ['.............kk.', '............kak.', '...........kak.w', '..........kak..w', '.........kak...w', '........kak....w', '.......kak.....w', '......kak......w', '.....khk.......w', '....khsk......kk', '...khskggk...krr', '..khsk.kck...krr', '.khsk...kk....kk', 'khsk............', 'ksk.............', '.k..............'],
   tsuru: ['................', '....kkkkkkk.....', '...kbbbaaaakk...', '....kkkkbaaaak..', '........kkaaak..', '.........hkaak..', '........hhskaak.', '.......hhs.kaak.', '......hhs..kaak.', '.....hhs...kaak.', '....hhs.....kak.', '...hhs......kck.', '..hhs........k..', '.hhs............', '.ss.............', '................'],
   ono: ['................', '......kkk.......', '.....kbbakkk....', '....kbbaaaaak...', '....kbaaaaaahk..', '....kbaaaaahhk..', '.....kaaaahhsak.', '......kaahhskak.', '.......khhs.kk..', '......hhs.......', '.....hhs........', '....hhs.........', '...hhs..........', '..hhs...........', '..ss............', '................'],
   suki: ['................', '..........kkk...', '.........kbbak..', '........kbaaak..', '........kaaaack.', '.........kaack..', '........hhkck...', '.......hhs.k....', '......hhs.......', '.....hhs........', '....hhs.........', '...hhs..........', '..hhs...........', '.hhs............', '.ss.............', '................'],
@@ -160,7 +165,7 @@ const TOOL_ART: Record<string, string[]> = {
 };
 function toolArt(key: string): { rows: string[]; map: Record<string, string> } {
   const [a, b, c] = HEAD[Number(key.slice(-1))];
-  return { rows: TOOL_ART[key.slice(0, -1)], map: { a, b, c, k: '#241a12', h: '#8a5a34', s: '#5c3b20', g: '#d4a843', r: '#a8321f' } };
+  return { rows: TOOL_ART[key.slice(0, -1)], map: { a, b, c, k: '#241a12', h: '#8a5a34', s: '#5c3b20', g: '#d4a843', r: key.startsWith('sao') ? '#e34a33' : '#a8321f', w: '#e8eef2' } };
 }
 
 /** 印から直に描く まぜブロックの絵（ずかん・まぜる前の見本） */
@@ -191,7 +196,7 @@ export function toolIcon(kind: string, tier: number, plus: number): string {
   if (url) return url;
   const [a, b, c, glow] = BAND[band];
   const rows = TOOL_ART[kind];
-  const map: Record<string, string> = { a, b, c, k: '#241a12', h: band === 9 || band === 10 ? '#4a3a7a' : '#8a5a34', s: band === 9 || band === 10 ? '#2a1f52' : '#5c3b20', g: '#ffe06a', r: '#d83428' };
+  const map: Record<string, string> = { a, b, c, k: '#241a12', h: band === 9 || band === 10 ? '#4a3a7a' : '#8a5a34', s: band === 9 || band === 10 ? '#2a1f52' : '#5c3b20', g: '#ffe06a', r: '#d83428', w: '#e8eef2' };
   const [cv, g] = canvas(72, 72);
   const dots = (dx: number, dy: number, paint: (ch: string, x: number, y: number) => string | null) => rows.forEach((r, y) => [...r].forEach((ch, x) => { const col = map[ch] ? paint(ch, x, y) : null; if (col) { g.fillStyle = col; g.fillRect(4 + x * 4 + dx, 4 + y * 4 + dy, 4, 4); } }));
   // 頭のまわりの光
@@ -222,6 +227,41 @@ export function itemIcon(key: string): string {
   } else {
     const art = TOOL_KEYS.has(key) ? toolArt(key) : MATERIAL_ART[key];
     if (art) art.rows.forEach((r, y) => [...r].forEach((ch, x) => { if (art.map[ch]) { g.fillStyle = art.map[ch]; g.fillRect(4 + x * 4, 4 + y * 4, 4, 4); } }));
+  }
+  url = c.toDataURL();
+  cache.set(key, url);
+  return url;
+}
+
+/** くにの魚の絵（data URL）。島で泳ぐ立体と同じ ドット絵に、かがやきの光を足す */
+export function fishIcon(k: string, g: number): string {
+  const key = `fish:${k}.${g}`;
+  let url = cache.get(key);
+  if (url) return url;
+  const kind = KIND_BY_ID.get(k);
+  if (!kind) return '';
+  const glow = GLOWS[g];
+  const a = ARTS[kind.art];
+  const S = 5;
+  const side = Math.max(a.w, a.h) + 6;
+  const [c, x2] = canvas(side * S, side * S);
+  const [ox, oy] = [Math.floor((side - a.w) / 2), Math.floor((side - a.h) / 2)];
+  const cx = (side * S) / 2;
+  if (glow.level >= 2) {
+    const r = x2.createRadialGradient(cx, cx, 0, cx, cx, cx);
+    r.addColorStop(0, `${FISH_COLORS[glow.a]}cc`);
+    r.addColorStop(1, `${FISH_COLORS[glow.a]}00`);
+    x2.fillStyle = r;
+    x2.fillRect(0, 0, side * S, side * S);
+  }
+  const dots = (dx: number, dy: number, paint: (ch: string, x: number, y: number) => string) => a.rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') { x2.fillStyle = paint(ch, x, y); x2.fillRect((ox + x) * S + dx, (oy + y) * S + dy, S, S); } }));
+  const edge = glow.level ? (glow.id === 'niji' ? null : FISH_COLORS[glow.b]) : '#1a1510';
+  for (const [dx, dy] of [[-S, 0], [S, 0], [0, -S], [0, S]]) dots(dx, dy, (_, x, y) => edge ?? FISH_COLORS[hueAt((x + y) / 18, true)]);
+  dots(0, 0, (ch, x, y) => FISH_COLORS[pixelColor(kind, glow.id, ch, x, y, 0.4)]);
+  if (glow.level >= 1) {
+    x2.fillStyle = '#ffffff';
+    const [w, h] = [side, side];
+    for (const [px, py] of [[2, 3], [w - 4, 2], [w - 3, h - 5], [4, h - 4], [Math.floor(w / 2), 1]].slice(0, 1 + glow.level)) { x2.fillRect(px * S, (py - 1) * S, S, S * 3); x2.fillRect((px - 1) * S, py * S, S * 3, S); }
   }
   url = c.toDataURL();
   cache.set(key, url);

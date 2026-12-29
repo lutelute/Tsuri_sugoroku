@@ -8,6 +8,7 @@ import { PERKS, bigNum, digBoost, foeHp, forgeCost, forgeRun, hasPerk, homeCost,
 import type { Mugen } from '../../game/kuni/mugen';
 import { homeBlueprint, homeName, homeNeeds } from '../../game/kuni/home';
 import { homeOpen } from '../../game/kuni/story';
+import { luckOf, sizeMul } from '../../game/kuni/tsuri';
 import { MIX_COUNT, ingredient, mixName, starsOfMix } from '../../game/kuni/mix';
 import { themeOf } from '../../game/kuni/pit';
 import { SEA } from '../../game/kuni/world';
@@ -106,7 +107,9 @@ function ForgeCard({ kind }: { kind: ToolKind }) {
             <ul className="mg-rise">
               {kind === 'katana'
                 ? <Rise name={T.might} now={bigNum(DAMAGE[tier] * power(plus))} next={bigNum(DAMAGE[tier] * power(plus + 1))} />
-                : <><Rise name={T.speed} now={`${digBoost(plus).toFixed(1)}ばい`} next={`${digBoost(plus + 1).toFixed(1)}ばい`} /><Rise name={T.amount} now={`${yieldOf(plus)}ばい`} next={`${yieldOf(plus)}ばい`} /></>}
+                : kind === 'sao'
+                  ? <><Rise name={T.fiSize} now={`${sizeMul(plus).toFixed(1)}ばい`} next={`${sizeMul(plus + 1).toFixed(1)}ばい`} /><Rise name={T.fiRare} now={`${luckOf(tier, plus).toFixed(2)}ばい`} next={`${luckOf(tier, plus + 1).toFixed(2)}ばい`} /></>
+                  : <><Rise name={T.speed} now={`${digBoost(plus).toFixed(1)}ばい`} next={`${digBoost(plus + 1).toFixed(1)}ばい`} /><Rise name={T.amount} now={`${yieldOf(plus)}ばい`} next={`${yieldOf(plus)}ばい`} /></>}
             </ul>
             <p className="mg-perk"><span>{kuniText.untilPerk(next.at - plus)}<b>{next.text}</b></span><i aria-hidden="true"><b style={{ transform: `scaleX(${(plus - from) / Math.max(1, next.at - from)})` }} /></i></p>
             <div className="mg-act">

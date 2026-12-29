@@ -4,6 +4,7 @@ import { AIR, BLOCK_BY_ID, bid, MIX_GLOW, mixKey } from '../../../game/kuni/bloc
 import type { BlockDef, TileName, MixTile } from '../../../game/kuni/blocks';
 import { CHUNK } from '../../../game/kuni/light';
 import type { LightMap } from '../../../game/kuni/light';
+import { GLASS } from '../../../game/kuni/tanks';
 import { D, H, SEA, W, idx } from '../../../game/kuni/world';
 import type { World } from '../../../game/kuni/world';
 import { LAYER } from './textures';
@@ -99,6 +100,35 @@ const skyAt = [0, 0, 0, 0];
 let leastSky = 0;
 const lampAt = [0, 0, 0, 0];
 
+const MADO_GLASS = BLOCK_BY_ID.find(b => b?.key === 'glass')?.id ?? 13;
+/** ガラスの面: となりも ガラスなら わくを描かず、大きな1まいに見せる（すいそうの中が見える） */
+function glassFace(m: Mesh, w: World, light: LightMap, x: number, y: number, z: number, f: number, layer: number): void {
+  const face = FACES[f];
+  const uv = f < 2 ? UV_TOP : UV_SIDE;
+  const at = (u: number, v: number) => face.c[uv.findIndex(q => q[0] === u && q[1] === v)];
+  const [o, a, b] = [at(0, 0), at(1, 0), at(0, 1)];
+  const du = [a[0] - o[0], a[1] - o[1], a[2] - o[2]];
+  const dv = [b[0] - o[0], b[1] - o[1], b[2] - o[2]];
+  const [nx, ny, nz] = [x + face.n[0], y + face.n[1], z + face.n[2]];
+  const inside = nx >= 0 && nz >= 0 && nx < W && nz < D && ny < H;
+  const sky = Math.max(leastSky, inside ? light.sky[idx(nx, ny, nz)] / 15 : 1);
+  const lamp = inside ? light.lamp[idx(nx, ny, nz)] / 15 : 0;
+  const part = (u0: number, u1: number, v0: number, v1: number) => {
+    for (let k = 0; k < 4; k++) {
+      const [u, v] = [uv[k][0] ? u1 : u0, uv[k][1] ? v1 : v0];
+      m.v(x + o[0] + du[0] * u + dv[0] * v, y + o[1] + du[1] * u + dv[1] * v, z + o[2] + du[2] * u + dv[2] * v, u, v, layer, face.shade, sky, lamp);
+    }
+  };
+  const open = (d: readonly number[], q: number) => get(w, x + d[0] * q, y + d[1] * q, z + d[2] * q) !== MADO_GLASS;
+  const e = 1 / 16;
+  if (open(du, -1)) part(0, e, 0, 1);
+  if (open(du, 1)) part(1 - e, 1, 0, 1);
+  if (open(dv, -1)) part(0, 1, 0, e);
+  if (open(dv, 1)) part(0, 1, 1 - e, 1);
+  // ひかりの すじは、ところどころにだけ
+  if ((x * 7 + y * 13 + z * 5 + f) % 6 === 0) part(3 * e, 13 * e, 3 * e, 13 * e);
+}
+
 function cubeFaces(m: Mesh, w: World, light: LightMap, def: BlockDef, x: number, y: number, z: number): void {
   // 障子は、うら側（部屋の中）のあかりを通す
   let through = 0;
@@ -117,6 +147,7 @@ function cubeFaces(m: Mesh, w: World, light: LightMap, def: BlockDef, x: number,
     const nb = get(w, nx, ny, nz);
     if (OPAQUE[nb] || (nb === def.id && !def.opaque)) continue;
     const layer = LAYER[f === 0 ? def.top : f === 1 ? def.bottom : def.side];
+    if (def.id === MADO_GLASS) { glassFace(m, w, light, x, y, z, f, layer); continue; }
     const uv = f < 2 ? UV_TOP : UV_SIDE;
     for (let k = 0; k < 4; k++) {
       const o = (f * 4 + k) * 12;
@@ -167,9 +198,11 @@ function liquidFaces(m: Mesh, w: World, light: LightMap, def: BlockDef, x: numbe
     if (nb === def.id || (f !== 0 && OPAQUE[nb]) || (f === 0 && (top === 1 || (def.id === MIZU && y === SEA - 1)))) continue;
     const i = idx(nx, ny, nz);
     const uv = f < 2 ? UV_TOP : UV_SIDE;
+    // ガラスの むこうの水は、中が見えるように うすく（面の明るさ +2 が その印）
+    const thin = def.id === MIZU && f > 1 && GLASS.has(nb) ? 2 : 0;
     for (let k = 0; k < 4; k++) {
       const c = face.c[k];
-      m.v(x + c[0], y + (c[1] ? top : 0), z + c[2], uv[k][0], uv[k][1], layer, face.shade, light.sky[i] / 15, GLOW.has(layer) ? EMIT : light.lamp[i] / 15);
+      m.v(x + c[0], y + (c[1] ? top : 0), z + c[2], uv[k][0], uv[k][1], layer, face.shade + thin, light.sky[i] / 15, GLOW.has(layer) ? EMIT : light.lamp[i] / 15);
     }
   }
 }

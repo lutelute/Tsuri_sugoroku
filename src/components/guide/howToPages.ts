@@ -14,6 +14,7 @@ import { ADVICE } from '../../game/cityAdvice';
 import { ADVICE_TOP } from '../../game/pathAdvice';
 import { CPU_PERSONAS } from '../../data/cpuPersonas';
 import { HELPER_PER, HOME_LIGHT } from '../../game/kuni/nation';
+import { stepFor } from '../../game/kuni/tsuri';
 
 /** どの地方にも少なくともこの数の名産がある（県庁が2つの地方は、名物で知られる町で補っている） */
 const MIN_SPECIALTIES_PER_REGION = Math.min(...SPECIALTY_REGIONS.map(r => regionSpecialtyIds(r).length));
@@ -26,7 +27,7 @@ export type DiagramId =
   | 'dice-move' | 'fork' | 'fishing-flow' | 'rigs' | 'spot' | 'gear' | 'squares' | 'goal-score'
   | 'destination' | 'build-grow' | 'demand' | 'monopoly' | 'cards' | 'specialty' | 'binbo' | 'seasons' | 'yearend'
   | 'recovery' | 'mayor' | 'quest' | 'traits' | 'fish-market' | 'rail' | 'advice' | 'path-advice' | 'cpu' | 'pause-join'
-  | 'kuni-gather' | 'kuni-four' | 'kuni-dig' | 'kuni-craft' | 'kuni-plan' | 'kuni-home' | 'kuni-cave' | 'kuni-yokai' | 'kuni-story' | 'kuni-forge' | 'kuni-raise' | 'kuni-pit' | 'kuni-mix' | 'kuni-who' | 'kuni-sea' | 'kuni-grow' | 'kuni-link' | 'kuni-save';
+  | 'kuni-gather' | 'kuni-four' | 'kuni-dig' | 'kuni-craft' | 'kuni-plan' | 'kuni-home' | 'kuni-cave' | 'kuni-yokai' | 'kuni-story' | 'kuni-forge' | 'kuni-raise' | 'kuni-pit' | 'kuni-mix' | 'kuni-who' | 'kuni-sea' | 'kuni-grow' | 'kuni-link' | 'kuni-save' | 'kuni-tsuri' | 'kuni-aqua';
 
 export interface HowToPage {
   id: string;
@@ -244,6 +245,14 @@ export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
     {
       id: 'k-mix', title: 'まぜまぜ', diagram: 'kuni-mix',
       lines: ['ふたつ まぜると、あたらしい ブロックが 4つ。できた ものも また まぜられる。', 'はじめて みつけると、かけらも もらえるよ。'],
+    },
+    {
+      id: 'k-tsuri', title: 'しまで つりを する', diagram: 'kuni-tsuri',
+      lines: ['つりざおを つくって、みずを おそう。うきが しずんだら「いまだ！」、おしつづけて まく。', 'ひかる さかな、オーラの さかな、にじいろの さかなも いるよ。あばれたら ゆびを はなそう。'],
+    },
+    {
+      id: 'k-aqua', title: 'すいぞくかんを たてる', diagram: 'kuni-aqua',
+      lines: [`さかなを ${stepFor('suisou')}しゅるい つると「ちいさな すいそう」、${stepFor('suizokukan')}しゅるいで「すいぞくかん」が ひらく。`, 'つった さかなが なかで およぐよ。まいあさ、おきゃくさんが かけらを くれる。'],
     },
     {
       id: 'k-sea', title: 'うみの ちず', diagram: 'kuni-sea',

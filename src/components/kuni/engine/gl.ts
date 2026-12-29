@@ -76,17 +76,20 @@ void main(){
   vec4 t = vUv.z < 0.0 ? textureLod(uTex, vec3(vUv.xy, -vUv.z - 1.0), 0.0) : texture(uTex, vUv);
   if (t.a < 0.5) discard;
   float sky = vLight.y, lamp = vLight.z;
+  // 明るさ 2 より上は、ガラスごしの うすい水の印
+  float thin = step(1.9, vLight.x), shade = vLight.x - thin * 2.0;
   vec3 skyC = mix(vec3(.29,.37,.60), vec3(1.04,1.0,.94), uDay);
   float hand = lamp > 1.5 ? 0.0 : uHand * clamp(1.06 - vDist / 12.0, 0.0, 1.0);
   // 空の光が届かない所（ほらあな）は、昼でも暗い
   vec3 l = skyC * (pow(sky, 1.5) * .96) + vec3(.075,.08,.10) + uGlow * uDim;
   vec3 b = max(uGlow * pow(min(lamp, 1.0), 1.35), vec3(1.16,.82,.48) * pow(hand, 1.5)) * 1.15;
   vec3 lit = l + b * (1.0 - .75 * clamp(max(l.r, l.g), 0., 1.));
-  vec3 c = lamp > 1.5 ? t.rgb * 1.08 : t.rgb * lit * vLight.x;
+  // あかり 2: 自分の色で光る / 3: 光るが、面の向きの明るさは付く（ひかる魚・足し算で重ねる光）
+  vec3 c = lamp > 2.5 ? t.rgb * shade : lamp > 1.5 ? t.rgb * 1.08 : t.rgb * lit * shade;
   c = mix(c, uTint.rgb, uTint.a);
   if (uFog.a > 0.0) c = mix(uFog.rgb, c, exp(-vDist / uFog.a));
   else c = mix(c, horizon(uDay), smoothstep(uHaze.x, uHaze.y, vDist) * .85 * step(.02, sky));
-  o = vec4(c, uAlpha);
+  o = vec4(c, uAlpha * (1.0 - thin * .55));
 }`;
 
 const FULL_VS = `#version 300 es

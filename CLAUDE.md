@@ -426,3 +426,18 @@ idle → roulette → path_selection(分岐あり) or node_action →
 - 数を変えたら `balance.kuni.sim.test.ts` を必ず通す（遊び方ごとに、何回止まるといえ・人が増えるか。表は `BALANCE_REPORT_DIR=…` で書き出す）。釣りの割合やポイントの数は仮の値。
 - `shallows` / `shoalOf`（`engine/actors.ts`）が島のまわりを泳ぐ魚。駒の旗は `PlayerToken` の `useKuniFlag`（見た目だけ。対局の強さに関わる物を くにから渡さない）。
 - 確かめ方: 撮影の場面 `kuni-first`（テント → かまど待ち → 人が来る → 海の魚）と `kuni-game`（駒の旗）。前の版の保存を新しい版で開く確かめは、前の commit を worktree でビルドし、localStorage を移して行う。
+
+
+## v6.4.0 しまで つりと すいぞくかん（2026-12-29）
+
+詳細は `CHANGELOG.md`。ユーザーの指示: 「国づくりの中でも釣りして，アイテムで，釣り竿で珍しい魚釣りたい。光り輝く，オーラ，虹，色々釣りたい。」「その上で，水族館とか建てたい。」
+
+- 決まりは `src/game/kuni/` の `fishArt`（65種のドット絵・場所・13のかがやき `GLOWS`）・`tsuri`（抽選・やり取り `fightStep`・ずかん `landFish`・ごほうび `BOOK_STEPS`）・`tanks`（ガラスにふれた水を水そうとみなす）・`aquaWorks`（6つの建物。`Blueprint.book` = 要る種類の数）。
+- **魚の id・`GLOWS` の並びは変えない**（`Nation.tsuri.book` に「数・いちばん大きいcm・かがやきのビット」で保存）。足すのは末尾。保存は `SAVE_V`=5。
+- くにの魚は `nation.fish`（すごろくの図鑑の種類）と別。人の数や対局に関わらせない。
+- 描画 `src/components/kuni/engine/`: `fishMesh`（絵を立体にする・光 `drawGlow`。水そうの中は `calm` で弱める。重なると白く飛ぶ）・`angler`（投げる→待つ→かかる→巻く→はねる→見せる）・`aquarium`（泳ぐ魚・水草。48ぴきまで）・`fishStage`（ずかんの小さな舞台）。画面は `KuniFish.tsx`、CSS は `index.css` 末尾の `fi-`。
+- **足し算の光を透けた canvas に描かない**（Safari では消える）。`fishStage` は背景も WebGL で塗る。
+- `.kn-dock` の直下は押せる物になる。紙吹雪のような飾りを置くときは `pointer-events: none` を付ける（つれた札のボタンが押せなくなった）。
+- ガラスは `mesher.ts` の `glassFace` が、となりもガラスなら わくを描かない。
+- 確かめ方: DEV を Command（Meta）を押しながら押すと ずかんがうまる（`devFish(種類の数)`）。`?gallery=kunifish&mode=kinds|glows&glow=N` で魚の一覧。撮影の場面は `kuni-fish`。「いまだ！」はゆれているので、Playwright の `click()` では間に合わない（`mouse.click` か `engine.hook()`）。
+

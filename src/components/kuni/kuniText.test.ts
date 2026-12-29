@@ -7,6 +7,8 @@ import { AFTER_HOME } from '../../game/kuni/story';
 import type { BuildingKind, CityState, TownState } from '../../game/city';
 import { BLOCKS, FOODS, MATERIALS, RECIPES } from '../../game/kuni/blocks';
 import { BLUEPRINTS } from '../../game/kuni/blueprints';
+import { FISH_KINDS, GLOWS, PLACES } from '../../game/kuni/fishArt';
+import { BAITS } from '../../game/kuni/tsuri';
 import { RANKS, personLine, personName, takeCensus } from '../../game/kuni/nation';
 import { REGION_GIFT } from '../../game/kuni/gather';
 import { createWorld } from '../../game/kuni/world';
@@ -28,6 +30,8 @@ describe('くにづくりの文', () => {
       kuniText.isles(3), kuniText.seaNext(2, 'しまぐに'), kuniText.townLv(2), kuniText.built('おみせ'), kuniText.toward('ゆきの しま', 'ふね'), kuniText.folkSay('ようこそ', 'ニャ'), kuniText.ask('さかな', 3), kuniText.savedAt(0), kuniText.savedAt(600000), kuniText.savedAt(9e6),
       kuniText.crewOf(6), kuniText.moved(2), kuniText.nextWish(12, 16), ...Object.keys(TOWN_PLANS).map(k => kuniText.orTown(k)),
       kuniText.works(1), kuniText.works(3), kuniText.needTool('tsuru', 1), kuniText.needTool('ono', 4),
+      kuniText.fishKinds(3), kuniText.fishPairs(12), kuniText.fishNext(4, 'すいぞくかん'), kuniText.fishNeed(2), kuniText.livesIn('あさい うみ'), kuniText.tankRoom(9), kuniText.guests(6),
+      ...FISH_KINDS.map(f => f.name), ...GLOWS.flatMap(g => [g.name, g.title]), ...Object.values(PLACES).flatMap(q => Object.values(q).filter(v => typeof v === 'string')), ...BAITS.flatMap(b => [b.name, b.desc]),
       ...BLOCKS.map(b => b.name), ...MATERIALS.map(m => m.name), ...BLUEPRINTS.flatMap(b => [b.name, b.desc]),
       ...RANKS.flatMap(r => [r.name, ...r.goals.map(g => g.text)]), ...Object.values(REGION_GIFT).map(g => g.label),
       ...Array.from({ length: 24 }, (_, k) => personName(k)),
@@ -76,6 +80,20 @@ describe('ブロックの絵と面', () => {
     expect(all).toBeGreaterThan(40_000);
     expect(all).toBeLessThan(160_000);
     expect(most).toBeLessThan(5000);
+  });
+
+  it('ならんだ ガラスは、つなぎ目の わくを描かない', () => {
+    const m = new Mesh();
+    const g = BLOCKS.find(b => b.key === 'glass')!.id;
+    const wall = (w: number, h: number) => { meshGhost(m, Array.from({ length: w * h }, (_, k) => ({ x: 40 + (k % w), y: 50 + Math.floor(k / w), z: 40, b: g }))); return m; };
+    // 1枚だけなら 6面 × 4本の わく。ひかりの すじは ところどころ
+    const one = wall(1, 1).quads;
+    expect(one).toBeGreaterThanOrEqual(24);
+    expect(one).toBeLessThanOrEqual(30);
+    // 6 × 5 の まど: 表と うらの まわりの わく（22本ずつ）と、ふちの 22面 × 2本。すじは 82面に 1本まで
+    const frame = 22 * 2 + 22 * 2 + 4 * 2;
+    expect(wall(6, 5).quads).toBeGreaterThanOrEqual(frame - 8);
+    expect(m.quads).toBeLessThanOrEqual(frame + 82);
   });
 
   it('せっけいずの見本は、島のはしでもこわれない', () => {

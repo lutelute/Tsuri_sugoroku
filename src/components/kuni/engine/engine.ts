@@ -13,6 +13,12 @@ import { PIT_DROP, pitField, pitStep } from '../../../game/kuni/pit';
 import type { Pit } from '../../../game/kuni/pit';
 import type { AnimalKind, YokaiKind } from '../../../game/kuni/creatures';
 import { Actors } from './actors';
+import { Angler } from './angler';
+import type { AnglerView, CastSpot, FishStep } from './angler';
+import { Aquarium } from './aquarium';
+import type { TankFish } from './aquarium';
+import type { Fight, Fish } from '../../../game/kuni/tsuri';
+import { findTanks, tankRoom } from '../../../game/kuni/tanks';
 import { bumps, heightAt, inLava, inWater, moveBody, newBody } from './body';
 import { Kit, boxSeen, frustum, mul, perspective, view } from './gl';
 import type { Buffer, Mat } from './gl';
@@ -31,7 +37,7 @@ import type { Links } from '../../../game/kuni/sea';
 import type { TileName } from '../../../game/kuni/blocks';
 
 export type ViewMode = 'orbit' | 'walk';
-export type Tool = 'place' | 'dig';
+export type Tool = 'place' | 'dig' | 'fish';
 type V3 = [number, number, number];
 
 export interface EngineEvents {
@@ -69,6 +75,10 @@ export interface EngineEvents {
   onLand: (id: string | null, gx: number, gz: number) => void;
   /** しんかんせんに乗った・下りた */
   onRide: (on: boolean) => void;
+  /** 「つる」で水面を押した。つれない所なら null */
+  onCast: (spot: CastSpot | null) => void;
+  /** 釣りの できごと */
+  onFish: (step: FishStep) => void;
   /** 建てている現場の数が変わった */
   onWorks: (n: number) => void;
   /** 毎コマの終わり（画面の札の位置合わせ用） */
@@ -130,6 +140,8 @@ export class KuniEngine {
   private ghost: Buffer | null = null;
   private beam: Buffer | null = null;
   private crackBuf: Buffer | null = null;
+  /** 目の前で見せる魚と、うしろを暗くする幕 */
+  private front: Buffer | null = null;
   private poles: Buffer | null = null;
   private ghostCells: Cell[] | null = null;
   private ghostOk = true;
@@ -141,6 +153,11 @@ export class KuniEngine {
   private polesFresh = false;
   readonly actors = new Actors();
   readonly mobs = new Mobs();
+  readonly angler = new Angler(this.actors, s => this.ev.onFish(s));
+  private tank = new Aquarium();
+  private tankFish: TankFish[] = [];
+  /** すいそうを数え直すまでの時間（0 なら、数え直さない） */
+  private tankIn = 0;
   private people = 0;
 
   private mode: ViewMode = 'orbit';
@@ -198,6 +215,8 @@ export class KuniEngine {
   private field: { key: number; at: number; map: Uint16Array } | null = null;
   private heal = 0;
   private safe = 0;
+  /** 糸を まいている指 */
+  private reeling = -1;
   private bed: V3 | null = null;
   private zone: ZoneId | null = null;
   private zoneIn = 0;
@@ -261,6 +280,7 @@ export class KuniEngine {
     this.beam = kit.buffer();
     this.crackBuf = kit.buffer();
     this.poles = kit.buffer();
+    this.front = kit.buffer();
     this.polesFresh = true;
     this.crackStep = -1;
     if (this.flag) kit.setFlag(this.flag);
@@ -305,10 +325,82 @@ export class KuniEngine {
     this.sendFloor();
     this.all();
     this.mobs.reset(this.world, land.animals);
+    this.angler.end();
+    this.tankIn = 0.01;
     this.hp = this.hpMax;
     this.look.yaw = Math.PI; // 山のほう
     this.wake();
     this.dropIn();
+  }
+
+  // ===== 釣りと すいそう =====
+
+  /** すいそうに見せる魚（めずらしい順）。入る数だけ泳ぐ */
+  setTankFish(list: TankFish[]): void { this.tankFish = list; this.tankIn = 0.01; }
+  /** すいそうに入る魚の数 */
+  get tankRoom(): number { return this.pit ? 0 : tankRoom(findTanks(this.world)); }
+  /** 手に持つ つりざおの段（0 なら出さない） */
+  setRod(tier: number): void { if (!this.angler.busy) this.angler.rod = tier; }
+  /** なげる。空から見ているときは、近くの岸か ふねに 釣る人が出る */
+  cast(spot: CastSpot, fish: Fish, wait: number, tier: number, plus: number): void {
+    this.angler.start(spot, fish, wait, tier, plus, this.mode === 'orbit' ? this.bank(spot) : null, this.r);
+    if (this.mode === 'orbit') { this.focus(spot.x - 0.5, spot.y + 1.2, spot.z - 0.5, this.aspect < 1 ? 14 : 11); this.pitch = Math.min(this.pitch, 0.5); }
+  }
+  hook(): void { this.angler.hook(); }
+  reel(on: boolean): void { this.angler.pull = on; }
+  endFishing(): void { this.angler.end(); }
+  get fight(): Fight | null { return this.angler.phase === 'fight' ? this.angler.fight : null; }
+  /** 水面の近くの、人が立てる岸 */
+  private bank(s: CastSpot): V3 | null {
+    let best: V3 | null = null;
+    let near = 7.5;
+    for (let x = Math.floor(s.x) - 7; x <= s.x + 7; x++) for (let z = Math.floor(s.z) - 7; z <= s.z + 7; z++) for (let y = Math.floor(s.y); y <= s.y + 3; y++) {
+      if (x < 1 || z < 1 || x >= W - 1 || z >= D - 1) continue;
+      const floor = heightAt(this.world, x, y - 1, z);
+      if (floor < 0.5 || floor > 1 || heightAt(this.world, x, y, z) > 0 || heightAt(this.world, x, y + 1, z) > 0 || inWater(this.world, x + 0.5, y + 0.2, z + 0.5)) continue;
+      const d = Math.hypot(x + 0.5 - s.x, z + 0.5 - s.z) + (y - s.y) * 0.4;
+      if (d > 1.6 && d < near) { near = d; best = [x + 0.5, y - 1 + floor, z + 0.5]; }
+    }
+    return best;
+  }
+  /** 画面のその所の水面。水でなければ null */
+  private water(px: number, py: number): CastSpot | null {
+    const d = this.locked ? this.f : this.ray(px, py);
+    const e = this.eye;
+    const max = this.mode === 'walk' ? 15 : 260;
+    const flat = SEA - 0.16;
+    const toSea = d[1] < -0.004 && e[1] > flat ? (flat - e[1]) / d[1] : Infinity;
+    const hit = raycast(this.world, e[0], e[1], e[2], d[0], d[1], d[2], max, true);
+    const wet = hit ? BLOCK_BY_ID[hit.b] : undefined;
+    if (hit && wet?.shape !== 'liquid' && hit.dist < toSea) return null;
+    let [x, y, z] = [0, 0, 0];
+    if (hit && wet?.shape === 'liquid' && !(hit.y === SEA - 1 && wet.key === 'mizu')) {
+      y = hit.y;
+      while (y + 1 < H && at(this.world, hit.x, y + 1, hit.z) === hit.b) y++;
+      if (at(this.world, hit.x, y + 1, hit.z) !== AIR) return null;
+      return this.deepAt(hit.x + 0.5, y + 0.875, hit.z + 0.5, wet.key === 'yogan', y);
+    }
+    if (toSea > max) return null;
+    [x, y, z] = [e[0] + d[0] * toSea, flat, e[2] + d[2] * toSea];
+    const [cx, cz] = [Math.floor(x), Math.floor(z)];
+    const out = cx < 0 || cz < 0 || cx >= W || cz >= D;
+    if (!out && BLOCK_BY_ID[at(this.world, cx, SEA - 1, cz)]?.key !== 'mizu') return null;
+    if (out && this.seas.over(x, z)) return null;
+    return out ? { x, y, z, lava: false, depth: 12, under: false } : this.deepAt(x, y, z, false, SEA - 1);
+  }
+  private deepAt(x: number, y: number, z: number, lava: boolean, top: number): CastSpot {
+    const [cx, cz] = [Math.floor(x), Math.floor(z)];
+    const key = lava ? 'yogan' : 'mizu';
+    let depth = 0;
+    while (top - depth > 0 && BLOCK_BY_ID[at(this.world, cx, top - depth, cz)]?.key === key) depth++;
+    return { x, y, z, lava, depth, under: top < SEA - 3 && topOf(this.world, cx, cz) > top };
+  }
+  private look3(): AnglerView {
+    const s = this.angler.spot;
+    const p = this.mode === 'walk' || !s ? this.eye : [s.x, s.y + 1, s.z];
+    const [x, y, z] = p.map(Math.floor);
+    const i = x < 0 || z < 0 || x >= W || z >= D || y < 0 || y >= H ? -1 : idx(x, y, z);
+    return { cam: { r: this.r, u: this.u, f: this.f }, eye: this.eye, walk: this.mode === 'walk', tanY: this.tanY, aspect: this.aspect, sky: i < 0 ? 1 : this.light.sky[i] / 15, lamp: i < 0 ? 0.3 : Math.max(0.3, this.light.lamp[i] / 15) };
   }
 
   // ===== しまじま =====
@@ -330,6 +422,7 @@ export class KuniEngine {
   move(id: string, world: World, light: LightMap, bed: V3 | null, land: LandLook, walked: boolean, lands: readonly SeaLand[]): void {
     const kit = this.kit;
     this.seas.lands = [...lands];
+    this.angler.end();
     this.flush();
     for (const s of [...this.sites]) this.finish(s);
     const from = this.seas.at;
@@ -621,7 +714,7 @@ export class KuniEngine {
       if (style === 'place') for (const c of changes) { const [x, y, z] = posOf(c.i); this.actors.burst(this.world, x, y, z, c.to, light, 5); }
     }
     this.relume();
-    if (!pit) this.sendFloor(); else if (changes.length) this.field = null;
+    if (!pit) { this.sendFloor(); if (changes.length) this.tankIn = 0.4; } else if (changes.length) this.field = null;
   }
 
   private relume(): void {
@@ -649,6 +742,7 @@ export class KuniEngine {
       if (p >= 0 && q >= 0 && r >= 0 && p < W && q < H && r < D) touchChunks(this.dirty, p, q, r);
     }
     this.ev.onWorks(this.sites.length);
+    this.tankIn = 0.1;
   }
 
   private sendFloor(): void {
@@ -936,6 +1030,9 @@ export class KuniEngine {
       const mouse = e.pointerType === 'mouse';
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), moved: false, digging: false, mouse, button: e.button, hard: false });
       this.pinch = 0;
+      // かかったら 押した しゅんかんに。ひきあいの間は、画面のどこを押しつづけても まく
+      if (this.angler.phase === 'bite') this.angler.hook();
+      if (this.angler.phase === 'fight') { this.angler.pull = true; this.reeling = e.pointerId; return; }
       this.goalTarget = null;
       if (this.pointers.size > 1 && this.mode === 'orbit') for (const p of this.pointers.values()) p.moved = true;
       if (this.locked) this.repeat = 0;
@@ -954,7 +1051,7 @@ export class KuniEngine {
       p.x = e.clientX;
       p.y = e.clientY;
       // ほっている指は、動かすと ほる所が変わる
-      if (p.digging) return;
+      if (p.digging || this.reeling === e.pointerId) return;
       if (!p.moved && Math.hypot(p.x - p.x0, p.y - p.y0) < TAP_PX) return;
       p.moved = true;
       if (this.mode === 'walk') {
@@ -976,6 +1073,7 @@ export class KuniEngine {
     const up = (e: PointerEvent) => {
       const p = this.pointers.get(e.pointerId);
       this.pointers.delete(e.pointerId);
+      if (this.reeling === e.pointerId) { this.reeling = -1; this.angler.pull = false; this.pinch = 0; return; }
       this.pinch = 0;
       if (!p || p.moved || p.digging || e.type === 'pointercancel' || performance.now() - p.t > TAP_MS + 140) return;
       if (this.locked || (p.mouse && p.button === 2)) this.tap(e.clientX, e.clientY, p.button === 2 ? 'place' : 'dig');
@@ -994,7 +1092,7 @@ export class KuniEngine {
       this.keys.add(k);
     });
     this.on(window, 'keyup', e => { const k = e.key.toLowerCase(); this.keys.delete(k); if (k === ' ') this.jumpHeld = false; });
-    this.on(window, 'blur', () => { this.keys.clear(); this.pointers.clear(); this.jumpHeld = false; });
+    this.on(window, 'blur', () => { this.keys.clear(); this.pointers.clear(); this.jumpHeld = false; this.reeling = -1; this.angler.pull = false; });
   }
 
   private zoom(k: number): void {
@@ -1021,6 +1119,9 @@ export class KuniEngine {
   }
 
   private tap(px: number, py: number, tool: Tool): void {
+    // 釣っている間は、画面のどこを押しても 釣りの操作
+    if (this.angler.busy) { this.angler.hook(); return; }
+    if (this.tool === 'fish' && !this.ghostCells && !this.isFar()) { this.ev.onCast(this.pit ? null : this.water(px, py)); return; }
     const { d, hit, max } = this.see(px, py);
     if (this.ghostCells) { if (hit) this.ev.onPlace(hit); return; }
     const reach = hit ? hit.dist + 0.4 : max;
@@ -1272,7 +1373,7 @@ export class KuniEngine {
         this.finish(s);
       }
     }
-    if (this.mode === 'walk') { if (!this.paused && this.fly.t > 0.5 && !this.rider) this.walk(dt); } else {
+    if (this.mode === 'walk') { if (!this.paused && this.fly.t > 0.5 && !this.rider && !this.angler.busy) this.walk(dt); } else {
       const k = 1 - Math.exp(-dt * 3.2);
       if (this.goalDist > 0) { this.dist += (this.goalDist - this.dist) * k; if (Math.abs(this.goalDist - this.dist) < 0.1) this.goalDist = 0; }
       const g = this.goalTarget;
@@ -1286,7 +1387,9 @@ export class KuniEngine {
       }
     }
     if (!this.paused) {
-      this.work(dt);
+      if (this.tool !== 'fish') this.work(dt);
+      this.angler.update(dt);
+      if (this.angler.busy) this.safe = Math.max(this.safe, 0.6);
       if (!this.still || this.mode === 'walk') this.mobs.update(dt, this.ctx());
     }
     if (this.risers.length) this.rising(dt);
@@ -1295,6 +1398,8 @@ export class KuniEngine {
       this.seas.work(this.kit, this.scratch, dt, this.eye);
       this.keepNear(dt);
     }
+    if (this.tankIn > 0 && (this.tankIn -= dt) <= 0) { this.tankIn = 0; if (!this.pit) this.tank.set(this.world, findTanks(this.world), this.tankFish); }
+    if (!this.pit && !this.still) this.tank.update(dt, this.actors, this.eye);
     if (this.shells.length) this.burstShells(dt);
     if (this.mark && (this.mark.t -= dt) <= 0) this.mark = null;
     this.actors.update(dt, this.world, night, this.still);
@@ -1346,7 +1451,7 @@ export class KuniEngine {
 
   private render(all = false): void {
     const kit = this.kit;
-    if (!kit || !this.moving || !this.ghost || !this.crackBuf || !this.poles) return;
+    if (!kit || !this.moving || !this.ghost || !this.crackBuf || !this.poles || !this.front) return;
     const { gl } = kit;
     const c = this.canvas;
     const dpr = Math.min(this.maxDpr, window.devicePixelRatio || 1);
@@ -1360,7 +1465,10 @@ export class KuniEngine {
     this.actors.draw(this.crew, this.world, this.shown, time, this.mode === 'walk' ? this.eye : null);
     this.mobs.draw(this.crew, this.shown, time, this.mode === 'walk' ? this.look.yaw : this.yaw + Math.PI);
     for (const s of this.sites) s.draw(this.crew, this.light, time);
+    const sight = this.look3();
+    this.angler.draw(this.crew, sight, time);
     if (!this.pit) {
+      this.tank.draw(this.crew, this.light, time, this.eye);
       this.seas.drawTrains(this.crew);
       if (this.mode === 'orbit' && this.dist > 84) this.seas.drawClouds(this.crew, time);
     }
@@ -1482,6 +1590,12 @@ export class KuniEngine {
       }
     }
 
+    // 魚の かがやき（足し算で重ねる）
+    this.crew.reset();
+    if (!this.pit) this.tank.drawLight(this.crew, sight.cam, this.light, time, this.eye);
+    this.angler.drawLight(this.crew, sight, time);
+    if (this.crew.quads && this.beam) this.shine(kit, this.beam);
+
     if (this.ghost.quads) {
       // 見本: 奥の線が透けて重ならないように、先に奥行きだけ書いてから色を重ねる
       gl.enable(gl.CULL_FACE);
@@ -1497,8 +1611,60 @@ export class KuniEngine {
       gl.depthMask(false);
       kit.draw(this.ghost);
     }
+    if (this.angler.front) this.showFish(kit, this.front, sight, time);
     gl.depthMask(true);
     gl.bindVertexArray(null);
+  }
+  private shine(kit: Kit, b: Buffer): void {
+    const { gl } = kit;
+    kit.upload(b, this.crew, true);
+    gl.useProgram(kit.block.p);
+    gl.disable(gl.CULL_FACE);
+    gl.enable(gl.BLEND);
+    gl.depthMask(false);
+    gl.uniform1f(kit.block.u('uAlpha'), 1);
+    gl.uniform4f(kit.block.u('uFog'), 0, 0, 0, 0);
+    gl.uniform4f(kit.block.u('uTint'), 0, 0, 0, 0);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    kit.draw(b);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  }
+  /** つれた魚を、うしろを暗くして 目の前に大きく見せる */
+  private showFish(kit: Kit, b: Buffer, v: AnglerView, time: number): void {
+    const { gl } = kit;
+    const u = kit.block.u;
+    gl.useProgram(kit.block.p);
+    // 暗い幕（目の前いっぱいの板）
+    this.crew.reset();
+    const [w, h, far] = [this.tanY * this.aspect * 9.6, this.tanY * 9.6, 9];
+    for (const [a, q] of [[-w, -h], [w, -h], [w, h], [-w, h]]) {
+      const p = [0, 1, 2].map(k => this.eye[k] + this.f[k] * far + this.r[k] * a + this.u[k] * q);
+      this.crew.v(p[0], p[1], p[2], 0.5 / 16, 0.5 / 16, -LAYER.pal - 1, 1, 0, 3);
+    }
+    kit.upload(b, this.crew, true);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.enable(gl.BLEND);
+    gl.depthMask(false);
+    gl.uniform4f(u('uFog'), 0, 0, 0, 0);
+    gl.uniform4f(u('uTint'), 0.03, 0.07, 0.15, 1);
+    gl.uniform1f(u('uAlpha'), this.angler.dim);
+    kit.draw(b);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.disable(gl.BLEND);
+    gl.enable(gl.CULL_FACE);
+    gl.uniform4f(u('uTint'), 0, 0, 0, 0);
+    gl.uniform1f(u('uAlpha'), 1);
+    gl.uniform1f(u('uDay'), 1);
+    this.crew.reset();
+    this.angler.drawFront(this.crew, v, time);
+    kit.upload(b, this.crew, true);
+    kit.draw(b);
+    this.crew.reset();
+    this.angler.drawFrontLight(this.crew, v, time);
+    if (this.crew.quads) this.shine(kit, b);
   }
 
   private drawSea(kit: Kit, fog: readonly number[], haze: [number, number]): void {

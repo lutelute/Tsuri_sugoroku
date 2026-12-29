@@ -4,6 +4,8 @@ import { BLOCKS, BLOCK_BY_KEY, FOODS, FOOD_BY_KEY, MATERIALS, RECIPES, RECIPE_BY
 import type { Items, Recipe } from '../../game/kuni/blocks';
 import { bigNum } from '../../game/kuni/mugen';
 import { BLUEPRINTS, blueprintCost, workOf } from '../../game/kuni/blueprints';
+import { KIND_COUNT } from '../../game/kuni/fishArt';
+import { kindsOf } from '../../game/kuni/tsuri';
 import { speciesFor, townFor, wishOf } from '../../game/kuni/crew';
 import type { Blueprint } from '../../game/kuni/blueprints';
 import { RANKS, TOP_RANK } from '../../game/kuni/nation';
@@ -135,23 +137,27 @@ export function CraftSheet({ onClose, onMade, want }: { onClose: () => void; onM
   );
 }
 
-const PLAN_TABS = [{ id: 'usual', name: T.planUsual }, { id: 'big', name: T.planBig }] as const;
+const PLAN_TABS = [{ id: 'usual', name: T.planUsual }, { id: 'big', name: T.planBig }, { id: 'aqua', name: T.planAqua }] as const;
+type PlanTab = (typeof PLAN_TABS)[number]['id'];
+const planTab = (b: Blueprint): PlanTab => (b.book ? 'aqua' : b.big ? 'big' : 'usual');
 
-export function PlanSheet({ onClose, onPick, big = false }: { onClose: () => void; onPick: (bp: Blueprint) => void; big?: boolean }) {
+export function PlanSheet({ onClose, onPick, onBook, big = false }: { onClose: () => void; onPick: (bp: Blueprint) => void; /** さかなの ずかんを開く */ onBook: () => void; big?: boolean }) {
   const nation = useKuniStore(s => s.nation);
   const census = useKuniStore(s => s.census);
-  const [tab, setTab] = useState<'usual' | 'big'>(big ? 'big' : 'usual');
+  const [tab, setTab] = useState<PlanTab>(big ? 'big' : 'usual');
   // 並びは開いたときのまま（はつめいした札が よそへ動いて 見失わないように）
   const [known] = useState(nation?.known ?? []);
   if (!nation || !census) return null;
   const top = (b: Blueprint) => Number(bpOpen({ ...nation, known }, b));
-  const list = BLUEPRINTS.filter(b => !!b.big === (tab === 'big')).map(bp => ({ bp, open: bpOpen(nation, bp), soon: !bpOpen(nation, bp) && nation.chapter < bp.ch }));
+  const list = BLUEPRINTS.filter(b => planTab(b) === tab).map(bp => ({ bp, open: bpOpen(nation, bp), soon: !bpOpen(nation, bp) && (!!bp.book || nation.chapter < bp.ch) }));
+  const kinds = kindsOf(nation.tsuri);
   // 使える物を先に、まだ先の章の物は最後に
-  list.sort((a, b) => top(b.bp) - top(a.bp) || a.bp.ch - b.bp.ch);
+  list.sort((a, b) => top(b.bp) - top(a.bp) || (a.bp.book ?? a.bp.ch) - (b.bp.book ?? b.bp.ch));
   return (
     <BottomSheet wide label={T.plan} onClose={onClose}>
-      <SheetHead title={T.plan} lead={tab === 'big' ? T.bigLead : T.planLead} onClose={onClose}><CrewCount n={countOf(nation.items, 'daiku')} /><IdeaCount n={nation.idea} /></SheetHead>
+      <SheetHead title={T.plan} lead={tab === 'big' ? T.bigLead : tab === 'aqua' ? T.aquaLead : T.planLead} onClose={onClose}><CrewCount n={countOf(nation.items, 'daiku')} /><IdeaCount n={nation.idea} /></SheetHead>
       <Tabs tabs={PLAN_TABS} on={tab} onPick={setTab} />
+      {tab === 'aqua' && <button type="button" className="kn-btn fi-tobook" onClick={onBook}><KuniGlyph name="book" size={24} />{T.fiBook}<b>{kinds}/{KIND_COUNT}</b></button>}
       <ul className="kn-plans">
         {list.map(({ bp, open, soon }) => {
           const plan = nation.free ? { ok: true, missing: {} } : planCraft(nation.items, blueprintCost(bp), r => hasPlace(nation, census, r));
@@ -172,7 +178,7 @@ export function PlanSheet({ onClose, onPick, big = false }: { onClose: () => voi
               >
                 <span className="kn-plan-pic"><img src={blueprintPicture(bp)} alt="" draggable={false} loading="lazy" />{built && <i aria-hidden="true"><Icon name="check" size={16} strokeWidth={3} /></i>}{open && work > 0 && !nation.free && <em className="kn-plan-crew" aria-label={kuniText.crewOf(work)}><ItemPic k="daiku" size={20} />{work}</em>}</span>
                 <span className="kn-plan-title">{bp.name}</span>
-                <span className="kn-plan-desc">{soon ? kuniText.fromChapter(bp.ch) : bp.desc}</span>
+                <span className="kn-plan-desc">{soon ? (bp.book ? kuniText.fishNeed(bp.book - kinds) : kuniText.fromChapter(bp.ch)) : bp.desc}</span>
                 {!soon && !open && <span className={`kn-price ${nation.idea >= bp.cost ? '' : 'is-short'}`}><KuniGlyph name="idea" size={18} />{bp.cost}<b>{T.inventGo}</b></span>}
                 {!open && town && nation.chapter >= AFTER_HOME && <span className="kn-plan-town">{kuniText.orTown(town)}</span>}
                 {open && !built && !nation.known.includes(bp.id) && bp.cost > 0 && learned(nation, bp) && <span className="kn-plan-town is-on">{T.learntMark}</span>}

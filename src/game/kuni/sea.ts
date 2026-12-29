@@ -18,8 +18,8 @@ export const SEA_RANK = 1;
 export const SEA_CHAPTER = 3;
 
 /** 島ごとに覚えておく調べ（その島を開いていない間も、国ぜんぶの数に足す） */
-export interface Tally { homes: number; tanbo: number; ikesu: number; lamps: number; noren: number; ishigaki: number; kinB: number; flag: number; dai: boolean; kama: boolean; area: number; /** 使っている まぜブロックの番号の所 */ mix: number[] }
-export const NO_TALLY: Tally = { homes: 0, tanbo: 0, ikesu: 0, lamps: 0, noren: 0, ishigaki: 0, kinB: 0, flag: 0, dai: false, kama: false, area: 0, mix: [] };
+export interface Tally { homes: number; tanbo: number; ikesu: number; lamps: number; noren: number; ishigaki: number; kinB: number; flag: number; dai: boolean; kama: boolean; area: number; tank: number; /** 使っている まぜブロックの番号の所 */ mix: number[] }
+export const NO_TALLY: Tally = { homes: 0, tanbo: 0, ikesu: 0, lamps: 0, noren: 0, ishigaki: 0, kinB: 0, flag: 0, dai: false, kama: false, area: 0, tank: 0, mix: [] };
 
 export interface Land {
   id: string;
@@ -158,7 +158,7 @@ export function seaIncome(lands: readonly Land[], links: Links, best: number): {
 export const awayDays = (seen: number, now: number): number => (seen > 0 && now > seen ? Math.min(12, Math.floor((now - seen) / 1200000)) : 0);
 
 export function tallyOf(c: Census, area: number, mix: number[]): Tally {
-  return { homes: c.homes, tanbo: c.tanbo, ikesu: c.ikesu, lamps: c.lamps, noren: c.noren, ishigaki: c.ishigaki, kinB: c.kinB, flag: c.flag, dai: c.dai, kama: c.kama, area, mix };
+  return { homes: c.homes, tanbo: c.tanbo, ikesu: c.ikesu, lamps: c.lamps, noren: c.noren, ishigaki: c.ishigaki, kinB: c.kinB, flag: c.flag, dai: c.dai, kama: c.kama, area, tank: c.tank, mix };
 }
 /** いまいる島の調べ here に、ほかの島の分を足した、国ぜんぶの調べ。場所（homeAt など）は、いまいる島の分だけ。wish は すみたい ひとの数 */
 export function wholeCensus(here: Census, lands: readonly Land[], at: string, wish = Infinity): Census {
@@ -166,7 +166,7 @@ export function wholeCensus(here: Census, lands: readonly Land[], at: string, wi
   for (const l of joined(lands)) {
     if (l.id === at || l.uid) continue;
     const s = l.sum;
-    c.homes += s.homes; c.futon += s.homes; c.tanbo += s.tanbo; c.ikesu += s.ikesu; c.lamps += s.lamps; c.noren += s.noren; c.ishigaki += s.ishigaki; c.kinB += s.kinB;
+    c.homes += s.homes; c.futon += s.homes; c.tanbo += s.tanbo; c.ikesu += s.ikesu; c.lamps += s.lamps; c.noren += s.noren; c.ishigaki += s.ishigaki; c.kinB += s.kinB; c.tank += s.tank;
     c.flag = Math.max(c.flag, s.flag);
     c.dai ||= s.dai;
     c.kama ||= s.kama;

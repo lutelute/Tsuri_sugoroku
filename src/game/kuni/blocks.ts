@@ -49,7 +49,7 @@ export interface BlockPart {
 
 export type BlockCat = 'shizen' | 'chika' | 'tateru' | 'kurashi' | 'kazari' | 'iro' | 'maze';
 /** 道具の種類: つるはし・おの・シャベル・かたな */
-export type ToolKind = 'tsuru' | 'ono' | 'suki' | 'katana';
+export type ToolKind = 'tsuru' | 'ono' | 'suki' | 'katana' | 'sao';
 /** 押すと起きること */
 export type UseKind = 'door' | 'sleep' | 'chest' | 'drum' | 'firework' | 'craft';
 
@@ -333,6 +333,8 @@ export const MATERIALS = [
   { key: 'kome', name: 'おこめ' },
   { key: 'tamago', name: 'たまご' },
   { key: 'gyunyu', name: 'ぎゅうにゅう' },
+  { key: 'esa_hikari', name: 'ひかる えさ' },
+  { key: 'esa_niji', name: 'にじの えさ' },
 ] as const;
 export type MaterialKey = (typeof MATERIALS)[number]['key'];
 
@@ -348,7 +350,7 @@ export const FOOD_BY_KEY: ReadonlyMap<string, { key: string; name: string; heal:
 
 /** 道具。段が上がるほど速く、かたい物もこわせる。いちばん良い物が勝手に使われる（減らない） */
 export const TIERS = ['', 'きの', 'いしの', 'てつの', 'ダイヤの'] as const;
-export const TOOL_NAMES: Record<ToolKind, string> = { tsuru: 'つるはし', ono: 'おの', suki: 'シャベル', katana: 'かたな' };
+export const TOOL_NAMES: Record<ToolKind, string> = { tsuru: 'つるはし', ono: 'おの', suki: 'シャベル', katana: 'かたな', sao: 'つりざお' };
 export const TOP_TIER = TIERS.length - 1;
 export const TOOL_KINDS = Object.keys(TOOL_NAMES) as ToolKind[];
 export const toolKey = (k: ToolKind, tier: number): string => `${k}${tier}`;
@@ -384,7 +386,7 @@ export interface Recipe {
 
 const r = (out: string, n: number, input: Items, at: Station = 'te', gate?: string): Recipe => ({ out, n, in: input, at, gate });
 const TOOL_STUFF = ['', 'ita', 'ishi', 'tetsu', 'kongou'] as const;
-const TOOL_N: Record<ToolKind, number> = { tsuru: 3, ono: 3, suki: 1, katana: 2 };
+const TOOL_N: Record<ToolKind, number> = { tsuru: 3, ono: 3, suki: 1, katana: 2, sao: 2 };
 
 /** つくりかた。上から順に画面へ並ぶ */
 export const RECIPES: readonly Recipe[] = [
@@ -395,6 +397,9 @@ export const RECIPES: readonly Recipe[] = [
   r('kami', 3, { take: 3 }),
   r('kamado', 1, { ishi: 8 }, 'dai'),
   ...[1, 2, 3, 4].flatMap(t => TOOL_KINDS.map(k => r(toolKey(k, t), 1, t === 1 ? { ita: TOOL_N[k] + 1 } : { [TOOL_STUFF[t]]: TOOL_N[k], ita: 1 }, 'dai'))),
+  // つりの えさ（ほりだした石で、ひかる魚を よぶ）
+  r('esa_hikari', 3, { hikari: 1, kome: 1 }),
+  r('esa_niji', 2, { ruri: 1, hisui: 1, kongou: 1 }, 'dai'),
   // かまど
   r('mizu', 4, { koori: 1 }, 'kama'),
   r('dou', 2, { aradou: 2, sekitan: 1 }, 'kama'),

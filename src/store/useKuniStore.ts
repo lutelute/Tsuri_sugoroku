@@ -21,11 +21,14 @@ import type { Land, Side } from '../game/kuni/sea';
 import { GROW_LEAST, ISLE_GEN, growLand, isleLoot, landArea, skinned, townPlan } from '../game/kuni/isles';
 import { INVENTIONS, LAST_CHAPTER, advance, askOf, askReady, chapterOf, chaptersOf, chestLoot, gateOpen, homeOpen, skipCost } from '../game/kuni/story';
 import type { Quest } from '../game/kuni/story';
-import { KAKERA_MAX, boardBonus, boardKakera, clearKakera, digBoost, foeKakera, forgeRun, foundKakera, hasPerk, homeCost, isBossFloor, oreKakera, restGain, stoneKakera, stoneTime, yieldOf } from '../game/kuni/mugen';
+import { KAKERA_MAX, boardBonus, boardKakera, clearKakera, digBoost, foeKakera, forgeRun, foundKakera, hasPerk, homeCost, isBossFloor, oreKakera, restGain, stoneKakera, stoneTime, TWIN, yieldOf } from '../game/kuni/mugen';
 import type { Home, Mugen } from '../game/kuni/mugen';
 import { homeBed, homeChanges, homeFits, homeNeeds } from '../game/kuni/home';
 import { CREW, IDEA_KEY, PLAN_KEY, isNews, morningCrew, wishOf } from '../game/kuni/crew';
 import { mixItems, nameMixes, slotFor, usedSlots } from '../game/kuni/mix';
+import { SHOW_MAX, baitOf, landFish, rollFish, visitKakera, visitors } from '../game/kuni/tsuri';
+import type { BaitId, Fish, Landed, Water } from '../game/kuni/tsuri';
+import { FISH_KINDS, GLOWS } from '../game/kuni/fishArt';
 import { createPit, pitLoot } from '../game/kuni/pit';
 import type { Pit } from '../game/kuni/pit';
 import { YOKAI, isBoss } from '../game/kuni/creatures';
@@ -74,6 +77,8 @@ export interface PitRun {
   best0: number;
 }
 export type Face = readonly [number, number, number];
+/** つれた ときに見せること。n は つれた数（ときどき 2ひき） */
+export type Catch = Omit<Landed, 't'> & { n: number };
 
 interface KuniState {
   status: KuniStatus;
@@ -151,6 +156,12 @@ interface KuniState {
   setBed: (x: number, y: number, z: number) => void;
   /** 朝になった: たんぼと いけすから とれて、木が育つ */
   morning: () => Items;
+  /** つりざおで なげた: つぎに かかる魚。えさは、つれたときに 1つ へる */
+  fishFor: (w: Omit<Water, 'isle'>, bait: BaitId) => Fish | null;
+  /** つれた: ずかんに入れて、もらえる物を持ち物へ */
+  catchFish: (f: Fish, bait: BaitId) => Catch | null;
+  /** すいそうに見せる魚を えらぶ・はずす（fishKey の形） */
+  toggleShow: (key: string) => void;
   /** 食べる。もどる げんき の数（無ければ 0） */
   eat: (key: string) => number;
   /** 地下の場所に着いた（はじめてなら true） */
@@ -208,6 +219,8 @@ interface KuniState {
   devChapter: () => void;
   /** 開発用: かけらを ふやす（いまの 1000倍） */
   devKakera: () => void;
+  /** 開発用: さかなの ずかんを うめる */
+  devFish: (kinds?: number) => void;
   /** 開発用: 島をいくつか見つけて、つないだ くに */
   devSea: () => void;
 }
@@ -859,10 +872,37 @@ export const useKuniStore = create<KuniState>((set, get) => {
       if (c.tanbo) got.kome = Math.min(12 + (n.lands.length - 1) * 6, c.tanbo);
       if (c.ikesu) got.sakana = Math.min(6, c.ikesu * 2);
       got.daiku = morningCrew(c.people);
+      // すいぞくかんの おきゃくさん
+      const paid = visitKakera(visitors(n.tsuri, c.tank), n.mugen);
+      if (paid) got.kakera = paid;
       const sea = seaIncome(n.lands, n.links, n.mugen.best);
       const ships = sea.kakera ? { ...sea.items, kakera: sea.kakera } : sea.items;
       commit(landOf(n).uid ? [] : growWorld(n.world, Math.random), { items: addItems(addItems(n.items, got), ships) }, 'grow');
       return addItems(got, ships);
+    },
+    fishFor: (w, bait) => {
+      const n = get().nation;
+      const tier = n ? bestTier(n.items, 'sao') : 0;
+      if (!n || tier < 1) return null;
+      const b = baitOf(bait);
+      return rollFish({ ...w, isle: landOf(n).kind }, tier, n.mugen.plus.sao, !b.item || n.free || countOf(n.items, b.item) > 0 ? bait : 'none', n.tsuri);
+    },
+    catchFish: (f, bait) => {
+      const n = get().nation;
+      if (!n) return null;
+      const { plus } = n.mugen;
+      const count = hasPerk('sao', plus.sao, 'twin') && Math.random() < TWIN ? 2 : 1;
+      const { t, ...r } = landFish(n.tsuri, f, n.mugen, count);
+      const { item } = baitOf(bait);
+      const items = addItems(n.items, r.items);
+      patch({ tsuri: t, idea: n.idea + r.idea, gathered: n.gathered + count, log: tally(n.log, { tsuri: count }), items: item && !n.free && countOf(items, item) > 0 ? addItems(items, { [item]: -1 }) : items });
+      return { ...r, n: count };
+    },
+    toggleShow: key => {
+      const n = get().nation;
+      if (!n) return;
+      const { show } = n.tsuri;
+      patch({ tsuri: { ...n.tsuri, show: show.includes(key) ? show.filter(k => k !== key) : [key, ...show].slice(0, SHOW_MAX) } });
     },
     eat: key => {
       const n = get().nation;
@@ -1099,7 +1139,7 @@ export const useKuniStore = create<KuniState>((set, get) => {
       if (!n) return;
       const lots: Items = {};
       for (const b of BLOCK_BY_KEY.values()) if (!b.fixed && !b.drop && !b.hidden && b.cat !== 'maze') lots[b.key] = 200;
-      for (const k of ['nendo', 'sekitan', 'dou', 'tetsu', 'nuno', 'kami', 'kin', 'sakana', 'kome', 'ruri', 'kongou', 'hikari', 'hisui', 'daiku']) lots[k] = 200;
+      for (const k of ['nendo', 'sekitan', 'dou', 'tetsu', 'nuno', 'kami', 'kin', 'sakana', 'kome', 'ruri', 'kongou', 'hikari', 'hisui', 'daiku', 'esa_hikari', 'esa_niji']) lots[k] = 200;
       patch({ items: addItems(n.items, lots), idea: n.idea + 50 });
     },
     devTown: () => {
@@ -1121,6 +1161,13 @@ export const useKuniStore = create<KuniState>((set, get) => {
     devKakera: () => {
       const n = get().nation;
       if (n) patch({ items: addItems(n.items, { kakera: Math.max(100, countOf(n.items, 'kakera') * 999) }) });
+    },
+    devFish: kinds => {
+      const n = get().nation;
+      if (!n) return;
+      let t = n.tsuri;
+      FISH_KINDS.slice(0, kinds).forEach((k, i) => { for (const g of [0, 1 + (i % (GLOWS.length - 1)), 1 + ((i * 5 + 3) % (GLOWS.length - 1))]) t = landFish(t, { k: k.id, g, cm: Math.round(k.cm * 1.2) }, n.mugen).t; });
+      patch({ tsuri: t, items: addItems(n.items, { sao4: 1 }) });
     },
     devSea: () => {
       const s = get();
@@ -1146,6 +1193,18 @@ export const useKuniStore = create<KuniState>((set, get) => {
 export const seaOpen = (n: Nation): boolean => n.rank >= SEA_RANK || n.chapter >= SEA_CHAPTER || !!(n.old && n.chapter >= 2) || n.lands.length > 1;
 export { isleState, worldOf };
 
+/** near（ふつうは広場）から いちばん近い、つりのできる水（手引きの指差し・さおを持ったときに見せる所） */
+export function findWater(world: Uint8Array, near: readonly [number, number] = PLAZA): [number, number, number] | null {
+  let best: [number, number, number] | null = null;
+  let score = Infinity;
+  for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) {
+    const s = Math.hypot(x - near[0], z - near[1]);
+    if (s >= score || at(world, x, SEA - 1, z) !== MIZU || at(world, x, SEA - 2, z) !== MIZU || at(world, x, SEA, z) !== AIR) continue;
+    score = s;
+    best = [x, SEA - 1, z];
+  }
+  return best;
+}
 /** 島の中の目印（手引きの指差し・はじめの視点に使う） */
 export function findTree(world: Uint8Array): [number, number, number] | null {
   let best: [number, number, number] | null = null;

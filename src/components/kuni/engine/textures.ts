@@ -3,6 +3,7 @@
 import { MIX_SLOTS, TILE_NAMES, mixKey } from '../../../game/kuni/blocks';
 import type { MixTile, TileName } from '../../../game/kuni/blocks';
 import { HUES, PATTERNS, mixOf } from '../../../game/kuni/mix';
+import { FISH_COLORS } from '../../../game/kuni/fishArt';
 import { FLAG_COLORS, FLAG_H, FLAG_W } from '../../../game/kuni/basics';
 
 export const TILE = 16;
@@ -19,7 +20,10 @@ export const PAL = [
   '#8d929a', '#dfe5ea', '#5fe0e6', '#d0402f', '#3f6fc4', '#f3ead6', '#f09a2e', '#4d7f4a', '#b9a07a', '#2a2438', '#a0673c', '#ffffff',
   // 32〜: おおおにの肌・とらがら
   '#8f2a5a', '#e8b030',
+  // 34〜: 釣りの魚の色（番号は FISH_PAL + fishArt の色の番号）
+  ...FISH_COLORS,
 ] as const;
+export const FISH_PAL = 34;
 
 type RGB = [number, number, number];
 const rgb = (hex: string): RGB => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];

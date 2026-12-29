@@ -1,4 +1,4 @@
-export const APP_VERSION = '6.3.0';
+export const APP_VERSION = '6.4.0';
 
 export const ROULETTE_MIN = 1;
 export const ROULETTE_MAX = 6;
