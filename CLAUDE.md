@@ -61,6 +61,7 @@ npx vite build       # プロダクションビルド
 |---------|------|
 | `firebase.ts` | Firebase App初期化 |
 | `seats.ts` | 席ごとのログイン（`dbOf(uid)` でその人として読み書き・`releaseSeats` で外す） |
+| `webkit.ts` | Safari 系か。Firestore は必ず `firebase.openStore` で開く（Safari 系は long polling。素の `getFirestore` で開くと、読み込みが止まることがある） |
 | `firestore.ts` | Firestore CRUD（プロフィール、図鑑、装備、お金、ユーザー検索） |
 
 ### `src/components/` — UIコンポーネント

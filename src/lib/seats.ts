@@ -6,7 +6,7 @@ import type { FirebaseApp } from 'firebase/app';
 import { getAuth, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { getFirestore, waitForPendingWrites } from 'firebase/firestore';
 import type { Firestore } from 'firebase/firestore';
-import { auth, db, firebaseConfig, connectEmulatorIfAsked } from './firebase';
+import { auth, db, firebaseConfig, connectEmulatorIfAsked, openStore } from './firebase';
 
 const PREFIX = 'seat-';
 const SEATS_KEY = 'tsuri_seats';
@@ -50,7 +50,7 @@ function seatApp(uid: string): FirebaseApp {
   const found = getApps().find(a => a.name === name);
   if (found) return found;
   const app = initializeApp(firebaseConfig, name);
-  connectEmulatorIfAsked(getAuth(app), getFirestore(app));
+  connectEmulatorIfAsked(getAuth(app), openStore(app));
   return app;
 }
 
