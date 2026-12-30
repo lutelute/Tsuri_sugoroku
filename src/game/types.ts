@@ -367,5 +367,4 @@ export interface RankingEntry {
 export interface UserInfo {
   uid: string;
   displayName: string;
-  lastLoginAt?: string;
 }

@@ -211,11 +211,10 @@ export async function loadEncyclopediaRankings(max: number = 50): Promise<Rankin
 export async function loadAllUsers(): Promise<UserInfo[]> {
   const snap = await getDocs(collection(db, 'profiles'));
   return snap.docs.map(d => {
-    const data = d.data() as { uid: string; displayName: string; lastLoginAt?: string };
+    const data = d.data() as { uid: string; displayName: string };
     return {
       uid: data.uid,
       displayName: data.displayName,
-      lastLoginAt: data.lastLoginAt,
     };
   });
 }

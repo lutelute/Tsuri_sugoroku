@@ -8,6 +8,7 @@ interface UserListOverlayProps {
   onClose: () => void;
 }
 
+/** 登録した人の名前。はじめて来た人に名前が並ばないように、ログインした人だけに見せる（TitleScreen が決める）。日付は出さない */
 export default function UserListOverlay({ onClose }: UserListOverlayProps) {
   const [users, setUsers] = useState<UserInfo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -15,12 +16,7 @@ export default function UserListOverlay({ onClose }: UserListOverlayProps) {
   useEffect(() => {
     loadAllUsers()
       .then(list => {
-        // 最終ログイン日時で降順ソート
-        list.sort((a, b) => {
-          if (!a.lastLoginAt) return 1;
-          if (!b.lastLoginAt) return -1;
-          return b.lastLoginAt.localeCompare(a.lastLoginAt);
-        });
+        list.sort((a, b) => a.displayName.localeCompare(b.displayName, 'ja'));
         setUsers(list);
       })
       .catch(() => setUsers([]))
@@ -67,11 +63,6 @@ export default function UserListOverlay({ onClose }: UserListOverlayProps) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <span className="font-mincho text-washi truncate block">{user.displayName}</span>
-                  {user.lastLoginAt && (
-                    <span className="text-xs text-ai-300 tabular-nums">
-                      <Ruby>最終ログイン</Ruby>: {new Date(user.lastLoginAt).toLocaleDateString('ja-JP')}
-                    </span>
-                  )}
                 </div>
               </div>
             ))}

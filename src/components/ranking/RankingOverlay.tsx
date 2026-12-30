@@ -103,7 +103,6 @@ export default function RankingOverlay({ onClose }: RankingOverlayProps) {
                   <div className="flex-1 min-w-0">
                     <span className="font-mincho font-bold text-washi truncate block">{entry.displayName}</span>
                     <div className="flex gap-3 text-xs text-washi/40 mt-0.5">
-                      <span className="tabular-nums">{new Date(entry.date).toLocaleDateString('ja-JP')}</span>
                       <span className="inline-flex items-center gap-1 tabular-nums">
                         <Icon name="fish" size={13} className="text-ai-300" />{entry.fishCount}<Ruby>匹</Ruby>
                       </span>

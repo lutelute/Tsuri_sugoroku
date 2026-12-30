@@ -63,6 +63,7 @@ export default function TitleScreen() {
   const savedExists = hasSavedGame();
 
   const user = useAuthStore(s => s.user);
+  const isGuest = useAuthStore(s => s.isGuest);
   const signOut = useAuthStore(s => s.signOut);
 
   const furiganaEnabled = useSettingsStore(s => s.furiganaEnabled);
@@ -92,6 +93,8 @@ export default function TitleScreen() {
   const [showRanking, setShowRanking] = useState(false);
   const [showEncyclopedia, setShowEncyclopedia] = useState(false);
   const [showUsers, setShowUsers] = useState(false);
+  // 登録した人の一覧は、自分のアカウントでログインした人だけに見せる（ゲストはだれでも入れるので見せない）
+  const isMember = !!user && !isGuest;
   const [titleEncyclopedia, setTitleEncyclopedia] = useState<Record<string, boolean>>({});
 
   const handleShowEncyclopedia = useCallback(async () => {
@@ -124,7 +127,7 @@ export default function TitleScreen() {
 
   if (showRanking) return <RankingOverlay onClose={() => setShowRanking(false)} />;
   if (showEncyclopedia) return <EncyclopediaOverlay onClose={() => setShowEncyclopedia(false)} standaloneEncyclopedia={titleEncyclopedia} onReset={handleResetEncyclopedia} />;
-  if (showUsers) return <UserListOverlay onClose={() => setShowUsers(false)} />;
+  if (showUsers && isMember) return <UserListOverlay onClose={() => setShowUsers(false)} />;
 
   const pill = 'hr-pill text-[10px] min-[380px]:text-[11px] sm:text-xs px-1.5 min-[380px]:px-2 py-1 rounded-full bg-ai-900/60 border border-kin-500/30 text-washi/80 hover:text-washi hover:bg-ai-700/70 transition cursor-pointer whitespace-nowrap';
   const subBtn = 'hr-subbtn flex-1 min-h-14 py-2 rounded-xl bg-ai-900/85 border border-kin-500/35 text-sm text-washi/80 hover:bg-ai-700/70 hover:text-washi transition cursor-pointer flex flex-col items-center justify-center gap-1';
@@ -270,9 +273,11 @@ export default function TitleScreen() {
             <button onClick={handleShowEncyclopedia} className={subBtn}>
               <Icon name="book" size={20} className="text-kin-300" /> <Ruby>図鑑</Ruby>
             </button>
-            <button onClick={() => setShowUsers(true)} className={subBtn}>
-              <Icon name="users" size={20} className="text-kin-300" /> <Ruby>釣り人</Ruby>
-            </button>
+            {isMember && (
+              <button onClick={() => setShowUsers(true)} className={subBtn}>
+                <Icon name="users" size={20} className="text-kin-300" /> <Ruby>釣り人</Ruby>
+              </button>
+            )}
           </div>
 
           {/* 案内役: 遊んでいる途中の指差し案内の ON/OFF と、はじめから */}
