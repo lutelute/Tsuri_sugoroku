@@ -16,6 +16,7 @@ import { useGuideStore } from '../../store/useGuideStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { kuniUid, useKuniPocket } from '../../store/useKuniPocket';
 import type { KuniPerson } from '../../store/useKuniPocket';
+import { usePointLink } from '../../hooks/usePointLink';
 import { playBad, playBuild, playGood } from '../../utils/sound';
 import BottomSheet from '../fx/BottomSheet';
 import Icon from '../shared/Icon';
@@ -142,6 +143,7 @@ type PlanTab = (typeof PLAN_TABS)[number]['id'];
 const planTab = (b: Blueprint): PlanTab => (b.book || b.deep ? 'aqua' : b.big ? 'big' : 'usual');
 
 export function PlanSheet({ onClose, onPick, onBook, big = false }: { onClose: () => void; onPick: (bp: Blueprint) => void; /** さかなの ずかんを開く */ onBook: () => void; big?: boolean }) {
+  const linked = usePointLink();
   const nation = useKuniStore(s => s.nation);
   const census = useKuniStore(s => s.census);
   const [tab, setTab] = useState<PlanTab>(big ? 'big' : 'usual');
@@ -155,7 +157,7 @@ export function PlanSheet({ onClose, onPick, onBook, big = false }: { onClose: (
   list.sort((a, b) => top(b.bp) - top(a.bp) || (a.bp.book ?? (a.bp.deep ? 200 + a.bp.deep : a.bp.ch)) - (b.bp.book ?? (b.bp.deep ? 200 + b.bp.deep : b.bp.ch)));
   return (
     <BottomSheet wide label={T.plan} onClose={onClose}>
-      <SheetHead title={T.plan} lead={tab === 'big' ? T.bigLead : tab === 'aqua' ? T.aquaLead : T.planLead} onClose={onClose}><CrewCount n={countOf(nation.items, 'daiku')} /><IdeaCount n={nation.idea} /></SheetHead>
+      <SheetHead title={T.plan} lead={tab === 'big' ? T.bigLead : tab === 'aqua' ? T.aquaLead : linked ? T.planLeadHelp : T.planLead} onClose={onClose}><CrewCount n={countOf(nation.items, 'daiku')} /><IdeaCount n={nation.idea} /></SheetHead>
       <Tabs tabs={PLAN_TABS} on={tab} onPick={setTab} />
       {tab === 'aqua' && <button type="button" className="kn-btn fi-tobook" onClick={onBook}><KuniGlyph name="book" size={24} />{T.fiBook}<b>{kinds}/{KIND_COUNT}</b></button>}
       <ul className="kn-plans">
@@ -226,7 +228,8 @@ export function BagSheet({ onClose, onPick, slot, onSlot }: { onClose: () => voi
   );
 }
 
-export function NationSheet({ onClose }: { onClose: () => void }) {
+export function NationSheet({ onPoint, onClose }: { onPoint: () => void; onClose: () => void }) {
+  const linked = usePointLink();
   const nation = useKuniStore(s => s.nation);
   const c = useKuniStore(s => s.census);
   const hasBackup = useKuniStore(s => s.hasBackup);
@@ -294,6 +297,7 @@ export function NationSheet({ onClose }: { onClose: () => void }) {
       {hasBackup && (
         <button type="button" className="kn-btn is-wide" onClick={() => { st.swapBackup(); onClose(); }}>{T.backup}<small>（{T.backupSub}）</small></button>
       )}
+      {!linked && <button type="button" className="kn-cut" onClick={onPoint}>{T.parentTitle}</button>}
       <div className="h-4" />
     </BottomSheet>
   );

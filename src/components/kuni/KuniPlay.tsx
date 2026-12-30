@@ -51,6 +51,8 @@ import type { NetCard } from './KuniUmi';
 import { BagSheet, CraftSheet, ItemPic, LackList, NationSheet, PlaceHint, PlanSheet } from './KuniSheets';
 import { ChapterCard, QuestList, StorySheet } from './KuniStory';
 import type { StoryTab } from './KuniStory';
+import { PointSheet } from './KuniPoints';
+import { usePointLink } from '../../hooks/usePointLink';
 import KuniGlyph from './KuniGlyph';
 import { FolkCard, SeaSheet, SeaTags } from './KuniSea';
 import type { FamilyPick, SeaCell } from './KuniSea';
@@ -59,7 +61,7 @@ import { blueprintPicture, bossFace, itemIcon, setMixIcons, tilePicture, toolIco
 import { KUNI_TEXT as T, kuniText } from './kuniText';
 import type { MugenTab } from './kuniText';
 
-type SheetId = 'craft' | 'plan' | 'nation' | 'bag' | 'story' | 'mugen' | 'sea' | 'fish' | 'keys' | null;
+type SheetId = 'craft' | 'plan' | 'nation' | 'bag' | 'story' | 'mugen' | 'sea' | 'fish' | 'keys' | 'point' | null;
 /** キーで ひらく紙。同じキーで とじる */
 const SHEET_KEYS: Partial<Record<string, Exclude<SheetId, null>>> = { e: 'bag', c: 'craft', b: 'plan', g: 'mugen', m: 'sea', h: 'keys' };
 /** ほる道具 */
@@ -159,6 +161,7 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
   const [mode, setMode] = useState<ViewMode>('orbit');
   const [night, setNight] = useState(false);
   const [sheet, setSheet] = useState<SheetId>(null);
+  const linked = usePointLink();
   const [storyTab, setStoryTab] = useState<StoryTab>('story');
   const [ghost, setGhost] = useState<GhostState | null>(null);
   const [tip, setTip] = useState<{ id: number; text: string; good?: boolean } | null>(null);
@@ -319,7 +322,7 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
     });
     const onLock = () => setLocked(document.pointerLockElement === canvas);
     document.addEventListener('pointerlockchange', onLock);
-    if (import.meta.env.DEV) (window as unknown as { __kuni?: unknown }).__kuni = { engine: e, store: useKuniStore, zones: ZONES, works: BLUEPRINTS, findSpot };
+    if (import.meta.env.DEV) (window as unknown as { __kuni?: unknown }).__kuni = { engine: e, store: useKuniStore, pocket: useKuniPocket, zones: ZONES, works: BLUEPRINTS, findSpot };
     return () => {
       off();
       document.removeEventListener('pointerlockchange', onLock);
@@ -1343,11 +1346,12 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
       } }} />}
       {sheet === 'plan' && <PlanSheet big={asked?.at === 'plan' && !asked.pick} onClose={() => setSheet(null)} onPick={startPlan} onBook={() => setSheet('fish')} />}
       {sheet === 'fish' && <FishSheet onClose={() => setSheet(null)} />}
-      {sheet === 'nation' && <NationSheet onClose={() => setSheet(null)} />}
+      {sheet === 'nation' && <NationSheet onPoint={() => setSheet('point')} onClose={() => setSheet(null)} />}
       {sheet === 'bag' && <BagSheet onClose={() => setSheet(null)} onPick={toBar} slot={slot} onSlot={setSlot} />}
       {sheet === 'mugen' && <MugenSheet tab={mugenTab} onTab={setMugenTab} inPit={!!pit} onClose={() => setSheet(null)} onSettle={() => startPlan(homeBlueprint(Math.max(1, homeLv), SEA), true)} onDive={dive} onSea={plunge} onKabuto={() => { setCraftWant('kabuto1'); setSheet('craft'); }} />}
       {sheet === 'keys' && <DousaSheet way={way} done={did[way].done} can={mine && !pit && !sailing && !riding} sea={depth > 0} onStart={startDousa} onClose={() => setSheet(null)} />}
       {sheet === 'sea' && <SeaSheet at={seaAt} onClose={() => { setSheet(null); setSeaAt(null); }} onPick={c => setSeaAt(c)} onFind={find} onGo={go} onGrow={grow} onTown={raise} onLink={connect} onFamily={family} onView={() => { setSheet(null); setMode('orbit'); engine.current?.overview(); }} />}
+      {sheet === 'point' && <PointSheet onClose={() => setSheet(null)} />}
       {sheet === 'story' && <StorySheet tab={storyTab} onClose={() => setSheet(null)} />}
 
       {/* 知らせ: 別の端末の島・すごろくの素材・たからばこ・章が進んだ・段が上がった */}
@@ -1358,7 +1362,7 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
       ) : arrived ? (
         <Card onClose={() => useKuniStore.getState().clearArrived()}>
           {rested > 0 && <><p className="kn-card-p">{T.rested}</p><GiftList items={{ kakera: rested }} /></>}
-          {greet && <><h3 className="font-brush">{T.greet}</h3><p className="kn-card-p">{T.greetHow}</p></>}
+          {greet && <><h3 className="font-brush">{T.greet}</h3><p className="kn-card-p">{linked ? T.greetHowHelp : T.greetHow}</p></>}
           {moved > 0 && <><h3 className="font-brush">{kuniText.moved(moved)}</h3><p className="kn-card-p">{T.movedHow}</p></>}
           {learnt.length > 0 && <><h3 className="font-brush">{T.learnt}</h3><p className="kn-card-p">{T.learntLead}</p><ul className="kn-newbp">{learnt.flatMap(k => TOWN_PLANS[k] ?? []).map(id => BLUEPRINTS.find(b => b.id === id)!).map(b => <li key={b.id}><img src={blueprintPicture(b)} alt="" draggable={false} />{b.name}</li>)}</ul></>}
           {Object.entries(arrived).some(([k, n]) => k !== 'kakera' || n > rested) && <>{!greet && <p className="kn-card-p">{T.arrived}</p>}<GiftList items={{ ...arrived, ...(arrived.kakera ? { kakera: arrived.kakera - rested } : {}) }} /></>}

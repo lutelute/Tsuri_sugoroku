@@ -7,13 +7,16 @@ const env = vi.hoisted(() => {
     getItem: (k: string) => mem.get(k) ?? null,
     setItem: (k: string, v: string) => { if (env.full) throw new Error('quota'); mem.set(k, v); },
     removeItem: (k: string) => { mem.delete(k); },
+    key: (i: number) => [...mem.keys()][i] ?? null,
+    get length() { return mem.size; },
   };
   const env = { mem, full: false, balance: 30, seen: new Map<string, number>(), mode: 'ok' as 'ok' | 'lost' | 'down', calls: [] as URL[] };
   return env;
 });
 vi.mock('../utils/storage', () => ({ getUid: () => null }));
 
-import { cleanUrl, clearPending, draw, listPeople, readBalance, readLink, readPending, takeUrlFromHash, savedUrl, writeLink } from './otetsudai';
+import { kuniKey, writeJson } from '../store/useKuniPocket';
+import { cleanUrl, clearPending, draw, hasLink, isInvited, listPeople, namesFor, namesInUse, readBalance, readLink, readPending, takeUrlFromHash, savedUrl, watchLink, writeLink } from './otetsudai';
 
 const URL1 = 'https://script.google.com/macros/s/AKfy_test-1/exec';
 const link = { url: URL1, user: 'てすと', label: 'てすとさん' };
@@ -102,5 +105,41 @@ describe('おてつだいポイントの引きかえ', () => {
     expect(readLink()).toEqual(link);
     writeLink(null);
     expect(readLink()).toBeNull();
+  });
+
+  it('選べる名前に、ほかのアカウントの人と、ほかの くにで使っている名前は出ない', () => {
+    const who = (name: string, uid = '') => ({ name, label: name, uid, balance: 1 });
+    const list = [who('a', 'u1'), who('b', 'u2'), who('c'), who('d')];
+    const names = (uid: string | null) => namesFor(list, uid, namesInUse()).map(p => p.name);
+    expect(names('u2')).toEqual(['b', 'c', 'd']);
+    expect(names(null)).toEqual(['c', 'd']);
+    // 同じ iPad の ほかの くに（u9）が c を使っている。自分の くにの控えは数えない
+    writeJson(kuniKey('point', 'u9'), { url: URL1, user: 'c', label: 'c' });
+    writeLink({ url: URL1, user: 'd', label: 'd' });
+    expect(names(null)).toEqual(['d']);
+  });
+
+  it('つないだか どうかが すぐ わかる。引きかえの途中も つながっている うちに入れる', async () => {
+    const seen: boolean[] = [];
+    const off = watchLink(() => seen.push(hasLink()));
+    expect(hasLink()).toBe(false);
+    writeLink(link);
+    writeLink(null);
+    off();
+    writeLink(link);
+    expect(seen).toEqual([true, false]);
+    env.mode = 'lost';
+    await draw(link, 1);
+    writeLink(null);
+    expect(hasLink()).toBe(true);
+  });
+
+  it('おうちの人のリンクで名前を選べるのは、1回つなぐまで', () => {
+    vi.stubGlobal('window', { location: { hash: `#otetsudai=${encodeURIComponent(URL1)}`, pathname: '/x/', search: '' }, history: { replaceState: vi.fn() } });
+    takeUrlFromHash();
+    expect(isInvited()).toBe(true);
+    writeLink(link);
+    expect(isInvited()).toBe(false);
+    expect(savedUrl()).toBe(URL1);
   });
 });

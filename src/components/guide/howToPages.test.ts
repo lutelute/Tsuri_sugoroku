@@ -21,16 +21,22 @@ describe('遊び方のページ', () => {
   });
 
   it('文章は短い（1ページ2行まで・1行60字まで）', () => {
-    for (const p of Object.values(HOWTO_PAGES).flat()) {
-      expect(p.lines.length).toBeLessThanOrEqual(2);
-      for (const l of p.lines) expect(l.length).toBeLessThanOrEqual(60);
+    for (const p of Object.values(HOWTO_PAGES).flat()) for (const lines of [p.lines, p.helped ?? []]) {
+      expect(lines.length).toBeLessThanOrEqual(2);
+      for (const l of lines) expect(l.length).toBeLessThanOrEqual(60);
     }
+  });
+
+  it('ポイントが無い人の文には「おてつだい」が出ない（つないだ人だけに出す）', () => {
+    const all = Object.values(HOWTO_PAGES).flat();
+    expect(all.filter(p => [p.title, ...p.lines].some(l => /おてつだい|ポイントちょう/.test(l))).map(p => p.id)).toEqual([]);
+    expect(all.filter(p => p.helped?.some(l => l.includes('おてつだい'))).map(p => p.id)).toEqual(['k-four', 'k-story']);
   });
 
   it('漢字にはすべてふりがなが振られる', () => {
     const texts = [
       ...Object.values(HOWTO_MODE_LABEL),
-      ...Object.values(HOWTO_PAGES).flat().flatMap(p => [p.title, ...p.lines]),
+      ...Object.values(HOWTO_PAGES).flat().flatMap(p => [p.title, ...p.lines, ...(p.helped ?? [])]),
     ];
     const missing = texts.flatMap(t => unreadKanji(t).map(k => `${k}（${t}）`));
     expect(missing).toEqual([]);

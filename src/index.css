@@ -3621,7 +3621,8 @@ rt {
 .kn-sure { margin-top: 12px; padding: 12px; border-radius: 14px; border: 2px solid #c8402a; background: #fff3e6; text-align: center; font-weight: 700; }
 .kn-sure .kn-pair { margin-top: 10px; }
 .kn-who { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
-.kn-cut { display: block; min-height: 40px; margin: 14px auto 0; font-size: 12px; color: #6b5a44; text-decoration: underline; }
+.kn-cut { display: block; min-height: 44px; margin: 14px auto 0; font-size: 12px; color: #6b5a44; text-decoration: underline; }
+@media (max-width: 480px) { .kn-count { gap: 4px; } .kn-count > .kn-btn { min-width: 44px; padding-inline: 4px; } .kn-count > p { gap: 3px; } }
 
 .kn-card.is-tale { max-width: 460px; }
 .kn-card .kn-kame { margin: 0 auto; }

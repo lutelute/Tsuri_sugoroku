@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useGuideStore } from '../../store/useGuideStore';
 import type { HowToMode } from '../../store/useGuideStore';
+import { usePointLink } from '../../hooks/usePointLink';
 import { useReducedMotion } from '../fx/useReducedMotion';
 import { HOWTO_MODE_LABEL, HOWTO_PAGES } from './howToPages';
 import HowToDiagram from './HowToDiagrams';
@@ -25,6 +26,7 @@ export default function HowToPlayOverlay() {
 function HowToPanel({ initialMode }: { initialMode: HowToMode }) {
   const close = useGuideStore(s => s.closeHowTo);
   const reduced = useReducedMotion();
+  const linked = usePointLink();
   const [mode, setMode] = useState<HowToMode>(initialMode);
   const [page, setPage] = useState(0);
   // もくじ（ページの題の一覧）。ページが多いので、調べたい題へじかに飛べるようにする
@@ -141,7 +143,7 @@ function HowToPanel({ initialMode }: { initialMode: HowToMode }) {
             <h3 className="font-mincho text-lg font-bold text-kin-300 leading-snug"><Ruby>{p.title}</Ruby></h3>
           </div>
           <div className="mt-1.5 space-y-1.5 min-h-[5.5em]">
-            {p.lines.map(l => (
+            {(linked && p.helped ? p.helped : p.lines).map(l => (
               <p key={l} className="text-[14px] leading-relaxed text-washi/90"><Ruby>{l}</Ruby></p>
             ))}
           </div>

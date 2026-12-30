@@ -11,6 +11,7 @@ import { SEA } from '../../game/kuni/world';
 import { glowIndex } from '../../game/kuni/fishArt';
 import type { GlowId } from '../../game/kuni/fishArt';
 import { hasMouse } from '../../utils/keys';
+import { usePointLink } from '../../hooks/usePointLink';
 import { DousaMini } from './DousaArt';
 
 const KOYA = BLUEPRINTS.find(b => b.id === 'koya')!;
@@ -76,6 +77,7 @@ export function KuniGather() {
 }
 /** 4つの遊びが、いえの ちがう所を受けもつ */
 export function KuniFour() {
+  const linked = usePointLink();
   const corner = (x: number, y: number, k: number, pic: ReactNode, from: string, what: string) => (
     <g>
       <rect x={x} y={y} width={96} height={60} rx={9} fill="#24496e" stroke={KIN} strokeWidth="1.5" />
@@ -87,7 +89,7 @@ export function KuniFour() {
   return (
     <>
       {corner(6, 12, 0, <Item k="kawara" x={30} y={32} s={36} />, 'しまで ほる・やく', 'もの')}
-      {corner(6, 88, 1, <Item k="daiku" x={30} y={107} s={34} />, 'すごろく・おてつだい', 'て')}
+      {corner(6, 88, 1, <Item k="daiku" x={30} y={107} s={34} />, linked ? 'すごろく・おてつだい' : 'すごろくで とまる', 'て')}
       {corner(218, 12, 2, <Item k="sakana" x={242} y={32} s={36} />, 'さかなを つる', 'ひと')}
       {corner(218, 88, 3, <image href={blueprintPicture(BLUEPRINTS.find(b => b.id === 'nagaya')!)} x={221} y={91} width={38} height={36} />, 'まちづくりで たてる', 'かたち')}
       <g stroke={KIN} strokeWidth="3" strokeLinecap="round" fill="none"><path d="M104 42q14 4 18 18M104 118q14-4 18-14M216 42q-14 4-18 18M216 118q-14-4-18-14" /></g>
@@ -219,6 +221,7 @@ export function KuniYokai() {
   );
 }
 export function KuniStory() {
+  const linked = usePointLink();
   const bulb = (x: number, y: number, s = 1) => (
     <g transform={`translate(${x} ${y}) scale(${s})`} stroke="#2a2118" strokeWidth="1.4" strokeLinejoin="round">
       <path d="M0-15a12 12 0 0 1 7 21v5h-14v-5a12 12 0 0 1 7-21Z" fill="#f6cf4f" />
@@ -234,9 +237,13 @@ export function KuniStory() {
       <Kana x={77} y={57} size={11} fill="#2a2118">できた！</Kana>
       <Kana x={62} y={86}>おねがい</Kana>
       <rect x={10} y={98} width={104} height={34} rx={8} fill="#24496e" stroke={KIN} strokeWidth="2" />
-      <path d="M32 110c-6-8-15 0-8 8l8 8 8-8c7-8-2-16-8-8Z" fill="#f2a7b8" />
-      <Kana x={76} y={119} size={12}>1ポイント</Kana>
-      <Kana x={62} y={148}>おてつだい</Kana>
+      {linked ? (
+        <>
+          <path d="M32 110c-6-8-15 0-8 8l8 8 8-8c7-8-2-16-8-8Z" fill="#f2a7b8" />
+          <Kana x={76} y={119} size={12}>1ポイント</Kana>
+        </>
+      ) : <image href={facePicture('takara', 'side')} x={47} y={100} width={30} height={30} style={{ imageRendering: 'pixelated' }} />}
+      <Kana x={62} y={148}>{linked ? 'おてつだい' : 'たからばこ'}</Kana>
       <path d="M118 44q24 4 30 24M118 115q24-4 30-22" fill="none" stroke={KIN} strokeWidth="3" strokeLinecap="round" />
       <g className="kn-d-pop" style={at(0.8)}>{bulb(166, 78, 1.25)}</g>
       <Kana x={166} y={120} size={11} fill={KIN}>ひらめき</Kana>

@@ -1,21 +1,19 @@
-// くにづくり: おはなし（章・おねがい・村のおねがい）、はつめい、おてつだいポイントの引きかえ。章が進んだときの札もここ。
-import { useEffect, useState } from 'react';
+// くにづくり: おはなし（章・おねがい・村のおねがい）と はつめい。章が進んだときの札もここ。
+// 「おてつだい」の見出しは、ポイント帳に つないだ くにだけに出す（KuniPoints）。
+import { useState } from 'react';
 import { itemName } from '../../game/kuni/blocks';
 import type { Items } from '../../game/kuni/blocks';
 import { INVENTIONS, LAST_CHAPTER, askOf, askReady, chapterOf, chaptersOf, newIn, skipCost } from '../../game/kuni/story';
 import type { Quest } from '../../game/kuni/story';
-import { CREW } from '../../game/kuni/crew';
 import { personName } from '../../game/kuni/nation';
 import { useKuniStore } from '../../store/useKuniStore';
-import { useAuthStore } from '../../store/useAuthStore';
-import { kuniUid } from '../../store/useKuniPocket';
-import { cleanUrl, clearPending, draw, listPeople, readBalance, readLink, readPending, savedUrl, writeLink } from '../../lib/otetsudai';
-import type { PointLink, PointPerson } from '../../lib/otetsudai';
-import { playBad, playCardFlip, playFanfare, playGood } from '../../utils/sound';
+import { usePointLink } from '../../hooks/usePointLink';
+import { playBad, playGood } from '../../utils/sound';
 import BottomSheet from '../fx/BottomSheet';
 import Confetti from '../fx/Confetti';
 import Icon from '../shared/Icon';
 import KuniGlyph from './KuniGlyph';
+import { Points } from './KuniPoints';
 import { IdeaCount, ItemPic, SheetHead, Tabs } from './KuniSheets';
 import { blueprintPicture, tilePicture } from './engine/icons';
 import { KUNI_TEXT as T, kuniText } from './kuniText';
@@ -68,12 +66,14 @@ export function Kame({ size = 64 }: { size?: number }) {
 
 export function StorySheet({ tab: first = 'story', onClose }: { tab?: StoryTab; onClose: () => void }) {
   const nation = useKuniStore(s => s.nation);
-  const [tab, setTab] = useState<StoryTab>(first);
+  const [pick, setTab] = useState<StoryTab>(first);
+  const linked = usePointLink();
   if (!nation) return null;
+  const tab = pick === 'points' && !linked ? 'story' : pick;
   return (
     <BottomSheet wide label={T.story} onClose={onClose}>
       <SheetHead title={tab === 'story' ? T.story : tab === 'invent' ? T.invent : T.points} lead={tab === 'invent' ? T.inventLead : tab === 'points' ? T.pointLead : undefined} onClose={onClose}><IdeaCount n={nation.idea} /></SheetHead>
-      <Tabs tabs={TABS} on={tab} onPick={setTab} />
+      <Tabs tabs={linked ? TABS : TABS.filter(t => t.id !== 'points')} on={tab} onPick={setTab} />
       {tab === 'story' ? <Tale /> : tab === 'invent' ? <Inventions /> : <Points />}
       <div className="h-4" />
     </BottomSheet>
@@ -128,113 +128,6 @@ function Inventions() {
         </li>
       ))}
     </ul>
-  );
-}
-
-// ===== おてつだいポイント =====
-
-function Points() {
-  const [link, setLink] = useState<PointLink | null>(readLink);
-  return link ? <Exchange link={link} onCut={() => { writeLink(null); setLink(null); }} /> : <Connect onDone={l => { writeLink(l); setLink(l); playGood(); }} />;
-}
-
-/** おうちの人が、いちどだけ つなぐ */
-function Connect({ onDone }: { onDone: (l: PointLink) => void }) {
-  const uid = useAuthStore(s => (s.isGuest ? null : s.user?.uid ?? null));
-  const [text, setText] = useState(savedUrl);
-  const [people, setPeople] = useState<PointPerson[] | null>(null);
-  const [state, setState] = useState<'idle' | 'wait' | 'bad' | 'net'>('idle');
-  const go = async () => {
-    const url = cleanUrl(text);
-    if (!url) { setState('bad'); return; }
-    setState('wait');
-    try {
-      const list = await listPeople(url, uid);
-      const me = uid ? list.find(p => p.uid === uid) : undefined;
-      if (me) onDone({ url, user: me.name, label: me.label });
-      else { setPeople(list); setState('idle'); }
-    } catch { setState('net'); }
-  };
-  return (
-    <div className="kn-points">
-      <p className="kn-lead"><KuniGlyph name="helper" size={20} />{T.pointZero}。{T.pointRate}</p>
-      <h4 className="kn-h4">{T.parentTitle}</h4>
-      {people ? (
-        <>
-          <p className="kn-lead">{T.parentWho}</p>
-          <div className="kn-who">{people.map(p => <button key={p.name} type="button" className="kn-btn" onClick={() => onDone({ url: cleanUrl(text)!, user: p.name, label: p.label })}>{p.label}</button>)}</div>
-        </>
-      ) : (
-        <>
-          <p className="kn-lead">{T.parentLead}</p>
-          <label className="kn-name"><input value={text} onChange={e => { setText(e.target.value); setState('idle'); }} inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="https://script.google.com/…/exec" aria-label={T.parentTitle} /></label>
-          <button type="button" className="kn-btn is-kin is-wide" disabled={state === 'wait' || !text.trim()} onClick={() => void go()}>{state === 'wait' ? T.pointWait : T.parentGo}</button>
-        </>
-      )}
-      {state === 'bad' && <p className="kn-hint">{T.parentBad}</p>}
-      {state === 'net' && <p className="kn-hint">{T.pointNet}</p>}
-    </div>
-  );
-}
-
-function Exchange({ link, onCut }: { link: PointLink; onCut: () => void }) {
-  const [balance, setBalance] = useState<number | null>(null);
-  const [n, setN] = useState(1);
-  const [sure, setSure] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [held, setHeld] = useState(() => readPending() !== null);
-  const [tries, setTries] = useState(0);
-  useEffect(() => {
-    let off = false;
-    readBalance(link).then(b => { if (!off) { setBalance(b); setMsg(null); } }, () => { if (!off) setMsg(T.pointNet); });
-    return () => { off = true; };
-  }, [link, tries]);
-  const have = Math.max(0, balance ?? 0);
-  const amount = Math.max(1, Math.min(n, have));
-  const go = async () => {
-    setBusy(true);
-    setSure(false);
-    const owner = kuniUid();
-    const r = await draw(link, amount);
-    // 待っている間に 別の人の くにへ かわったら、控えを残しておく（その人が次に開いたとき、同じ番号で受け取る）
-    if (kuniUid() !== owner) return;
-    if (r.ok) {
-      useKuniStore.getState().credit(r.token, r.amount);
-      clearPending();
-      setBalance(r.balance);
-      setN(1);
-      setMsg(null);
-      playFanfare();
-    } else if (r.reason === 'short') { setBalance(r.balance); setMsg(T.pointShort); playBad(); } else { setMsg(T.pointNet); playBad(); }
-    setHeld(readPending() !== null);
-    setBusy(false);
-  };
-  return (
-    <div className="kn-points">
-      <div className="kn-bank">
-        <KuniGlyph name="helper" size={34} />
-        <p><small>{link.label}{'\u3000'}{T.pointHave}</small><b>{balance === null ? '…' : have}</b></p>
-      </div>
-      {msg && <p className="kn-hint">{msg}</p>}
-      {held ? (
-        <><p className="kn-lead">{T.pointHold}</p><button type="button" className="kn-btn is-kin is-wide" disabled={busy} onClick={() => void go()}>{busy ? T.pointWait : T.retry}</button></>
-      ) : balance === null ? (
-        msg ? <button type="button" className="kn-btn is-wide" onClick={() => { setMsg(null); setTries(v => v + 1); }}>{T.retry}</button> : <p className="kn-lead">{T.pointWait}</p>
-      ) : have < 1 ? <p className="kn-lead">{T.pointZero}</p> : (
-        <>
-          <div className="kn-count">
-            {[-10, -1].map(d => <button key={d} type="button" className="kn-btn" disabled={busy || amount <= 1} onClick={() => { setN(Math.max(1, amount + d)); setSure(false); playCardFlip(); }}>{d}</button>)}
-            <p><b>{amount}</b><Icon name="chevron" size={18} className="-rotate-90" /><KuniGlyph name="idea" size={30} /><b>{amount}</b><ItemPic k="daiku" size={32} /><b>{amount * CREW.point}</b></p>
-            {[1, 10].map(d => <button key={d} type="button" className="kn-btn" disabled={busy || amount >= have} onClick={() => { setN(Math.min(have, amount + d)); setSure(false); playCardFlip(); }}>+{d}</button>)}
-          </div>
-          {sure ? (
-            <div className="kn-sure"><p>{T.pointSure}</p><div className="kn-pair"><button type="button" className="kn-btn" onClick={() => setSure(false)}>{T.quit}</button><button type="button" className="kn-btn is-kin" onClick={() => void go()}>{T.pointYes}</button></div></div>
-          ) : <button type="button" className="kn-btn is-kin is-wide" disabled={busy} onClick={() => setSure(true)}>{busy ? T.pointWait : T.pointGo}</button>}
-        </>
-      )}
-      {!held && !busy && <button type="button" className="kn-cut" onClick={onCut}>{T.parentCut}</button>}
-    </div>
   );
 }
 

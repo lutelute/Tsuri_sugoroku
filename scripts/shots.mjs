@@ -1531,7 +1531,7 @@ const SCENES = [
     },
   },
   {
-    name: 'kuni-story', desc: 'くにづくり: おはなし・はつめい・おてつだいポイント',
+    name: 'kuni-story', desc: 'くにづくり: おはなし・はつめい',
     async run(t) {
       await t.kuniStart();
       await t.kuniChapter(4);
@@ -1542,9 +1542,6 @@ const SCENES = [
       await t.clickText('はつめい', { tags: '[role=tab]' });
       await t.wait(400);
       await t.shot('はつめい');
-      await t.clickText('おてつだい', { tags: '[role=tab]' });
-      await t.wait(400);
-      await t.shot('おてつだい');
     },
   },
   {

@@ -2,6 +2,9 @@
 // - つなぐ先の URL は、おうちの人が画面で入れる。リポジトリには書かない。
 // - 引き出しには1回ごとの印（token）を付け、送る前に控えを残す。返事が来なければ、同じ印でもう一度たずねる
 //   （ポイント帳は同じ印を二度引かない。くにの側も同じ印を二度足さない）。
+// - ポイントが無い人も遊ぶ。つないでいない くにでは「おてつだい」を画面に出さない（hasLink・hooks/usePointLink）。
+// - 1台の iPad を みんなで使う。端末が覚えたアドレスで つなげるのは、ポイント帳で その くにの持ち主に つながっている名前だけ。
+//   名前を選べるのは、アドレスを入れた（リンクで開いた）ときだけで、ほかの人の名前は出さない（namesFor）。
 import { kuniKey, readJson, writeJson } from '../store/useKuniPocket';
 
 /** つながる相手: ポイント帳の URL と、その中の名前 */
@@ -21,13 +24,17 @@ export function cleanUrl(text: string): string | null {
   return null;
 }
 
+/** おうちの人のリンクで開いた。つなぐまで、名前を選んでよい */
+let invited = false;
+export const isInvited = (): boolean => invited;
+
 /** おうちの人が送ったリンク（…#otetsudai=URL）で開いたら、URL を覚えて、番地から消す */
 export function takeUrlFromHash(): void {
   const m = /^#otetsudai=(.+)$/.exec(window.location.hash);
   if (!m) return;
   let url: string | null = null;
   try { url = cleanUrl(decodeURIComponent(m[1])); } catch { /* こわれたリンク */ }
-  if (url) writeJson(URL_KEY, url);
+  if (url) { writeJson(URL_KEY, url); invited = true; }
   window.history.replaceState(null, '', window.location.pathname + window.location.search);
 }
 export const savedUrl = (): string => cleanUrl(readJson<string>(URL_KEY) ?? '') ?? '';
@@ -39,8 +46,17 @@ export function readLink(): PointLink | null {
 }
 export function writeLink(l: PointLink | null): void {
   writeJson(kuniKey('point'), l);
-  if (l) writeJson(URL_KEY, l.url);
+  if (l) { writeJson(URL_KEY, l.url); invited = false; }
+  watchers.forEach(f => f());
 }
+const watchers = new Set<() => void>();
+/** つないだ・やめたときに知らせる */
+export function watchLink(f: () => void): () => void {
+  watchers.add(f);
+  return () => { watchers.delete(f); };
+}
+/** いまの くにが ポイント帳に つながっているか（引きかえの途中も） */
+export const hasLink = (): boolean => readLink() !== null || readPending() !== null;
 export function readPending(): PendingDraw | null {
   const p = readJson<PendingDraw>(kuniKey('draw'));
   return p && typeof p.token === 'string' && typeof p.amount === 'number' && cleanUrl(p.url ?? '') ? p : null;
@@ -73,6 +89,22 @@ export async function listPeople(url: string, uid: string | null): Promise<Point
     .map(v => ({ name: v.name as string, label: typeof v.displayName === 'string' && v.displayName ? v.displayName : (v.name as string), uid: typeof v.tsuriUid === 'string' ? v.tsuriUid : '', balance: Math.floor(num(v.balance)) }));
   return list.sort((a, b) => Number(uid !== null && b.uid === uid) - Number(uid !== null && a.uid === uid));
 }
+
+/** この端末の、ほかの くにで使っている名前 */
+export function namesInUse(): Set<string> {
+  const mine = kuniKey('point');
+  const names = new Set<string>();
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k || k === mine || !/^tsuri_kuni_point(_|$)/.test(k)) continue;
+    const user = readJson<Partial<PointLink>>(k)?.user;
+    if (typeof user === 'string') names.add(user);
+  }
+  return names;
+}
+/** その くに（uid）で選べる名前。ほかのアカウントの人と、ほかの くにで使っている名前は出さない */
+export const namesFor = (list: readonly PointPerson[], uid: string | null, used: ReadonlySet<string>): PointPerson[] =>
+  list.filter(p => (p.uid === '' || p.uid === uid) && !used.has(p.name));
 
 export async function readBalance(l: PointLink): Promise<number> {
   const r = await ask(l.url, { action: 'bank', user: l.user });

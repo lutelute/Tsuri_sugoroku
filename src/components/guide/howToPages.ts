@@ -35,6 +35,8 @@ export interface HowToPage {
   id: string;
   title: string;
   lines: string[];
+  /** おてつだいアプリの ポイント帳に つないだ人に見せる文（無ければ lines） */
+  helped?: string[];
   diagram: DiagramId;
   /** マウスのある機械（PC）でだけ出すページ */
   pc?: true;
@@ -45,6 +47,9 @@ export const HOWTO_MODE_LABEL: Record<HowToMode, string> = {
   city: 'まちづくり',
   kuni: 'くにづくり',
 };
+
+const FOUR_MORE = `さかなを ${speciesFor(2)}しゅるい つると、ひとが すみに くる。まちづくりで たてた ものは、せっけいずに なるよ。`;
+const IDEA_HOW = 'おねがいを かなえると「ひらめき」が もらえる。ひらめきで あたらしい ものを はつめい！';
 
 /** PC のページ（すごろくと まちづくりで同じ） */
 const keysPage = (id: string): HowToPage => ({
@@ -216,7 +221,8 @@ export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
     },
     {
       id: 'k-four', title: '4つの あそびで いえが できる', diagram: 'kuni-four',
-      lines: [`いしや かわらは しまで。だいくさんは すごろくと おてつだい（1ポイントで ${CREW.point}にん）で くる。`, `さかなを ${speciesFor(2)}しゅるい つると、ひとが すみに くる。まちづくりで たてた ものは、せっけいずに なるよ。`],
+      lines: ['いしや かわらは しまで。だいくさんは、すごろくで とまるたびに くる。', FOUR_MORE],
+      helped: [`いしや かわらは しまで。だいくさんは すごろくと おてつだい（1ポイントで ${CREW.point}にん）で くる。`, FOUR_MORE],
     },
     {
       id: 'k-dig', title: 'ほる・おく', diagram: 'kuni-dig',
@@ -244,7 +250,8 @@ export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
     },
     {
       id: 'k-story', title: 'おはなしと はつめい', diagram: 'kuni-story',
-      lines: ['おねがいを かなえると「ひらめき」が もらえる。ひらめきで あたらしい ものを はつめい！', `おてつだいの 1ポイントで、ひらめき 1こと だいくさん ${CREW.point}にん。`],
+      lines: [IDEA_HOW, 'むらの おねがいや、ちかの たからばこでも もらえるよ。'],
+      helped: [IDEA_HOW, `おてつだいの 1ポイントで、ひらめき 1こと だいくさん ${CREW.point}にん。`],
     },
     {
       id: 'k-forge', title: 'どうぐを どこまでも つよく', diagram: 'kuni-forge',
