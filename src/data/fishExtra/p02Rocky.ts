@@ -132,7 +132,7 @@ export const PACK: FishPack = {
     {
       id: 'akaobishimahaze', name: 'アカオビシマハゼ', rarity: 'common', points: 110,
       regions: ['tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '体に黒っぽい横じまが並び、雄の背びれや尻びれに赤い帯が出る小型のハゼ。内湾の石やカキ殻の間にすみ、小さな底にすむ小さな生き物を食べる。',
+      description: '体に黒っぽい横じまが並び、雄の背びれや尻びれに赤い帯が出る小型のハゼ。内湾の石やカキ殻の間にすみ、底にすむ小さな生き物を食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#84715a', accentColor: '#c7b995', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'normal', size: 'small' },
       weight: { min: 0.003, max: 0.025 }, season: '春〜秋', habitat: '堤防', difficulty: 2,
@@ -150,7 +150,7 @@ export const PACK: FishPack = {
     {
       id: 'dorome', name: 'ドロメ', rarity: 'common', points: 130,
       regions: ['tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '潮だまりで見られる、太い頭をした暗茶色のハゼ。石陰にかくれて小さな生き物を食べ、小針に付けたイソメでも釣れる。',
+      description: '潮だまりで見られる、太い頭をした暗い茶色のハゼ。石陰にかくれて小さな生き物を食べ、小針に付けたイソメでも釣れる。',
       emoji: '🐟',
       appearance: { bodyColor: '#919472', accentColor: '#d9d7b5', bodyShape: 'elongated', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.005, max: 0.06 }, season: '春〜秋', habitat: '磯', difficulty: 1,
@@ -860,7 +860,7 @@ export const PACK: FishPack = {
     {
       id: 'kasuriishimochi', name: 'カスリイシモチ', rarity: 'rare', points: 700,
       regions: ['kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 3,
-      description: '暗茶色の体をもち、体の横の線や尾の付け根の黒いもようが目立つこともある。サンゴ礁や岩場の暗いすき間にかくれるテンジクダイのなかま。',
+      description: '暗い茶色の体をもち、体の横の線や尾の付け根の黒いもようが目立つこともある。サンゴ礁や岩場の暗いすき間にかくれるテンジクダイのなかま。',
       emoji: '🐟',
       appearance: { bodyColor: '#84715a', accentColor: '#c7b995', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.005, max: 0.08 }, season: '通年', habitat: '磯', difficulty: 2,
@@ -868,7 +868,7 @@ export const PACK: FishPack = {
     {
       id: 'houraihimeji', name: 'ホウライヒメジ', rarity: 'rare', points: 750,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: 'あごに二本のひげがあり、尾の付け根に大きな黒い鞍状斑をもつ。岩場に近い砂と小石の底で、ひげを使い小さな生き物を探す。',
+      description: 'あごに二本のひげがあり、尾の付け根に大きな黒いもようをもつ。岩場に近い砂と小石の底で、ひげを使い小さな生き物を探す。',
       emoji: '🐟',
       appearance: { bodyColor: '#dc8b70', accentColor: '#f3d1b0', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'large' },
       weight: { min: 0.05, max: 1.2 }, season: '通年', habitat: '磯', difficulty: 3,
@@ -902,7 +902,7 @@ export const PACK: FishPack = {
     {
       id: 'kihassoku', name: 'キハッソク', rarity: 'rare', points: 650,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '暗茶色の体を黄色い縦線が走る魚。岩のすき間にかくれて小魚やエビ、カニを食べ、皮膚から毒を含む粘液を出すことがある。',
+      description: '暗い茶色の体を黄色い縦線が走る魚。岩のすき間にかくれて小魚やエビ、カニを食べ、皮膚から毒を含む粘液を出すことがある。',
       emoji: '🐟',
       appearance: { bodyColor: '#4b5050', accentColor: '#93998c', bodyShape: 'standard', pattern: 'stripes', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.01, max: 0.15 }, season: '通年', habitat: '磯', difficulty: 4,
@@ -938,7 +938,7 @@ export const PACK: FishPack = {
     {
       id: 'kanmonhata', name: 'カンモンハタ', rarity: 'rare', points: 550,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '体じゅうに茶色の小斑が密に並ぶ、浅いサンゴ礁のハタ。岩の穴をかくれ家にして小魚やエビ、カニを捕らえる。',
+      description: '体じゅうに茶色の小さな点がびっしり並ぶ、浅いサンゴ礁のハタ。岩の穴をかくれ家にして小魚やエビ、カニを捕らえる。',
       emoji: '🐟',
       appearance: { bodyColor: '#bba985', accentColor: '#e5dcc1', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.03, max: 0.6 }, season: '通年', habitat: '磯', difficulty: 2,
@@ -980,7 +980,7 @@ export const PACK: FishPack = {
     {
       id: 'kumadorikaeruankou', name: 'クマドリカエルアンコウ', rarity: 'legendary', points: 1600,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 4,
-      description: '顔や体の模様が歌舞伎の隈取りを思わせる魚。サンゴ礁や岩場で胸びれを使って移動し、頭のルアーを振って小魚をさそう。',
+      description: '顔や体の模様が歌舞伎のくま取りを思わせる魚。サンゴ礁や岩場で胸びれを使って移動し、頭のルアーを振って小魚をさそう。',
       emoji: '🐟',
       appearance: { bodyColor: '#ddd0a8', accentColor: '#f3eed8', bodyShape: 'standard', pattern: 'stripes', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.01, max: 0.3 }, season: '通年', habitat: '磯', difficulty: 5,

@@ -60,7 +60,7 @@ export const PACK: FishPack = {
     {
       id: 'yoshiebi', name: 'ヨシエビ', rarity: 'common', points: 120,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '内湾や河口のどろの底にすむエビで、体は灰色から緑がかった茶色を帯びる。底びき網などでとられ、天ぷらや塩ゆでで味わう。',
+      description: '内湾や河口のどろの底にすむエビで、体は灰色から緑がかった茶色を帯びる。底引きあみなどでとられ、天ぷらや塩ゆでで味わう。',
       emoji: '🦐',
       appearance: { bodyColor: '#a3a587', accentColor: '#e0dfc4', bodyShape: 'elongated', pattern: 'gradient', finStyle: 'small', size: 'medium' },
       weight: { min: 0.01, max: 0.06 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -78,7 +78,7 @@ export const PACK: FishPack = {
     {
       id: 'akaebi', name: 'アカエビ', rarity: 'common', points: 140,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '赤みを帯びた小さなエビで、浅い海の砂とどろの底にすむ。底びき網でとられ、かき揚げや干しエビに利用される。',
+      description: '赤みを帯びた小さなエビで、浅い海の砂とどろの底にすむ。底引きあみでとられ、かき揚げや干しエビに利用される。',
       emoji: '🦐',
       appearance: { bodyColor: '#db9a84', accentColor: '#f3d6c3', bodyShape: 'elongated', pattern: 'spots', finStyle: 'small', size: 'small' },
       weight: { min: 0.002, max: 0.012 }, season: '通年', habitat: '沖合', difficulty: 1,
@@ -87,7 +87,7 @@ export const PACK: FishPack = {
     {
       id: 'toraebi', name: 'トラエビ', rarity: 'common', points: 150,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '体に茶色の帯模様がある小型のエビ。西日本の底びき網で小エビとして水揚げされ、から揚げやかき揚げに使う。',
+      description: '体に茶色の帯模様がある小型のエビ。西日本の底引きあみで小エビとして水揚げされ、から揚げやかき揚げに使う。',
       emoji: '🦐',
       appearance: { bodyColor: '#cba182', accentColor: '#edddbe', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'small', size: 'small' },
       weight: { min: 0.002, max: 0.012 }, season: '通年', habitat: '沖合', difficulty: 2,
@@ -95,7 +95,7 @@ export const PACK: FishPack = {
     {
       id: 'kishiebi', name: 'キシエビ', rarity: 'common', points: 80,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '長さ八センチほどの小エビで、日本沿岸の底びき網でとられる。殻がやわらかく、素揚げやかき揚げ、汁物に使える。',
+      description: '長さ八センチほどの小エビで、日本沿岸の底引きあみでとられる。殻がやわらかく、素揚げやかき揚げ、汁物に使える。',
       emoji: '🦐',
       appearance: { bodyColor: '#d3a596', accentColor: '#eed8c7', bodyShape: 'elongated', pattern: 'spots', finStyle: 'small', size: 'small' },
       weight: { min: 0.002, max: 0.01 }, season: '通年', habitat: '沖合', difficulty: 3,
@@ -175,7 +175,7 @@ export const PACK: FishPack = {
     {
       id: 'yamatoshijimi', name: 'ヤマトシジミ', rarity: 'common', points: 90,
       regions: ['hokkaido', 'tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '川の水と海水が混ざる川と海の水がまざる所にすむシジミ。黒っぽい殻を持ち、宍道湖などでとれ、みそ汁の具として人気がある。',
+      description: '川と海の水がまざる所にすむシジミ。黒っぽい殻を持ち、宍道湖などでとれ、みそ汁の具として人気がある。',
       emoji: '🐚',
       appearance: { bodyColor: '#595b43', accentColor: '#aaa681', bodyShape: 'shell_bivalve', pattern: 'gradient', finStyle: 'small', size: 'small' },
       weight: { min: 0.002, max: 0.012 }, season: '通年', habitat: '河口', difficulty: 3,
@@ -202,7 +202,7 @@ export const PACK: FishPack = {
     {
       id: 'sarubougai', name: 'サルボウガイ', rarity: 'common', points: 120,
       regions: ['kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: 'アカガイに似た小型の二枚貝で、殻にまわりに広がる筋が並ぶ。有明海などのどろの底でとれ、煮つけや佃煮に加工される。',
+      description: 'アカガイに似た小型の二枚貝で、殻に外へ広がる筋が並ぶ。有明海などのどろの底でとれ、煮つけや佃煮に加工される。',
       emoji: '🐚',
       appearance: { bodyColor: '#a08b6b', accentColor: '#d5c5a2', bodyShape: 'shell_bivalve', pattern: 'stripes', finStyle: 'small', size: 'small' },
       weight: { min: 0.01, max: 0.06 }, season: '通年', habitat: '干潟', difficulty: 3,
@@ -219,7 +219,7 @@ export const PACK: FishPack = {
     {
       id: 'sudaregai', name: 'スダレガイ', rarity: 'common', points: 140,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '楕円形の殻に太い成長線と茶色の模様がある二枚貝。浅い海の砂の底で底びき網に入り、酒むしや焼き貝に使われる。',
+      description: 'だ円形の殻に太い成長線と茶色の模様がある二枚貝。浅い海の砂の底で底引きあみに入り、酒むしや焼き貝に使われる。',
       emoji: '🐚',
       appearance: { bodyColor: '#c0a383', accentColor: '#e6d4b5', bodyShape: 'shell_bivalve', pattern: 'spots', finStyle: 'small', size: 'medium' },
       weight: { min: 0.03, max: 0.18 }, season: '通年', habitat: '沖合', difficulty: 2,
@@ -246,7 +246,7 @@ export const PACK: FishPack = {
     {
       id: 'itayagai', name: 'イタヤガイ', rarity: 'common', points: 90,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '扇形の殻に太いまわりに広がる筋があり、左右の殻で膨らみが異なる。浅い海の砂の底にすみ、貝柱を刺身や煮物で味わう。',
+      description: '扇形の殻に外へ広がる太い筋があり、左右の殻で膨らみが異なる。浅い海の砂の底にすみ、貝柱を刺身や煮物で味わう。',
       emoji: '🐚',
       appearance: { bodyColor: '#d09a7b', accentColor: '#efd4b2', bodyShape: 'shell_bivalve', pattern: 'gradient', finStyle: 'small', size: 'medium' },
       weight: { min: 0.03, max: 0.15 }, season: '通年', habitat: '沖合', difficulty: 2,
@@ -309,7 +309,7 @@ export const PACK: FishPack = {
     {
       id: 'kobushime', name: 'コブシメ', rarity: 'uncommon', points: 240,
       regions: ['kyushu'], minEquipmentLevel: 1,
-      description: 'サンゴ礁にすむ大型のコウイカのなかまで、体にまだら模様が出る。エギでも釣れ、厚い身を刺身や炒め物などに使う。',
+      description: 'サンゴ礁にすむ大型のコウイカのなかまで、体にまだら模様が出る。エギでも釣れ、厚い身を刺身やいため物などに使う。',
       emoji: '🦑',
       appearance: { bodyColor: '#999077', accentColor: '#d6cbb2', bodyShape: 'squid', pattern: 'spots', finStyle: 'small', size: 'large' },
       weight: { min: 0.5, max: 8.0 }, season: '通年', habitat: '磯', difficulty: 2,
@@ -403,7 +403,7 @@ export const PACK: FishPack = {
     {
       id: 'akagai', name: 'アカガイ', rarity: 'uncommon', points: 240,
       regions: ['tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '殻に多数のまわりに広がる筋があり、血液にヘモグロビンを含む二枚貝。内湾のどろの底にすみ、赤い身はすし種として知られる。',
+      description: '殻に外へ広がる筋がたくさんあり、血液にヘモグロビンを含む二枚貝。内湾のどろの底にすみ、赤い身はすし種として知られる。',
       emoji: '🐚',
       appearance: { bodyColor: '#aa8c6a', accentColor: '#ddc7a3', bodyShape: 'shell_bivalve', pattern: 'stripes', finStyle: 'small', size: 'medium' },
       weight: { min: 0.05, max: 0.3 }, season: '通年', habitat: '沖合', difficulty: 3,
@@ -430,7 +430,7 @@ export const PACK: FishPack = {
     {
       id: 'ezoishikagegai', name: 'エゾイシカゲガイ', rarity: 'uncommon', points: 300,
       regions: ['hokkaido', 'tohoku'], minEquipmentLevel: 1,
-      description: '殻にまわりに広がる筋と細かなでっぱりがある北の海の二枚貝。岩手県などで養殖され、黄色い足を刺身やすし種に利用する。',
+      description: '殻に外へ広がる筋と細かなでっぱりがある北の海の二枚貝。岩手県などで養殖され、黄色い足を刺身やすし種に利用する。',
       emoji: '🐚',
       appearance: { bodyColor: '#d2b17d', accentColor: '#eed8af', bodyShape: 'shell_bivalve', pattern: 'stripes', finStyle: 'small', size: 'small' },
       weight: { min: 0.03, max: 0.12 }, season: '通年', habitat: '沖合', difficulty: 2,
@@ -439,7 +439,7 @@ export const PACK: FishPack = {
     {
       id: 'azumanishiki', name: 'アズマニシキ', rarity: 'uncommon', points: 320,
       regions: ['tohoku', 'kanto', 'chubu', 'kinki'], minEquipmentLevel: 2,
-      description: '扇形の殻に細かなまわりに広がる筋が並ぶ二枚貝。足糸で岩などに付着して暮らし、焼き貝や酒むしにして食べられる。',
+      description: '扇形の殻に外へ広がる細かな筋が並ぶ二枚貝。足糸で岩などに付着して暮らし、焼き貝や酒むしにして食べられる。',
       emoji: '🐚',
       appearance: { bodyColor: '#c8958a', accentColor: '#ecd0b6', bodyShape: 'shell_bivalve', pattern: 'gradient', finStyle: 'small', size: 'small' },
       weight: { min: 0.02, max: 0.12 }, season: '通年', habitat: '磯', difficulty: 3,
@@ -473,7 +473,7 @@ export const PACK: FishPack = {
     {
       id: 'arasujikemangai', name: 'アラスジケマンガイ', rarity: 'uncommon', points: 400,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '殻に粗いまわりに広がる筋が並ぶ南の海の二枚貝。沖縄の干潟などでとれ、汁物や酒むしといった料理に利用される。',
+      description: '殻に外へ広がるあらい筋が並ぶ南の海の二枚貝。沖縄の干潟などでとれ、汁物や酒むしといった料理に利用される。',
       emoji: '🐚',
       appearance: { bodyColor: '#d1c39b', accentColor: '#eee4c7', bodyShape: 'shell_bivalve', pattern: 'stripes', finStyle: 'small', size: 'small' },
       weight: { min: 0.01, max: 0.04 }, season: '通年', habitat: '干潟', difficulty: 3,
@@ -491,7 +491,7 @@ export const PACK: FishPack = {
     {
       id: 'akazaebi', name: 'アカザエビ', rarity: 'rare', points: 525,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 3,
-      description: '長いはさみ脚を持つオレンジ色のエビで、深い海の砂とどろの底にすむ。駿河湾などの底びき網でとられ、焼き物や蒸し物に使われる。',
+      description: '長いはさみ脚を持つオレンジ色のエビで、深い海の砂とどろの底にすむ。駿河湾などの底引きあみでとられ、焼き物や蒸し物に使われる。',
       emoji: '🦐',
       appearance: { bodyColor: '#e59b7a', accentColor: '#f4cfab', bodyShape: 'elongated', pattern: 'gradient', finStyle: 'small', size: 'medium' },
       weight: { min: 0.05, max: 0.3 }, season: '通年', habitat: '深海', difficulty: 4,
@@ -516,7 +516,7 @@ export const PACK: FishPack = {
     {
       id: 'aburagani', name: 'アブラガニ', rarity: 'rare', points: 600,
       regions: ['hokkaido'], minEquipmentLevel: 2,
-      description: 'タラバガニに似た青紫色の大型エビやカニのなかまで、甲羅中央のとげは四本。北の海の深場にすみ、脚の身をゆでたり焼いたりして食べる。',
+      description: 'タラバガニに似た青紫色の大型のカニのなかまで、甲羅中央のとげは四本。北の海の深場にすみ、脚の身をゆでたり焼いたりして食べる。',
       emoji: '🦀',
       appearance: { bodyColor: '#9495a0', accentColor: '#d5d4cc', bodyShape: 'crab', pattern: 'spots', finStyle: 'small', size: 'large' },
       weight: { min: 0.5, max: 3.0 }, season: '通年', habitat: '深海', difficulty: 3,
@@ -628,7 +628,7 @@ export const PACK: FishPack = {
     {
       id: 'shin', name: '蜃', rarity: 'mythical', points: 4500,
       regions: ['chubu'], minEquipmentLevel: 5,
-      description: '蜃気楼を生む気を吐くとされた伝説の生き物。大きなハマグリとして描かれることがあり、吐いた気の中に楼閣が現れるという。',
+      description: '蜃気楼を生む気を吐くとされた伝説の生き物。大きなハマグリとして描かれることがあり、吐いた気の中にりっぱな建物が現れるという。',
       emoji: '🐚',
       appearance: { bodyColor: '#b6a78d', accentColor: '#e6d6b7', bodyShape: 'shell_bivalve', pattern: 'gradient', finStyle: 'small', size: 'huge' },
       weight: { min: 100.0, max: 800.0 }, season: '通年', habitat: '沖合', difficulty: 5,

@@ -86,7 +86,7 @@ export const PACK: FishPack = {
     {
       id: 'tenagadara', name: 'テナガダラ', rarity: 'common', points: 120,
       regions: ['hokkaido', 'tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '鼻先が丸く、胸びれが長いソコダラのなかま。底引きあみやあみに混じり、白身の魚として食べられる。',
+      description: '鼻先が丸く、胸びれが長いソコダラのなかま。底引きあみなどに混じり、白身の魚として食べられる。',
       emoji: '🐟',
       appearance: { bodyColor: '#969397', accentColor: '#cfcbcc', bodyShape: 'elongated', pattern: 'gradient', finStyle: 'long', size: 'large' },
       weight: { min: 0.2, max: 3 }, season: '通年', habitat: '深海', difficulty: 2,
@@ -110,7 +110,7 @@ export const PACK: FishPack = {
     {
       id: 'babagarei', name: 'ババガレイ', rarity: 'common', points: 110,
       regions: ['hokkaido', 'tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '厚い体を多くのぬめりがおおうカレイ。三陸ではナメタガレイと呼ばれ、冬の煮つけとして人気がありている。',
+      description: '厚い体を多くのぬめりがおおうカレイ。三陸ではナメタガレイと呼ばれ、冬の煮つけとして人気がある。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7b68', accentColor: '#c9bcaa', bodyShape: 'flat', pattern: 'gradient', finStyle: 'normal', size: 'large' },
       weight: { min: 0.3, max: 3 }, season: '通年', habitat: '深海', difficulty: 2,
@@ -127,7 +127,7 @@ export const PACK: FishPack = {
     {
       id: 'yanaginomai', name: 'ヤナギノマイ', rarity: 'common', points: 130,
       regions: ['hokkaido', 'tohoku', 'chubu'], minEquipmentLevel: 1,
-      description: 'うすい茶色を帯びた体で、北の海の海の中ほどに群れをつくるメバルのなかま。あみや長いなわの釣りでとれ、煮つけや汁物にする。',
+      description: 'うすい茶色を帯びた体で、北の海の中ほどに群れをつくるメバルのなかま。あみや長いなわの釣りでとれ、煮つけや汁物にする。',
       emoji: '🐟',
       appearance: { bodyColor: '#b28c59', accentColor: '#e4d0a1', bodyShape: 'standard', pattern: 'spots', finStyle: 'spiky', size: 'medium' },
       weight: { min: 0.15, max: 0.9 }, season: '通年', habitat: '深海', difficulty: 2,
@@ -267,7 +267,7 @@ export const PACK: FishPack = {
     {
       id: 'nanyoukinme', name: 'ナンヨウキンメ', rarity: 'uncommon', points: 240,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: 'キンメダイよりも体のはばが広く、赤い体をしたなかま。伊豆諸島や高知沖などの深場で、長いなわの釣りや釣りでねらえる。',
+      description: 'キンメダイよりも体のはばが広く、赤い体をしたなかま。伊豆諸島や高知沖などの深場で、長いなわの釣りなどでねらえる。',
       emoji: '🐟',
       appearance: { bodyColor: '#dc5554', accentColor: '#f2b8a6', bodyShape: 'standard', pattern: 'gradient', finStyle: 'normal', size: 'large' },
       weight: { min: 0.3, max: 3 }, season: '通年', habitat: '深海', difficulty: 2,
@@ -293,7 +293,7 @@ export const PACK: FishPack = {
     {
       id: 'hiuchidai', name: 'ヒウチダイ', rarity: 'uncommon', points: 330,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '平たく体のはばが広い体をもち、側線に大きなうろこが並ぶ。深場の底引きあみで揚がり、産地では食用として人気がある。',
+      description: '平たくてはばの広い体をもち、側線に大きなうろこが並ぶ。深場の底引きあみで揚がり、産地では食用として人気がある。',
       emoji: '🐟',
       appearance: { bodyColor: '#d47c79', accentColor: '#efd1bf', bodyShape: 'standard', pattern: 'gradient', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.1, max: 1 }, season: '通年', habitat: '深海', difficulty: 3,
@@ -435,7 +435,7 @@ export const PACK: FishPack = {
     {
       id: 'benimatoudai', name: 'ベニマトウダイ', rarity: 'uncommon', points: 240,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '赤い体に大きな目をもち、口を前へ突き出せる深海魚。土佐湾などの深い海底近くにすみ、底引きあみで見つかりる。',
+      description: '赤い体に大きな目をもち、口を前へ突き出せる深海魚。土佐湾などの深い海底近くにすみ、底引きあみで見つかる。',
       emoji: '🐟',
       appearance: { bodyColor: '#d47c79', accentColor: '#efd1bf', bodyShape: 'flat', pattern: 'gradient', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.04, max: 0.5 }, season: '通年', habitat: '深海', difficulty: 2,
@@ -509,7 +509,7 @@ export const PACK: FishPack = {
     {
       id: 'susukihadaka', name: 'ススキハダカ', rarity: 'rare', points: 600,
       regions: ['kanto', 'chubu', 'kinki'], minEquipmentLevel: 3,
-      description: '尾の付け根の上下にある光る器官の並びで雌雄を区別できる。熊野灘などで見つかりる、深い海の中ほど性の小魚。',
+      description: '尾の付け根の上下にある光る器官の並びで雌雄を区別できる。熊野灘などで見つかる、深い海の中ほどにすむ小魚。',
       emoji: '🐟',
       appearance: { bodyColor: '#bacad0', accentColor: '#edf1ed', bodyShape: 'elongated', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.002, max: 0.03 }, season: '通年', habitat: '深海', difficulty: 2,
@@ -533,7 +533,7 @@ export const PACK: FishPack = {
     {
       id: 'yokoeso', name: 'ヨコエソ', rarity: 'rare', points: 560,
       regions: ['hokkaido', 'tohoku', 'kanto', 'chubu', 'shikoku'], minEquipmentLevel: 2,
-      description: '黒く細長い体に光る器官が並び、口にはするどい歯がある。深い海の中ほどを泳ぎ、調査船の網などで見つかりる。',
+      description: '黒く細長い体に光る器官が並び、口にはするどい歯がある。深い海の中ほどを泳ぎ、調査船の網などで見つかる。',
       emoji: '🐟',
       appearance: { bodyColor: '#303a46', accentColor: '#606974', bodyShape: 'elongated', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.005, max: 0.05 }, season: '通年', habitat: '深海', difficulty: 2,
@@ -567,7 +567,7 @@ export const PACK: FishPack = {
     {
       id: 'mitsumatayariuo', name: 'ミツマタヤリウオ', rarity: 'rare', points: 560,
       regions: ['hokkaido', 'tohoku', 'kanto', 'chubu', 'shikoku'], minEquipmentLevel: 2,
-      description: '雌は黒く細長い体とあごひげをもち、雄はずっと小さい。深海の海の中ほどを泳ぐ魚で、子どもの魚は目が長い柄の先に付く。',
+      description: '雌は黒く細長い体とあごひげをもち、雄はずっと小さい。深い海の中ほどを泳ぐ魚で、子どもの魚は目が長い柄の先に付く。',
       emoji: '🐟',
       appearance: { bodyColor: '#303a46', accentColor: '#606974', bodyShape: 'eel', pattern: 'spots', finStyle: 'long', size: 'medium' },
       weight: { min: 0.005, max: 0.15 }, season: '通年', habitat: '深海', difficulty: 3,
@@ -609,7 +609,7 @@ export const PACK: FishPack = {
     {
       id: 'yabaneunagi', name: 'ヤバネウナギ', rarity: 'rare', points: 600,
       regions: ['kanto', 'chubu', 'kyushu'], minEquipmentLevel: 3,
-      description: '短い体の後半で背びれと尻びれが広がり、矢羽のように見える。小笠原や九州南東の深海から見つかりている。',
+      description: '短い体の後半で背びれと尻びれが広がり、矢羽のように見える。小笠原や九州南東の深海から見つかっている。',
       emoji: '🐟',
       appearance: { bodyColor: '#303a46', accentColor: '#606974', bodyShape: 'eel', pattern: 'gradient', finStyle: 'long', size: 'small' },
       weight: { min: 0.003, max: 0.04 }, season: '通年', habitat: '深海', difficulty: 2,
@@ -617,7 +617,7 @@ export const PACK: FishPack = {
     {
       id: 'nutaunagi', name: 'ヌタウナギ', rarity: 'rare', points: 640,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: 'あごをもたず、刺激を受けると多量の粘液を出す魚。海底で動物を食べ、地域によっては筒などを使ってとれる。',
+      description: 'あごをもたず、刺激を受けると多量の粘液を出す魚。海底で動物を食べ、地域によっては筒などを使ってとる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7b68', accentColor: '#c9bcaa', bodyShape: 'eel', pattern: 'gradient', finStyle: 'long', size: 'medium' },
       weight: { min: 0.05, max: 0.5 }, season: '通年', habitat: '深海', difficulty: 3,
@@ -634,7 +634,7 @@ export const PACK: FishPack = {
     {
       id: 'nyuudoukajika', name: 'ニュウドウカジカ', rarity: 'rare', points: 560,
       regions: ['hokkaido', 'tohoku'], minEquipmentLevel: 2,
-      description: '大きな頭とやわらかな体をもつ、北太平洋の深海魚。海底近くで暮らし、深海調査や底引きあみで見つかりる。',
+      description: '大きな頭とやわらかな体をもつ、北太平洋の深海魚。海底近くで暮らし、深海調査や底引きあみで見つかる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8b7b68', accentColor: '#c9bcaa', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'large' },
       weight: { min: 0.5, max: 5 }, season: '通年', habitat: '深海', difficulty: 2,
@@ -644,7 +644,7 @@ export const PACK: FishPack = {
     {
       id: 'kagomatoudai', name: 'カゴマトウダイ', rarity: 'legendary', points: 1500,
       regions: ['chubu', 'shikoku', 'kyushu'], minEquipmentLevel: 4,
-      description: '大きな目と左右に平たい体をもつ、赤みを帯びた深海魚。土佐湾などの底引きあみで見つかりるマトウダイのなかま。',
+      description: '大きな目と左右に平たい体をもつ、赤みを帯びた深海魚。土佐湾などの底引きあみで見つかるマトウダイのなかま。',
       emoji: '🐟',
       appearance: { bodyColor: '#d47c79', accentColor: '#efd1bf', bodyShape: 'flat', pattern: 'gradient', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.03, max: 0.4 }, season: '通年', habitat: '深海', difficulty: 5,
@@ -737,7 +737,7 @@ export const PACK: FishPack = {
     {
       id: 'sangoiwashi', name: 'サンゴイワシ', rarity: 'legendary', points: 1400,
       regions: ['chubu', 'shikoku'], minEquipmentLevel: 3,
-      description: 'おなか側に光る器官が並ぶ、銀色を帯びた小魚。水深三百メートルより深い所の海底近くにすみ、底引きあみで見つかりる。',
+      description: 'おなか側に光る器官が並ぶ、銀色を帯びた小魚。水深三百メートルより深い所の海底近くにすみ、底引きあみで見つかる。',
       emoji: '🐟',
       appearance: { bodyColor: '#bacad0', accentColor: '#edf1ed', bodyShape: 'elongated', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.005, max: 0.08 }, season: '通年', habitat: '深海', difficulty: 4,
@@ -781,7 +781,7 @@ export const PACK: FishPack = {
     {
       id: 'demenigisu', name: 'デメニギス', rarity: 'mythical', points: 4800,
       regions: ['hokkaido', 'tohoku'], minEquipmentLevel: 5,
-      description: '透明な頭の中に、上を向くつつの形の目をもつ。深海の海の中ほどで暮らし、目を前に向けることもできる。',
+      description: '透明な頭の中に、上を向くつつの形の目をもつ。深い海の中ほどで暮らし、目を前に向けることもできる。',
       emoji: '🐟',
       appearance: { bodyColor: '#667681', accentColor: '#b5bec2', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.005, max: 0.05 }, season: '通年', habitat: '深海', difficulty: 5,

@@ -195,7 +195,7 @@ export const PACK: FishPack = {
     {
       id: 'kanmuribera', name: 'カンムリベラ', rarity: 'common', points: 120,
       regions: ['kyushu'], minEquipmentLevel: 1,
-      description: '大きくなると頭が張り出す大型のベラ。子どもの魚と大人の魚で色が大きく異なり、サンゴ礁でエビやカニのなかまや貝などを食べる。',
+      description: '大きくなると頭が張り出す大型のベラ。子どもの魚と大人の魚で色が大きく異なり、サンゴ礁でエビやカニ、貝などを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#5b9a8c', accentColor: '#4c8d87', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'normal', size: 'large' },
       weight: { min: 0.05, max: 1.5 }, season: '通年', habitat: '磯', difficulty: 3,
@@ -315,7 +315,7 @@ export const PACK: FishPack = {
     {
       id: 'hatatatehaze', name: 'ハタタテハゼ', rarity: 'common', points: 100,
       regions: ['kyushu'], minEquipmentLevel: 1,
-      description: '前の背びれが旗のように長く、体の後半は赤い。すあなの上で浮かび、流れてくるプランクトンを食べる。',
+      description: '前の背びれが旗のように長く、体の後半は赤い。巣穴の上で浮かび、流れてくるプランクトンを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#eae6d8', accentColor: '#b85240', bodyShape: 'elongated', pattern: 'gradient', finStyle: 'long', size: 'small' },
       weight: { min: 0.003, max: 0.02 }, season: '通年', habitat: '磯', difficulty: 2,
@@ -374,7 +374,7 @@ export const PACK: FishPack = {
     {
       id: 'togechouchouuo', name: 'トゲチョウチョウウオ', rarity: 'common', points: 90,
       regions: ['kyushu'], minEquipmentLevel: 1,
-      description: '白い体に斜めの線が入り、背びれの一部が糸状に伸びる。サンゴ礁でポリプや底生の小さな生き物などをついばむ。',
+      description: '白い体に斜めの線が入り、背びれの一部が糸状に伸びる。サンゴ礁でポリプや底の小さな生き物などをついばむ。',
       emoji: '🐟',
       appearance: { bodyColor: '#eee8c4', accentColor: '#e6c84c', bodyShape: 'flat', pattern: 'stripes', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.02, max: 0.2 }, season: '通年', habitat: '磯', difficulty: 3,
@@ -437,7 +437,7 @@ export const PACK: FishPack = {
     {
       id: 'murasamemongara', name: 'ムラサメモンガラ', rarity: 'common', points: 80,
       regions: ['kyushu'], minEquipmentLevel: 1,
-      description: '顔に青い線、体に黒や白の帯があるモンガラのなかま。浅いサンゴ礁で、丈夫な歯を使って貝やエビやカニを食べる。',
+      description: '顔に青い線、体に黒や白の帯があるモンガラのなかま。浅いサンゴ礁で、丈夫な歯を使って貝やエビ、カニを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b1a57b', accentColor: '#9c9275', bodyShape: 'flat', pattern: 'stripes', finStyle: 'spiky', size: 'medium' },
       weight: { min: 0.03, max: 0.5 }, season: '通年', habitat: '磯', difficulty: 1,
@@ -498,7 +498,7 @@ export const PACK: FishPack = {
     {
       id: 'hananagamochinouo', name: 'ハナナガモチノウオ', rarity: 'uncommon', points: 400,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '口先が長く、目の周囲からまわりに広がる線が伸びるベラ。サンゴや岩の周りを泳ぎ、小魚やエビ、カニを捕らえる。',
+      description: '口先が長く、目の周りから外へ線が広がるベラ。サンゴや岩の周りを泳ぎ、小魚やエビ、カニを捕らえる。',
       emoji: '🐟',
       appearance: { bodyColor: '#acb68a', accentColor: '#82946b', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.03, max: 0.5 }, season: '通年', habitat: '磯', difficulty: 3,
@@ -603,7 +603,7 @@ export const PACK: FishPack = {
     {
       id: 'yamabukihaze', name: 'ヤマブキハゼ', rarity: 'uncommon', points: 400,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: 'うすい体に山吹色の点のもようが並ぶハゼ。サンゴ礁の砂地でテッポウエビと同じすあなを使い、穴の外で周囲を見張る。',
+      description: 'うすい体に山吹色の点のもようが並ぶハゼ。サンゴ礁の砂地でテッポウエビと同じ巣穴を使い、穴の外で周囲を見張る。',
       emoji: '🐟',
       appearance: { bodyColor: '#dcd19f', accentColor: '#d8c58b', bodyShape: 'elongated', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.005, max: 0.05 }, season: '通年', habitat: '磯', difficulty: 3,
@@ -611,7 +611,7 @@ export const PACK: FishPack = {
     {
       id: 'gingahaze', name: 'ギンガハゼ', rarity: 'uncommon', points: 200,
       regions: ['kyushu'], minEquipmentLevel: 1,
-      description: '黄色や灰色の体に青白い小さな点が散るハゼ。内湾の砂とどろの底でテッポウエビとすあなを共有し、入口で見張りをする。',
+      description: '黄色や灰色の体に青白い小さな点が散るハゼ。内湾の砂とどろの底でテッポウエビと巣穴を共有し、入口で見張りをする。',
       emoji: '🐟',
       appearance: { bodyColor: '#e3ce4b', accentColor: '#d8bf3c', bodyShape: 'elongated', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.005, max: 0.04 }, season: '通年', habitat: '河口', difficulty: 1,
@@ -619,7 +619,7 @@ export const PACK: FishPack = {
     {
       id: 'kubiakahaze', name: 'クビアカハゼ', rarity: 'uncommon', points: 240,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '頭の後ろの赤茶色の帯と青白い小点が目立つハゼ。サンゴ礁の砂と小石の底で、テッポウエビと同じすあなに暮らす。',
+      description: '頭の後ろの赤茶色の帯と青白い小点が目立つハゼ。サンゴ礁の砂と小石の底で、テッポウエビと同じ巣穴に暮らす。',
       emoji: '🐟',
       appearance: { bodyColor: '#d2bfa0', accentColor: '#c9b18a', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'normal', size: 'small' },
       weight: { min: 0.003, max: 0.02 }, season: '通年', habitat: '磯', difficulty: 2,
@@ -635,7 +635,7 @@ export const PACK: FishPack = {
     {
       id: 'hatatateshinobihaze', name: 'ハタタテシノビハゼ', rarity: 'uncommon', points: 320,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '前の背びれが長く伸び、体には赤茶色の点のもようが並ぶ。サンゴ礁の砂地で、テッポウエビとすあなを共有する。',
+      description: '前の背びれが長く伸び、体には赤茶色の点のもようが並ぶ。サンゴ礁の砂地で、テッポウエビと巣穴を共有する。',
       emoji: '🐟',
       appearance: { bodyColor: '#d4cfaa', accentColor: '#d3bf8a', bodyShape: 'elongated', pattern: 'spots', finStyle: 'normal', size: 'small' },
       weight: { min: 0.003, max: 0.025 }, season: '通年', habitat: '磯', difficulty: 1,
@@ -668,7 +668,7 @@ export const PACK: FishPack = {
     {
       id: 'gomachouchouuo', name: 'ゴマチョウチョウウオ', rarity: 'uncommon', points: 240,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '白っぽい体にゴマのような黒い小点が散る。サンゴ礁の浅い場所で、底生の小さな生き物や藻などをついばむ。',
+      description: '白っぽい体にゴマのような黒い小点が散る。サンゴ礁の浅い場所で、底の小さな生き物や藻などをついばむ。',
       emoji: '🐟',
       appearance: { bodyColor: '#dddcc2', accentColor: '#d7cb8b', bodyShape: 'flat', pattern: 'stripes', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.02, max: 0.18 }, season: '通年', habitat: '磯', difficulty: 2,
@@ -686,7 +686,7 @@ export const PACK: FishPack = {
     {
       id: 'sudarechouchouuo', name: 'スダレチョウチョウウオ', rarity: 'uncommon', points: 320,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '細い帯がすだれのように並び、尾の手前に太い黒帯がある。サンゴ礁でポリプや底生の小さな生き物をついばむ。',
+      description: '細い帯がすだれのように並び、尾の手前に太い黒帯がある。サンゴ礁でポリプや底の小さな生き物をついばむ。',
       emoji: '🐟',
       appearance: { bodyColor: '#dedbb2', accentColor: '#d8c459', bodyShape: 'flat', pattern: 'stripes', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.02, max: 0.2 }, season: '通年', habitat: '磯', difficulty: 1,
@@ -756,7 +756,7 @@ export const PACK: FishPack = {
     {
       id: 'akebonohaze', name: 'アケボノハゼ', rarity: 'rare', points: 500,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: 'うすい体の後半が紫から赤に染まる小魚。やや深い礁斜面のすあなの上に浮かび、流れてくるプランクトンを食べる。',
+      description: 'うすい体の後半が紫から赤に染まる小魚。やや深い礁斜面の巣穴の上に浮かび、流れてくるプランクトンを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#d6c9d9', accentColor: '#825276', bodyShape: 'elongated', pattern: 'gradient', finStyle: 'long', size: 'small' },
       weight: { min: 0.003, max: 0.02 }, season: '通年', habitat: '磯', difficulty: 2,
@@ -764,7 +764,7 @@ export const PACK: FishPack = {
     {
       id: 'yanodatehaze', name: 'ヤノダテハゼ', rarity: 'rare', points: 550,
       regions: ['kyushu'], minEquipmentLevel: 3,
-      description: '白っぽい体に赤茶色の斜め帯が入り、尾に赤い模様がある。サンゴ礁の砂地でテッポウエビとすあなを共有する。',
+      description: '白っぽい体に赤茶色の斜め帯が入り、尾に赤い模様がある。サンゴ礁の砂地でテッポウエビと巣穴を共有する。',
       emoji: '🐟',
       appearance: { bodyColor: '#dfd6b7', accentColor: '#c57454', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'normal', size: 'small' },
       weight: { min: 0.003, max: 0.025 }, season: '通年', habitat: '磯', difficulty: 3,
@@ -781,7 +781,7 @@ export const PACK: FishPack = {
     {
       id: 'nichirindatehaze', name: 'ニチリンダテハゼ', rarity: 'rare', points: 650,
       regions: ['kyushu'], minEquipmentLevel: 3,
-      description: '大きな前の背びれの黒い丸い斑が目印のハゼ。サンゴ礁の砂の底でテッポウエビとすあなを共有し、外で見張りをする。',
+      description: '大きな前の背びれの黒い丸い斑が目印のハゼ。サンゴ礁の砂の底でテッポウエビと巣穴を共有し、外で見張りをする。',
       emoji: '🐟',
       appearance: { bodyColor: '#ddd1ae', accentColor: '#c8ad71', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'normal', size: 'small' },
       weight: { min: 0.003, max: 0.025 }, season: '通年', habitat: '磯', difficulty: 2,
@@ -814,7 +814,7 @@ export const PACK: FishPack = {
     {
       id: 'umizukichouchouuo', name: 'ウミヅキチョウチョウウオ', rarity: 'rare', points: 500,
       regions: ['kyushu'], minEquipmentLevel: 3,
-      description: '黄色みのある体の後方に大きな黒い丸斑がある。サンゴ礁の斜面を泳ぎ、底生の小さな生き物やポリプなどを食べる。',
+      description: '黄色みのある体の後方に大きな黒い丸斑がある。サンゴ礁の斜面を泳ぎ、底の小さな生き物やポリプなどを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#d7ca85', accentColor: '#d7bd57', bodyShape: 'flat', pattern: 'stripes', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.02, max: 0.2 }, season: '通年', habitat: '磯', difficulty: 3,
@@ -841,7 +841,7 @@ export const PACK: FishPack = {
     {
       id: 'onihatatatedai', name: 'オニハタタテダイ', rarity: 'rare', points: 650,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '大人の魚は額にでっぱりができ、目の上も盛り上がる。サンゴ礁の周りで暮らし、底生の小さな生き物などをついばむ。',
+      description: '大人の魚は額にでっぱりができ、目の上も盛り上がる。サンゴ礁の周りで暮らし、底の小さな生き物などをついばむ。',
       emoji: '🐟',
       appearance: { bodyColor: '#988460', accentColor: '#8b7b57', bodyShape: 'flat', pattern: 'stripes', finStyle: 'long', size: 'medium' },
       weight: { min: 0.03, max: 0.4 }, season: '通年', habitat: '磯', difficulty: 3,
@@ -850,7 +850,7 @@ export const PACK: FishPack = {
     {
       id: 'shimahatatatedai', name: 'シマハタタテダイ', rarity: 'rare', points: 700,
       regions: ['kyushu'], minEquipmentLevel: 3,
-      description: '茶色の体に白い帯が走り、背びれが高く伸びる。サンゴ礁の斜面や岩陰にすみ、底生の小さな生き物を食べる。',
+      description: '茶色の体に白い帯が走り、背びれが高く伸びる。サンゴ礁の斜面や岩陰にすみ、底の小さな生き物を食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b4a57f', accentColor: '#b09c73', bodyShape: 'flat', pattern: 'stripes', finStyle: 'long', size: 'medium' },
       weight: { min: 0.03, max: 0.4 }, season: '通年', habitat: '磯', difficulty: 4,
@@ -909,7 +909,7 @@ export const PACK: FishPack = {
     {
       id: 'nishikiteguri', name: 'ニシキテグリ', rarity: 'rare', points: 700,
       regions: ['kyushu'], minEquipmentLevel: 2,
-      description: '青や橙の曲線模様が体を彩る小さなネズッポのなかま。サンゴのがれ場にすみ、小型のエビやカニなどを探して食べる。',
+      description: '青やオレンジ色の曲線模様が体を彩る小さなネズッポのなかま。サンゴのがれ場にすみ、小型のエビやカニなどを探して食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#43a3a0', accentColor: '#5b9fa3', bodyShape: 'standard', pattern: 'stripes', finStyle: 'large', size: 'small' },
       weight: { min: 0.003, max: 0.025 }, season: '通年', habitat: '磯', difficulty: 2,
@@ -1036,7 +1036,7 @@ export const PACK: FishPack = {
     {
       id: 'meganemochinouo', name: 'メガネモチノウオ', rarity: 'mythical', points: 3500,
       regions: ['kyushu'], minEquipmentLevel: 5,
-      description: '大人の魚の大きなこぶと厚いくちびるが目立つ、ナポレオンフィッシュの名で知られるベラ。サンゴ礁で貝やエビやカニなどを食べる。',
+      description: '大人の魚の大きなこぶと厚いくちびるが目立つ、ナポレオンフィッシュの名で知られるベラ。サンゴ礁で貝やエビ、カニなどを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#649d8a', accentColor: '#659586', bodyShape: 'standard', pattern: 'stripes', finStyle: 'normal', size: 'huge' },
       weight: { min: 5, max: 150 }, season: '通年', habitat: '磯', difficulty: 5,
@@ -1054,7 +1054,7 @@ export const PACK: FishPack = {
     {
       id: 'shikonhatatatehaze', name: 'シコンハタタテハゼ', rarity: 'mythical', points: 4500,
       regions: ['kyushu'], minEquipmentLevel: 5,
-      description: '黄色い頭と紫色の体があざやかな小魚。深めのサンゴ礁のすあなの上に浮かび、流れてくるプランクトンを食べる。',
+      description: '黄色い頭と紫色の体があざやかな小魚。深めのサンゴ礁の巣穴の上に浮かび、流れてくるプランクトンを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#a78bbd', accentColor: '#b7a3c1', bodyShape: 'elongated', pattern: 'gradient', finStyle: 'long', size: 'small' },
       weight: { min: 0.002, max: 0.015 }, season: '通年', habitat: '磯', difficulty: 5,

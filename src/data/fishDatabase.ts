@@ -43,7 +43,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'iwashi', name: 'イワシ', rarity: 'common', points: 80,
     regions: ['kanto', 'kinki', 'chugoku'], minEquipmentLevel: 1,
-    description: '大群で海を泳ぐ小魚で、海の食物連鎖を支える重要な魚。サビキ釣りのおなじみターゲットで、初心者でも楽しめる。',
+    description: '大群で海を泳ぐ小魚で、海の食物連鎖を支える重要な魚。サビキ釣りでおなじみの魚で、初心者でも楽しめる。',
     emoji: '💧',
     appearance: { bodyColor: '#6e8fa8', accentColor: '#c0d0dd', bodyShape: 'standard', pattern: 'gradient', finStyle: 'small', size: 'small' },
     weight: { min: 0.01, max: 0.1 }, season: '通年', habitat: '堤防', difficulty: 1,
@@ -79,7 +79,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'bora', name: 'ボラ', rarity: 'common', points: 90,
     regions: ['kanto', 'kinki', 'chugoku'], minEquipmentLevel: 1,
-    description: '出世魚として知られ、成長とともに名前が変わる。川と海の水がまざる所から海水域まで幅広くすむこと。卵巣を塩漬けにした「からすみ」はめずらしい高級品。',
+    description: '出世魚として知られ、成長とともに名前が変わる。川と海の水がまざる所から海まで幅広くすむ。卵巣を塩漬けにした「からすみ」はめずらしい高級品。',
     emoji: '🌅',
     appearance: { bodyColor: '#7a8a90', accentColor: '#b0bfc0', bodyShape: 'standard', pattern: 'gradient', finStyle: 'normal', size: 'medium' },
     weight: { min: 0.3, max: 3.0 }, season: '秋~冬', habitat: '河口', difficulty: 1,
@@ -97,7 +97,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'yamame', name: 'ヤマメ', rarity: 'common', points: 130,
     regions: ['hokkaido', 'tohoku', 'chubu'], minEquipmentLevel: 1,
-    description: '渓流の女王と呼ばれる美しいパーマークが特徴の魚。警戒心が強く、静かに近づいて繊細な毛鉤を流す腕が求められる。',
+    description: '渓流の女王と呼ばれる美しいパーマークが特徴の魚。警戒心が強く、静かに近づいて繊細な毛針を流す腕が求められる。',
     emoji: '🏞️',
     appearance: { bodyColor: '#8a9a6e', accentColor: '#e8a040', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
     weight: { min: 0.1, max: 0.8 }, season: '春~秋', habitat: '渓流', difficulty: 2,
@@ -106,7 +106,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'kawahagi', name: 'カワハギ', rarity: 'common', points: 150,
     regions: ['kanto', 'kinki', 'shikoku'], minEquipmentLevel: 1,
-    description: 'エサ取り名人として名高く、繊細なアタリを見極める技術が必要。肝は「海のフォアグラ」と呼ばれるとてもおいしい味わい。',
+    description: 'エサ取り名人として名高く、繊細なアタリを見極める技術が必要。肝は「海のフォアグラ」と呼ばれるほどおいしい。',
     emoji: '🔶',
     appearance: { bodyColor: '#c4a050', accentColor: '#8b6914', bodyShape: 'round', pattern: 'none', finStyle: 'small', size: 'small' },
     weight: { min: 0.1, max: 0.8 }, season: '秋~冬', habitat: '堤防', difficulty: 3,
@@ -117,7 +117,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'suzuki', name: 'スズキ', rarity: 'uncommon', points: 250,
     regions: ['kanto', 'kinki', 'kyushu'], minEquipmentLevel: 1,
-    description: 'シーバスの名で人気があるルアーフィッシングの代表的ターゲット。夜の港湾部や河口で常夜灯周りを狙うのがおなじみ。強烈なエラ洗いが魅力。',
+    description: 'シーバスの名で知られるルアーフィッシングの代表的ターゲット。夜の港湾部や河口で明かりの周りを狙うことが多い。強烈なエラ洗いが魅力。',
     emoji: '🐠',
     appearance: { bodyColor: '#b0b8c0', accentColor: '#e0e4e8', bodyShape: 'standard', pattern: 'gradient', finStyle: 'normal', size: 'large' },
     weight: { min: 1.0, max: 8.0 }, season: '通年', habitat: '河口', difficulty: 2,
@@ -126,7 +126,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'madai', name: 'マダイ', rarity: 'uncommon', points: 350,
     regions: ['kinki', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-    description: '日本を代表するおめでたい魚。美しい桜色の体の色と上品な白身が特徴。船からのタイラバやジギングで狙い、桜鯛の季節は特に人気。',
+    description: '日本を代表するおめでたい魚。美しい桜色の体と上品な白身が特徴。船からのタイラバやジギングで狙い、桜鯛の季節は特に人気。',
     emoji: '🎏',
     appearance: { bodyColor: '#e07070', accentColor: '#ff9090', bodyShape: 'standard', pattern: 'gradient', finStyle: 'large', size: 'medium' },
     weight: { min: 0.5, max: 8.0 }, season: '春', habitat: '沖合', difficulty: 3,
@@ -171,7 +171,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'sawara', name: 'サワラ', rarity: 'uncommon', points: 320,
     regions: ['kinki', 'chugoku', 'shikoku'], minEquipmentLevel: 2,
-    description: '漢字で「鰆」と書く春を告げる魚。するどい歯でベイトフィッシュを追う俊敏なハンター。西京焼きにすると最高の味わい。',
+    description: '魚へんに春と書く、春を告げる魚。するどい歯でベイトフィッシュを追う俊敏なハンター。西京焼きにすると最高の味わい。',
     emoji: '🌸',
     appearance: { bodyColor: '#5080a0', accentColor: '#90b0c8', bodyShape: 'elongated', pattern: 'spots', finStyle: 'spiky', size: 'large' },
     weight: { min: 1.0, max: 6.0 }, season: '春', habitat: '沖合', difficulty: 3,
@@ -198,7 +198,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'kurodai', name: 'クロダイ', rarity: 'uncommon', points: 280,
     regions: ['kanto', 'kinki', 'kyushu'], minEquipmentLevel: 2,
-    description: 'チヌの名で人気がある磯釣りの人気ターゲット。警戒心が非常に強く、ウキフカセ釣りで繊細に攻める。年無し(50cm超)を狙う楽しみ。',
+    description: 'チヌの名でも知られる、磯釣りの人気ターゲット。警戒心が非常に強く、ウキフカセ釣りで繊細に攻める。年無し(50cm超)を狙うのが楽しみ。',
     emoji: '🖤',
     appearance: { bodyColor: '#3a3a40', accentColor: '#606068', bodyShape: 'standard', pattern: 'gradient', finStyle: 'normal', size: 'medium' },
     weight: { min: 0.5, max: 4.0 }, season: '春~秋', habitat: '磯', difficulty: 3,
@@ -254,7 +254,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'sake', name: 'サケ', rarity: 'rare', points: 500,
     regions: ['hokkaido', 'tohoku'], minEquipmentLevel: 3,
-    description: '数千kmの大洋を回遊し、生まれた川に戻る神秘の魚。秋の川をのぼる季節は北海道の風物詩。ルアーフィッシングで狙う大物は見事。',
+    description: '数千kmの大洋を回遊し、生まれた川に戻る神秘の魚。秋に川をのぼる姿は北海道の風物詩。大物をルアーで狙うのも人気。',
     emoji: '🍣',
     appearance: { bodyColor: '#8a8a90', accentColor: '#e07070', bodyShape: 'standard', pattern: 'gradient', finStyle: 'normal', size: 'large' },
     weight: { min: 2.0, max: 8.0 }, season: '秋', habitat: '河口', difficulty: 3,
@@ -272,7 +272,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'ishidai', name: 'イシダイ', rarity: 'rare', points: 600,
     regions: ['kanto', 'kinki', 'shikoku'], minEquipmentLevel: 3,
-    description: '磯の王者と呼ばれ、くっきりしたしまもようが特徴。強力な歯でウニやサザエも噛みくだく。磯からのブッコミ釣りは豪快な引っぱり合いが魅力。',
+    description: '磯の王者と呼ばれ、くっきりしたしまもようが特徴。強力な歯でウニやサザエもかみくだく。磯からのブッコミ釣りは豪快な引っぱり合いが魅力。',
     emoji: '🪨',
     appearance: { bodyColor: '#d0d0d0', accentColor: '#2a2a2a', bodyShape: 'standard', pattern: 'stripes', finStyle: 'normal', size: 'medium' },
     weight: { min: 1.0, max: 7.0 }, season: '春~夏', habitat: '磯', difficulty: 4,
@@ -346,7 +346,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'itou', name: 'イトウ', rarity: 'legendary', points: 1200,
     regions: ['hokkaido'], minEquipmentLevel: 4,
-    description: '日本最大の淡水魚にして「幻の魚」。体長1mを超える個体は北海道の限られた河川にのみすむこと。絶滅しそうな魚であり、出会えるだけで奇跡。',
+    description: '日本最大の淡水魚にして「幻の魚」。体長1mを超える個体は北海道の限られた河川にだけすむ。絶滅しそうな魚で、出会えるだけで奇跡。',
     emoji: '🦅',
     appearance: { bodyColor: '#5a4a3a', accentColor: '#a08050', bodyShape: 'standard', pattern: 'spots', finStyle: 'large', size: 'huge' },
     weight: { min: 2.0, max: 15.0 }, season: '春~秋', habitat: '渓流', difficulty: 5,
@@ -357,7 +357,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'ryugunotsukai', name: 'リュウグウノツカイ', rarity: 'mythical', points: 5000,
     regions: ['kyushu'], limitedNodes: ['amami'], minEquipmentLevel: 5,
-    description: '奄美の深い海から浮かぶことする、竜宮からの使者。長さ5mを超える銀色の巨体と赤い背びれは、まさに龍の姿。地震の前兆として浮かぶことするという伝説を持つ神秘の深海魚。',
+    description: '奄美の深い海から浮かび上がる、竜宮からの使者。長さ5mを超える銀色の巨体と赤い背びれは、まさに竜の姿。地震の前ぶれとして浮かび上がるという伝説を持つ神秘の深海魚。',
     emoji: '🐉',
     appearance: { bodyColor: '#c0c8d8', accentColor: '#ff4444', bodyShape: 'oarfish', pattern: 'stripes', finStyle: 'long', size: 'huge' },
     weight: { min: 10.0, max: 100.0 }, season: '通年', habitat: '深海', difficulty: 5,
@@ -366,7 +366,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'oonamazu', name: 'オオナマズ', rarity: 'mythical', points: 3000,
     regions: ['kanto', 'hokkaido'], limitedNodes: ['choshi', 'kushiro'], minEquipmentLevel: 5,
-    description: '地震を起こすという伝説の大ナマズ。日本神話では鹿島神宮の要石で押さえられているとされる。夜の深淵から現れるその巨体は釣り人の度肝を抜く。',
+    description: '地震を起こすという伝説の大ナマズ。日本神話では鹿島神宮の要石で押さえられているとされる。夜の深みから現れるその巨体は釣り人の度肝を抜く。',
     emoji: '🌋',
     appearance: { bodyColor: '#3a3028', accentColor: '#6a5a48', bodyShape: 'catfish', pattern: 'spots', finStyle: 'large', size: 'huge' },
     weight: { min: 5.0, max: 50.0 }, season: '通年', habitat: '湖沼', difficulty: 5,
@@ -375,7 +375,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'nijimasu', name: 'ニジマス', rarity: 'common', points: 100,
     regions: ['hokkaido', 'tohoku', 'chubu'], minEquipmentLevel: 1,
-    description: '渓流のレインボー。北アメリカ生まれだが日本の渓流にすみつきた美しいマス。',
+    description: '渓流のレインボー。北アメリカ生まれだが日本の渓流にすみついた美しいマス。',
     emoji: '🌈',
     appearance: { bodyColor: '#7a8f6a', accentColor: '#e8707a', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
     weight: { min: 0.2, max: 3.0 }, season: '春~秋', habitat: '渓流', difficulty: 2,
@@ -429,7 +429,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'funa', name: 'フナ', rarity: 'common', points: 80,
     regions: ['kanto', 'kinki', 'chugoku'], minEquipmentLevel: 1,
-    description: 'のんびりとした釣りの代名詞。へら鮒釣りは日本独自の釣り文化。',
+    description: 'のんびりとした釣りの代名詞。ヘラブナ釣りは日本独自の釣り文化。',
     emoji: '🏕️',
     appearance: { bodyColor: '#7a7a60', accentColor: '#a0a080', bodyShape: 'standard', pattern: 'gradient', finStyle: 'normal', size: 'small' },
     weight: { min: 0.1, max: 1.0 }, season: '通年', habitat: '湖沼', difficulty: 1,
@@ -519,7 +519,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'ishigarei', name: 'イシガレイ', rarity: 'common', points: 110,
     regions: ['hokkaido', 'tohoku', 'kanto'], minEquipmentLevel: 1,
-    description: '石のようなでっぱりが体表にある鰈。投げ釣りの好ターゲット。',
+    description: '石のようなでっぱりが体にあるカレイ。投げ釣りの好ターゲット。',
     emoji: '🗿',
     appearance: { bodyColor: '#7a6a50', accentColor: '#a09070', bodyShape: 'flat', pattern: 'spots', finStyle: 'small', size: 'medium' },
     weight: { min: 0.2, max: 2.5 }, season: '冬', habitat: '砂浜', difficulty: 2,
@@ -573,7 +573,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'shiroギス', name: 'シログチ', rarity: 'common', points: 90,
     regions: ['kanto', 'kinki', 'kyushu'], minEquipmentLevel: 1,
-    description: '投げ釣りで釣れるイシモチのなかま。蒲鉾の原料として有名。',
+    description: '投げ釣りで釣れるイシモチのなかま。かまぼこの原料として有名。',
     emoji: '⚪',
     appearance: { bodyColor: '#c0c0b8', accentColor: '#e0e0d8', bodyShape: 'standard', pattern: 'gradient', finStyle: 'normal', size: 'medium' },
     weight: { min: 0.1, max: 0.8 }, season: '夏', habitat: '砂浜', difficulty: 1,
@@ -609,7 +609,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'kasago', name: 'カサゴ', rarity: 'common', points: 110,
     regions: ['kanto', 'kinki', 'kyushu'], minEquipmentLevel: 1,
-    description: 'ガシラとも呼ばれる根魚のおなじみ。味噌汁にすると最高の出汁が出る。',
+    description: 'ガシラとも呼ばれるおなじみの根魚。味噌汁にすると最高の出汁が出る。',
     emoji: '🏠',
     appearance: { bodyColor: '#c05030', accentColor: '#e07050', bodyShape: 'standard', pattern: 'spots', finStyle: 'spiky', size: 'small' },
     weight: { min: 0.1, max: 0.8 }, season: '通年', habitat: '磯', difficulty: 1,
@@ -753,7 +753,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'yoshinobori', name: 'ヨシノボリ', rarity: 'common', points: 80,
     regions: ['kanto', 'chubu', 'kyushu'], minEquipmentLevel: 1,
-    description: '吸ばんのようの腹びれで岩にくっつく小さなハゼのなかま。',
+    description: '吸ばんのような腹びれで岩にくっつく小さなハゼのなかま。',
     emoji: '🧲',
     appearance: { bodyColor: '#6a5a3a', accentColor: '#8a7a5a', bodyShape: 'standard', pattern: 'spots', finStyle: 'small', size: 'small' },
     weight: { min: 0.005, max: 0.02 }, season: '夏', habitat: '渓流', difficulty: 1,
@@ -797,7 +797,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'managatsuo_c2', name: 'マハタ', rarity: 'common', points: 150,
     regions: ['kanto', 'kinki', 'kyushu'], minEquipmentLevel: 1,
-    description: '高級根魚の代表。クエの次においしくて鍋物に最適。',
+    description: '高級根魚の代表。クエに次ぐおいしさで、鍋物によく合う。',
     emoji: '🏛️',
     appearance: { bodyColor: '#5a5040', accentColor: '#8a8070', bodyShape: 'standard', pattern: 'stripes', finStyle: 'normal', size: 'medium' },
     weight: { min: 0.5, max: 5.0 }, season: '通年', habitat: '磯', difficulty: 2,
@@ -815,7 +815,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'oyanirami', name: 'オヤニラミ', rarity: 'common', points: 100,
     regions: ['chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-    description: '鰓蓋の目玉模様で敵を威嚇する。日本にしかいない淡水魚。',
+    description: 'えらぶたの目玉模様で敵を威嚇する。日本にしかいない淡水魚。',
     emoji: '👁️',
     appearance: { bodyColor: '#6a7050', accentColor: '#a09060', bodyShape: 'standard', pattern: 'spots', finStyle: 'spiky', size: 'small' },
     weight: { min: 0.01, max: 0.05 }, season: '夏', habitat: '河川', difficulty: 1,
@@ -895,7 +895,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'ishimochi', name: 'イシモチ', rarity: 'common', points: 90,
     regions: ['kanto', 'kinki', 'kyushu'], minEquipmentLevel: 1,
-    description: '耳石が大きいことが名前のもと。投げ釣りのおなじみターゲット。',
+    description: '耳石が大きいことが名前のもと。投げ釣りでおなじみの魚。',
     emoji: '🪨',
     appearance: { bodyColor: '#b0a898', accentColor: '#d8d0c8', bodyShape: 'standard', pattern: 'gradient', finStyle: 'normal', size: 'small' },
     weight: { min: 0.1, max: 0.5 }, season: '夏', habitat: '砂浜', difficulty: 1,
@@ -904,7 +904,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'takanohadai', name: 'タカノハダイ', rarity: 'common', points: 90,
     regions: ['kanto', 'kinki', 'shikoku'], minEquipmentLevel: 1,
-    description: '鷹の羽のようなしまもようが名前のもと。磯臭いが新せんなら食べられる。',
+    description: 'タカの羽のようなしまもようが名前のもと。磯のにおいがあるが新せんなら食べられる。',
     emoji: '🦅',
     appearance: { bodyColor: '#8a7a50', accentColor: '#5a4a20', bodyShape: 'standard', pattern: 'stripes', finStyle: 'normal', size: 'medium' },
     weight: { min: 0.2, max: 1.5 }, season: '秋', habitat: '磯', difficulty: 1,
@@ -931,7 +931,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'gigi', name: 'ギギ', rarity: 'common', points: 90,
     regions: ['kinki', 'chugoku', 'shikoku'], minEquipmentLevel: 1,
-    description: '胸びれのとげで音を出す淡水魚。夜に動きぶっこみ釣りで狙う。',
+    description: '胸びれのとげで音を出す淡水魚。夜に動き、ぶっこみ釣りで狙う。',
     emoji: '🎵',
     appearance: { bodyColor: '#4a3a2a', accentColor: '#7a6a5a', bodyShape: 'standard', pattern: 'none', finStyle: 'spiky', size: 'small' },
     weight: { min: 0.03, max: 0.2 }, season: '夏', habitat: '河川', difficulty: 1,
@@ -940,7 +940,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'donko', name: 'ドンコ', rarity: 'common', points: 80,
     regions: ['kinki', 'chugoku', 'kyushu'], minEquipmentLevel: 1,
-    description: '川底でじっとしている愛嬌のあるハゼのなかま。',
+    description: '川底でじっとしているあいきょうのあるハゼのなかま。',
     emoji: '😴',
     appearance: { bodyColor: '#5a4a3a', accentColor: '#7a6a5a', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
     weight: { min: 0.02, max: 0.1 }, season: '通年', habitat: '河川', difficulty: 1,
@@ -1047,7 +1047,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'tenagaebi', name: 'テナガエビ', rarity: 'common', points: 90,
     regions: ['kanto', 'chubu', 'kinki'], minEquipmentLevel: 1,
-    description: '長い鋏脚が特徴の河川エビ。素揚げにすると香ばしい。',
+    description: '長いはさみが特徴の川のエビ。素揚げにすると香ばしい。',
     emoji: '🦐',
     appearance: { bodyColor: '#6a8a60', accentColor: '#a0b890', bodyShape: 'elongated', pattern: 'none', finStyle: 'small', size: 'small' },
     weight: { min: 0.005, max: 0.03 }, season: '夏', habitat: '河川', difficulty: 1,
@@ -1110,7 +1110,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'kawaanago', name: 'カワアナゴ', rarity: 'common', points: 90,
     regions: ['kinki', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-    description: '川にすむ大型ハゼのなかま。夜に動き肉食。',
+    description: '川にすむ大型ハゼのなかま。夜に動き、ほかの生き物を食べる。',
     emoji: '🌙',
     appearance: { bodyColor: '#3a3a2a', accentColor: '#5a5a4a', bodyShape: 'elongated', pattern: 'none', finStyle: 'normal', size: 'medium' },
     weight: { min: 0.1, max: 0.8 }, season: '夏', habitat: '河川', difficulty: 1,
@@ -1317,7 +1317,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'ishigarei2', name: 'マツカワ', rarity: 'uncommon', points: 350,
     regions: ['hokkaido', 'tohoku'], minEquipmentLevel: 2,
-    description: '王鰈と呼ばれる最高級カレイ。肉厚で刺身がとてもおいしい。',
+    description: 'カレイの王様と呼ばれる高級魚。肉厚で刺身がとてもおいしい。',
     emoji: '👑',
     appearance: { bodyColor: '#6a5a40', accentColor: '#9a8a68', bodyShape: 'flat', pattern: 'spots', finStyle: 'small', size: 'large' },
     weight: { min: 0.5, max: 5.0 }, season: '冬', habitat: '砂浜', difficulty: 3,
@@ -1360,7 +1360,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'ebodai', name: 'エボダイ', rarity: 'uncommon', points: 200,
     regions: ['kanto', 'kinki', 'chugoku'], minEquipmentLevel: 1,
-    description: '干物のおなじみ魚。平たい体と銀色のうろこが特徴。',
+    description: '干物でおなじみの魚。平たい体と銀色のうろこが特徴。',
     emoji: '🥏',
     appearance: { bodyColor: '#a0a8b0', accentColor: '#c8d0d8', bodyShape: 'flat', pattern: 'gradient', finStyle: 'small', size: 'small' },
     weight: { min: 0.1, max: 0.4 }, season: '秋', habitat: '沖合', difficulty: 1,
@@ -1369,7 +1369,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'sarasa', name: 'サラサカジカ', rarity: 'uncommon', points: 250,
     regions: ['hokkaido', 'tohoku'], minEquipmentLevel: 2,
-    description: '北海道の磯にすむ奇妙な姿のカジカ。鍋壊しの別の名前を持つおいしい。',
+    description: '北海道の磯にすむ奇妙な姿のカジカ。「なべこわし」と呼ばれるほどおいしい。',
     emoji: '🎭',
     appearance: { bodyColor: '#8a6a4a', accentColor: '#b09070', bodyShape: 'standard', pattern: 'spots', finStyle: 'spiky', size: 'small' },
     weight: { min: 0.1, max: 0.5 }, season: '冬', habitat: '磯', difficulty: 2,
@@ -1413,7 +1413,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'sazae', name: 'サザエ', rarity: 'uncommon', points: 250,
     regions: ['kanto', 'kinki', 'shikoku'], minEquipmentLevel: 2,
-    description: '磯の巻貝。壺焼きは浜辺の味覚の王道。角の有無は産地で異なる。',
+    description: '磯の巻貝。つぼ焼きは浜辺の味覚の王道。角の有無は産地で異なる。',
     emoji: '🐚',
     appearance: { bodyColor: '#3a5a3a', accentColor: '#8a9a6a', bodyShape: 'shell_spiral', pattern: 'spots', finStyle: 'spiky', size: 'small' },
     weight: { min: 0.05, max: 0.3 }, season: '夏', habitat: '磯', difficulty: 2,
@@ -1476,7 +1476,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'shako', name: 'シャコ', rarity: 'uncommon', points: 250,
     regions: ['hokkaido', 'kanto', 'kinki'], minEquipmentLevel: 2,
-    description: '寿司ネタでおなじみのエビやカニのなかま。茹でると紫色に変わる。',
+    description: '寿司ネタでおなじみのエビやカニのなかま。ゆでると紫色に変わる。',
     emoji: '🦐',
     appearance: { bodyColor: '#6a6a50', accentColor: '#a0a080', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'spiky', size: 'small' },
     weight: { min: 0.02, max: 0.1 }, season: '春', habitat: '砂浜', difficulty: 2,
@@ -1503,7 +1503,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'hiramasa', name: 'ヒラマサ', rarity: 'uncommon', points: 380,
     regions: ['kanto', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-    description: 'ブリ御三家の最速ランナー。引きの強さはブリを凌駕する。',
+    description: 'ブリ御三家の最速ランナー。引きの強さはブリを上回る。',
     emoji: '💨',
     appearance: { bodyColor: '#3a6a5a', accentColor: '#80b0a0', bodyShape: 'standard', pattern: 'gradient', finStyle: 'spiky', size: 'large' },
     weight: { min: 2.0, max: 15.0 }, season: '夏', habitat: '沖合', difficulty: 3,
@@ -1521,7 +1521,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'mehikari', name: 'メヒカリ', rarity: 'uncommon', points: 220,
     regions: ['kanto', 'chubu', 'kinki'], minEquipmentLevel: 1,
-    description: '翡翠色に光る目が美しい深海魚。から揚げがとてもおいしい。',
+    description: '緑色に光る目が美しい深海魚。から揚げがとてもおいしい。',
     emoji: '💚',
     appearance: { bodyColor: '#8a9a80', accentColor: '#50c070', bodyShape: 'standard', pattern: 'gradient', finStyle: 'normal', size: 'small' },
     weight: { min: 0.02, max: 0.1 }, season: '冬', habitat: '深海', difficulty: 1,
@@ -1557,7 +1557,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'shimesaba', name: 'ゴマサバ', rarity: 'uncommon', points: 220,
     regions: ['kanto', 'kinki', 'kyushu'], minEquipmentLevel: 1,
-    description: '胡麻のような点のもようが特徴のサバ。マサバより南の海の魚。',
+    description: 'ゴマのような点のもようが特徴のサバ。マサバより南の海の魚。',
     emoji: '🫘',
     appearance: { bodyColor: '#2a5070', accentColor: '#5a80a0', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'small' },
     weight: { min: 0.2, max: 1.5 }, season: '通年', habitat: '堤防', difficulty: 1,
@@ -1584,7 +1584,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'eso', name: 'エソ', rarity: 'uncommon', points: 200,
     regions: ['kanto', 'kinki', 'kyushu'], minEquipmentLevel: 1,
-    description: '小骨が多いが練り物の原料として最高級。高級蒲鉾に欠かせない。',
+    description: '小骨が多いが練り物の原料として最高級。高級かまぼこに欠かせない。',
     emoji: '🦴',
     appearance: { bodyColor: '#8a8a78', accentColor: '#b8b8a8', bodyShape: 'elongated', pattern: 'gradient', finStyle: 'spiky', size: 'medium' },
     weight: { min: 0.2, max: 1.5 }, season: '通年', habitat: '砂浜', difficulty: 1,
@@ -1742,7 +1742,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'kuruma_ebi2', name: 'シバエビ', rarity: 'uncommon', points: 220,
     regions: ['kanto', 'kinki', 'chugoku'], minEquipmentLevel: 1,
-    description: '東京湾でとれる小型エビ。かき揚げのおなじみ食材。',
+    description: '東京湾でとれる小型エビ。かき揚げでおなじみの食材。',
     emoji: '🦐',
     appearance: { bodyColor: '#a09080', accentColor: '#c8b8a8', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'small', size: 'small' },
     weight: { min: 0.01, max: 0.04 }, season: '秋', habitat: '砂浜', difficulty: 1,
@@ -1751,7 +1751,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'uni', name: 'ムラサキウニ', rarity: 'uncommon', points: 300,
     regions: ['kanto', 'kinki', 'kyushu'], minEquipmentLevel: 2,
-    description: 'ウニの中でも濃厚な味わい。礒の岩陰にすむとげの生き物。',
+    description: 'ウニの中でも濃厚な味わい。磯の岩陰にすむとげの生き物。',
     emoji: '🟣',
     appearance: { bodyColor: '#3a1a3a', accentColor: '#8a4a8a', bodyShape: 'urchin', pattern: 'spots', finStyle: 'spiky', size: 'small' },
     weight: { min: 0.03, max: 0.1 }, season: '夏', habitat: '磯', difficulty: 2,
@@ -1807,7 +1807,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'tachiuo_oo', name: 'オオカミウオ', rarity: 'rare', points: 650,
     regions: ['hokkaido'], minEquipmentLevel: 3,
-    description: '北の海にすむ巨大な深海魚。強力なあごで貝やエビやカニをくだく。',
+    description: '北の海にすむ巨大な深海魚。強力なあごで貝やエビ、カニをくだく。',
     emoji: '🐺',
     appearance: { bodyColor: '#5a5a60', accentColor: '#8a8a90', bodyShape: 'elongated', pattern: 'spots', finStyle: 'spiky', size: 'large' },
     weight: { min: 3.0, max: 15.0 }, season: '冬', habitat: '深海', difficulty: 4,
@@ -1869,7 +1869,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'hotei', name: 'ホウボウ', rarity: 'rare', points: 600,
     regions: ['kanto', 'chubu', 'kinki'], minEquipmentLevel: 3,
-    description: '蝶のような大きな胸びれで海底を歩く。ぐーぐーと鳴く声が特徴。',
+    description: 'チョウのような大きな胸びれで海底を歩く。ぐーぐーと鳴く声が特徴。',
     emoji: '🦋',
     appearance: { bodyColor: '#c04030', accentColor: '#40a0d0', bodyShape: 'standard', pattern: 'gradient', finStyle: 'long', size: 'medium' },
     weight: { min: 0.3, max: 2.0 }, season: '冬', habitat: '砂浜', difficulty: 3,
@@ -1949,7 +1949,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'godzilla', name: 'ウツボ', rarity: 'rare', points: 550,
     regions: ['kinki', 'shikoku', 'kyushu'], minEquipmentLevel: 3,
-    description: '海のギャングと呼ばれる獰猛な魚。高知ではたたきにして食べる。',
+    description: '海のギャングと呼ばれる、気の荒い魚。高知ではたたきにして食べる。',
     emoji: '🐲',
     appearance: { bodyColor: '#4a5a2a', accentColor: '#8a9a50', bodyShape: 'eel', pattern: 'spots', finStyle: 'spiky', size: 'large' },
     weight: { min: 1.0, max: 8.0 }, season: '通年', habitat: '磯', difficulty: 3,
@@ -1994,7 +1994,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'akasaba', name: 'ゴマハタ', rarity: 'rare', points: 600,
     regions: ['shikoku', 'kyushu'], minEquipmentLevel: 3,
-    description: '黒い体に白い胡麻模様が散る大型ハタ。沖縄の高級魚。',
+    description: '黒い体に白いゴマ模様が散る大型ハタ。沖縄の高級魚。',
     emoji: '⬛',
     appearance: { bodyColor: '#2a2a30', accentColor: '#f0f0f0', bodyShape: 'standard', pattern: 'spots', finStyle: 'spiky', size: 'large' },
     weight: { min: 2.0, max: 15.0 }, season: '通年', habitat: '磯', difficulty: 4,
@@ -2011,7 +2011,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'dokusaba', name: 'ギンムツ', rarity: 'rare', points: 600,
     regions: ['kanto', 'chubu'], minEquipmentLevel: 3,
-    description: '深海にすむ銀色のムツ。脂が強く炙りで食べるととてもおいしい。',
+    description: '深海にすむ銀色のムツ。脂が強くあぶりで食べるととてもおいしい。',
     emoji: '🥈',
     appearance: { bodyColor: '#a0a8b0', accentColor: '#d0d8e0', bodyShape: 'standard', pattern: 'gradient', finStyle: 'normal', size: 'medium' },
     weight: { min: 0.5, max: 3.0 }, season: '冬', habitat: '深海', difficulty: 3,
@@ -2063,7 +2063,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'houki_hata', name: 'ホウキハタ', rarity: 'rare', points: 700,
     regions: ['kinki', 'shikoku', 'kyushu'], minEquipmentLevel: 3,
-    description: '箒のような模様が体の横にある大型ハタ。めずらしく味は最高。',
+    description: 'ほうきのような模様が体の横にある大型ハタ。めずらしく味は最高。',
     emoji: '🧹',
     appearance: { bodyColor: '#5a4a3a', accentColor: '#9a8a6a', bodyShape: 'standard', pattern: 'stripes', finStyle: 'spiky', size: 'large' },
     weight: { min: 2.0, max: 12.0 }, season: '秋', habitat: '磯', difficulty: 4,
@@ -2169,7 +2169,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'tobiei_r', name: 'ナルトビエイ', rarity: 'rare', points: 500,
     regions: ['kinki', 'chugoku', 'kyushu'], minEquipmentLevel: 2,
-    description: '瀬戸内海で大ふえている大型エイ。有害だが食用にも。',
+    description: '瀬戸内海でとてもふえている大型エイ。有害だが食用にも。',
     emoji: '🌀',
     appearance: { bodyColor: '#5a6a60', accentColor: '#8a9a90', bodyShape: 'ray', pattern: 'gradient', finStyle: 'small', size: 'large' },
     weight: { min: 3.0, max: 20.0 }, season: '夏', habitat: '沖合', difficulty: 3,
@@ -2268,7 +2268,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'irabuchai', name: 'イラブチャー', rarity: 'legendary', points: 1200,
     regions: ['kyushu'], minEquipmentLevel: 3,
-    description: '沖縄名物の青い大型ブダイ。珊瑚を食べて白い砂を作る。',
+    description: '沖縄名物の青い大型ブダイ。サンゴを食べて白い砂を作る。',
     emoji: '🏝️',
     appearance: { bodyColor: '#2060c0', accentColor: '#40a0e0', bodyShape: 'standard', pattern: 'gradient', finStyle: 'normal', size: 'large' },
     weight: { min: 2.0, max: 10.0 }, season: '通年', habitat: '磯', difficulty: 4,
@@ -2277,7 +2277,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'biwamasu', name: 'ビワマス', rarity: 'legendary', points: 1200,
     regions: ['kinki'], minEquipmentLevel: 3,
-    description: '琵琶湖にしかいない幻のマス。琵琶湖にしかすまない日本の宝。',
+    description: '琵琶湖にしかすまない幻のマス。日本の宝。',
     emoji: '🏞️',
     appearance: { bodyColor: '#7a8a7a', accentColor: '#c0a090', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'medium' },
     weight: { min: 1.0, max: 5.0 }, season: '秋', habitat: '湖沼', difficulty: 4,
@@ -2304,7 +2304,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'hoshigame', name: 'ホシガメ(ウミガメ)', rarity: 'legendary', points: 1500,
     regions: ['kyushu', 'shikoku'], minEquipmentLevel: 4,
-    description: '海を悠々と泳ぐ巨大なウミガメ。絶滅しそうな魚で目撃だけで幸運。',
+    description: '海を悠々と泳ぐ巨大なウミガメ。絶滅しそうな生き物で、出会えるだけで幸運。',
     emoji: '🐢',
     appearance: { bodyColor: '#3a5a3a', accentColor: '#6a9a6a', bodyShape: 'round', pattern: 'spots', finStyle: 'long', size: 'huge' },
     weight: { min: 30.0, max: 150.0 }, season: '夏', habitat: '外洋', difficulty: 5,
@@ -2402,7 +2402,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'oo_same', name: 'ホオジロザメ', rarity: 'legendary', points: 2000,
     regions: ['kanto', 'kyushu'], minEquipmentLevel: 4,
-    description: '海の頂点ほかの魚を食べる魚。映画ジョーズのモデルとなった最強のサメ。',
+    description: 'ほかの魚を食べる、海の頂点に立つサメ。映画ジョーズのモデルになった。',
     emoji: '🦈',
     appearance: { bodyColor: '#4a5a60', accentColor: '#a0b0b8', bodyShape: 'shark', pattern: 'gradient', finStyle: 'spiky', size: 'huge' },
     weight: { min: 100.0, max: 1000.0 }, season: '夏', habitat: '外洋', difficulty: 5,
@@ -2520,7 +2520,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'nushi_iwana', name: '主イワナ', rarity: 'mythical', points: 3500,
     regions: ['kanto'], limitedNodes: ['chichibu'], minEquipmentLevel: 5,
-    description: '秩父の山奥で山の主と恐れられる伝説の巨大イワナ。瀑壺にすむという言い伝え。',
+    description: '秩父の山奥で山の主と恐れられる伝説の巨大イワナ。滝つぼにすむという言い伝え。',
     emoji: '👹',
     appearance: { bodyColor: '#2a3a20', accentColor: '#5a7a40', bodyShape: 'standard', pattern: 'spots', finStyle: 'large', size: 'huge' },
     weight: { min: 3.0, max: 10.0 }, season: '秋', habitat: '渓流', difficulty: 5,
@@ -2553,7 +2553,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'namazu_shin', name: '地震鯰(神)', rarity: 'mythical', points: 4500,
     regions: ['tohoku'], limitedNodes: ['morioka'], minEquipmentLevel: 5,
-    description: '北上川の深い淵に眠る神格化された巨大ナマズ。目覚めると大地がゆれる。',
+    description: '北上川の深みに眠る神格化された巨大ナマズ。目覚めると大地がゆれる。',
     emoji: '⚡',
     appearance: { bodyColor: '#2a2018', accentColor: '#5a4838', bodyShape: 'catfish', pattern: 'spots', finStyle: 'large', size: 'huge' },
     weight: { min: 50.0, max: 200.0 }, season: '通年', habitat: '河川', difficulty: 5,
@@ -2585,7 +2585,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'shinkai_ryu', name: '深海龍', rarity: 'mythical', points: 5000,
     regions: ['chubu'], limitedNodes: ['shizuoka'], minEquipmentLevel: 5,
-    description: '駿河湾の最深部にすむという龍の姿をした超巨大深海生物。',
+    description: '駿河湾の最深部にすむという竜の姿をした超巨大深海生物。',
     emoji: '🐲',
     appearance: { bodyColor: '#1a2a4a', accentColor: '#4a6a9a', bodyShape: 'elongated', pattern: 'stripes', finStyle: 'long', size: 'huge' },
     weight: { min: 50.0, max: 500.0 }, season: '通年', habitat: '深海', difficulty: 5,
@@ -2650,7 +2650,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'chidai', name: 'チダイ', rarity: 'uncommon', points: 300,
     regions: ['kanto', 'kinki', 'kyushu'], minEquipmentLevel: 2,
-    description: 'マダイに似ているが小型。鰓蓋のふちが赤いのが特徴。',
+    description: 'マダイに似ているが小型。えらぶたのふちが赤いのが特徴。',
     emoji: '🌹',
     appearance: { bodyColor: '#d07070', accentColor: '#f0a0a0', bodyShape: 'standard', pattern: 'gradient', finStyle: 'normal', size: 'medium' },
     weight: { min: 0.2, max: 1.5 }, season: '秋', habitat: '沖合', difficulty: 2,
@@ -2666,7 +2666,7 @@ const BASE_FISH: Fish[] = [
   {
     id: 'renkokin', name: 'レンコダイ', rarity: 'uncommon', points: 280,
     regions: ['kinki', 'chugoku', 'kyushu'], minEquipmentLevel: 2,
-    description: '連子鯛。マダイの代用として祝い事に使われる小型の鯛。',
+    description: 'レンコダイ。マダイの代用として祝い事に使われる小型のタイ。',
     emoji: '🎌',
     appearance: { bodyColor: '#d08080', accentColor: '#f0b0b0', bodyShape: 'standard', pattern: 'gradient', finStyle: 'normal', size: 'small' },
     weight: { min: 0.1, max: 0.5 }, season: '通年', habitat: '沖合', difficulty: 2,

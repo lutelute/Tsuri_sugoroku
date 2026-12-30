@@ -137,7 +137,7 @@ export const PACK: FishPack = {
     {
       id: 'miyabeiwana', name: 'ミヤベイワナ', rarity: 'rare', points: 780,
       regions: ['hokkaido'], minEquipmentLevel: 3,
-      description: '北海道の然別湖にしかいないオショロコマの亜種。胸びれが大きく、発達した鰓耙でプランクトンをこし取り、特別解禁では毛針で狙う。',
+      description: '北海道の然別湖にしかいないオショロコマの亜種。胸びれが大きく、えらにある、くしのような部分でプランクトンをこし取り、特別解禁では毛針で狙う。',
       emoji: '🐟',
       appearance: { bodyColor: '#83a592', accentColor: '#dce1be', bodyShape: 'standard', pattern: 'spots', finStyle: 'large', size: 'medium' },
       weight: { min: 0.1, max: 1.2 }, season: '夏〜秋', habitat: '湖沼', difficulty: 4,
@@ -155,7 +155,7 @@ export const PACK: FishPack = {
     {
       id: 'reikutorauto', name: 'レイクトラウト', rarity: 'rare', points: 760,
       regions: ['kanto'], minEquipmentLevel: 3,
-      description: '北アメリカ生まれで、中禅寺湖にすみつきた大型のイワナのなかま。うすい点のもようと深く切れ込む尾びれが特徴で、湖底近くをルアーで探る。',
+      description: '北アメリカ生まれで、中禅寺湖にすみついた大型のイワナのなかま。うすい点のもようと深く切れ込む尾びれが特徴で、湖底近くをルアーで探る。',
       emoji: '🐟',
       appearance: { bodyColor: '#7b9180', accentColor: '#e0ddc1', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'huge' },
       weight: { min: 0.3, max: 12 }, season: '春〜秋', habitat: '湖沼', difficulty: 4,
@@ -225,7 +225,7 @@ export const PACK: FishPack = {
     {
       id: 'kasurihata', name: 'カスリハタ', rarity: 'rare', points: 800,
       regions: ['kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 3,
-      description: '灰色の体に眼より大きなこげ茶色のもようが散る大型のハタ。南日本のサンゴ礁や岩穴に身をかくし、魚やエビやカニを捕らえる。',
+      description: '灰色の体に眼より大きなこげ茶色のもようが散る大型のハタ。南日本のサンゴ礁や岩穴に身をかくし、魚やエビ、カニを捕らえる。',
       emoji: '🐟',
       appearance: { bodyColor: '#a6a58d', accentColor: '#ddd7b9', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'huge' },
       weight: { min: 1, max: 40 }, season: '通年', habitat: '磯', difficulty: 4,
@@ -234,7 +234,7 @@ export const PACK: FishPack = {
     {
       id: 'chairomaruhata', name: 'チャイロマルハタ', rarity: 'rare', points: 700,
       regions: ['chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 3,
-      description: '体やひれに橙茶色の丸い点のもようが散る大型のハタ。南日本の浅い海やマングローブの川と海の水がまざる所に入り、小魚やエビ、カニを食べる。',
+      description: '体やひれにオレンジがかった茶色の丸い点のもようが散る大型のハタ。南日本の浅い海やマングローブの川と海の水がまざる所に入り、小魚やエビ、カニを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b3ac86', accentColor: '#e3dbb7', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'large' },
       weight: { min: 0.3, max: 20 }, season: '通年', habitat: '河口', difficulty: 4,
@@ -279,7 +279,7 @@ export const PACK: FishPack = {
     {
       id: 'sujinamemongara', name: 'スジナメモンガラ', rarity: 'rare', points: 580,
       regions: ['kanto', 'chubu', 'kyushu'], minEquipmentLevel: 2,
-      description: '八丈島や琉球列島のサンゴ礁外ふちにすむモンガラカワハギのなかま。体の上半分に細い茶色の線が入り、動物プランクトンを食べる。',
+      description: '八丈島や琉球列島のサンゴ礁の外側にすむモンガラカワハギのなかま。体の上半分に細い茶色の線が入り、動物プランクトンを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#b7aa8b', accentColor: '#e3d6b9', bodyShape: 'flat', pattern: 'stripes', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.1, max: 1 }, season: '通年', habitat: '沖合', difficulty: 3,
@@ -296,7 +296,7 @@ export const PACK: FishPack = {
     {
       id: 'kokuchibasu', name: 'コクチバス', rarity: 'rare', points: 550,
       regions: ['tohoku', 'kanto', 'chubu'], minEquipmentLevel: 2,
-      description: '北アメリカ生まれで、日本の湖や河川にもすみつきた外国から来た魚。口の後端が目の後ろを越えず、茶色の体に黒っぽいしまが入り、ルアー釣りでねらえる。',
+      description: '北アメリカ生まれで、日本の湖や河川にもすみついた外国から来た魚。口の後端が目の後ろを越えず、茶色の体に黒っぽいしまが入り、ルアー釣りでねらえる。',
       emoji: '🐟',
       appearance: { bodyColor: '#97925b', accentColor: '#ded4a5', bodyShape: 'standard', pattern: 'stripes', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.1, max: 3 }, season: '春〜秋', habitat: '湖沼', difficulty: 3,
@@ -323,7 +323,7 @@ export const PACK: FishPack = {
     {
       id: 'tamakai', name: 'タマカイ', rarity: 'legendary', points: 2000,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 4,
-      description: 'サンゴ礁の岩穴などに暮らす、二メートルを超える巨大なハタ。大人の魚は灰色がかった茶色のまだら模様で、大きな口で魚やエビやカニをのみ込む。',
+      description: 'サンゴ礁の岩穴などに暮らす、二メートルを超える巨大なハタ。大人の魚は灰色がかった茶色のまだら模様で、大きな口で魚やエビ、カニをのみ込む。',
       emoji: '🐟',
       appearance: { bodyColor: '#8e9480', accentColor: '#c8c9a9', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'huge' },
       weight: { min: 10, max: 250 }, season: '通年', habitat: '磯', difficulty: 5,
@@ -332,7 +332,7 @@ export const PACK: FishPack = {
     {
       id: 'yaitohata', name: 'ヤイトハタ', rarity: 'legendary', points: 1800,
       regions: ['kyushu'], minEquipmentLevel: 4,
-      description: '沖縄でアーラミーバイと呼ばれる大型のハタ。お灸の跡のような黒い小さな点が体に散り、サンゴ礁や川と海の水がまざる所で小魚などを食べる。',
+      description: '沖縄でアーラミーバイと呼ばれる大型のハタ。おきゅうの跡のような黒い小さな点が体に散り、サンゴ礁や川と海の水がまざる所で小魚などを食べる。',
       emoji: '🐟',
       appearance: { bodyColor: '#a8a387', accentColor: '#dfd8b8', bodyShape: 'standard', pattern: 'spots', finStyle: 'normal', size: 'huge' },
       weight: { min: 3, max: 70 }, season: '通年', habitat: '磯', difficulty: 5,
@@ -349,7 +349,7 @@ export const PACK: FishPack = {
     {
       id: 'aouo', name: 'アオウオ', rarity: 'legendary', points: 1700,
       regions: ['kanto'], minEquipmentLevel: 4,
-      description: '中国生まれで利根川水系にもすみつきた、青黒く細長い巨魚。コイに似ているが口ひげがなく、貝をえさにした底釣りで狙う。',
+      description: '中国生まれで利根川水系にもすみついた、青黒く細長い巨魚。コイに似ているが口ひげがなく、貝をえさにした底釣りで狙う。',
       emoji: '🐟',
       appearance: { bodyColor: '#647a78', accentColor: '#c3cdc3', bodyShape: 'elongated', pattern: 'gradient', finStyle: 'normal', size: 'huge' },
       weight: { min: 5, max: 70 }, season: '春・秋', habitat: '河川', difficulty: 5,

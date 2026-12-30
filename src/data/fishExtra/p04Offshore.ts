@@ -71,7 +71,7 @@ export const PACK: FishPack = {
     {
       id: 'oniaji', name: 'オニアジ', rarity: 'common', points: 100,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 1,
-      description: '体が平たく、大きな稜うろこが尾の手前に並ぶアジのなかま。南日本の沖合でとれ、身は刺身や塩焼きに利用される。',
+      description: '体が平たく、大きなとがったうろこが尾の手前に並ぶアジのなかま。南日本の沖合でとれ、身は刺身や塩焼きに利用される。',
       emoji: '🐟',
       appearance: { bodyColor: '#bacbd0', accentColor: '#f0f1eb', bodyShape: 'elongated', pattern: 'gradient', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.2, max: 1.5 }, season: '通年', habitat: '沖合', difficulty: 2,
@@ -252,7 +252,7 @@ export const PACK: FishPack = {
     {
       id: 'kitanohokke', name: 'キタノホッケ', rarity: 'common', points: 110,
       regions: ['hokkaido'], minEquipmentLevel: 1,
-      description: '体に黒っぽいしまがあり、シマホッケの名でも売られる北の海の魚。北海道のオホーツク海側にもいて、開き干しが人気がある。',
+      description: '体に黒っぽいしまがあり、シマホッケの名でも売られる北の海の魚。北海道のオホーツク海側にもいて、開き干しで人気がある。',
       emoji: '🐟',
       appearance: { bodyColor: '#91927a', accentColor: '#6c7162', bodyShape: 'standard', pattern: 'stripes', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.3, max: 2 }, season: '通年', habitat: '沖合', difficulty: 2,
@@ -536,7 +536,7 @@ export const PACK: FishPack = {
     {
       id: 'tsubodai', name: 'ツボダイ', rarity: 'uncommon', points: 340,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 2,
-      description: '体のはばが広い平たい体と大きな目を持つ沖の魚。海山の周辺などでとれ、脂のある身は干物や焼き物に向く。',
+      description: 'はばの広い平たい体と大きな目を持つ沖の魚。海山の周辺などでとれ、脂のある身は干物や焼き物に向く。',
       emoji: '🐟',
       appearance: { bodyColor: '#91927a', accentColor: '#858775', bodyShape: 'flat', pattern: 'gradient', finStyle: 'normal', size: 'medium' },
       weight: { min: 0.3, max: 2 }, season: '通年', habitat: '沖合', difficulty: 3,
@@ -685,7 +685,7 @@ export const PACK: FishPack = {
     {
       id: 'yarimanbou', name: 'ヤリマンボウ', rarity: 'rare', points: 640,
       regions: ['kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 3,
-      description: '体の後端にある舵びれの中央が、やりのように突き出すマンボウのなかま。暖かい外洋にすみ、日本でもまれに見つかる。',
+      description: '体の後ろにある、かじのようなひれの中央が、やりのように突き出すマンボウのなかま。暖かい外洋にすみ、日本でもまれに見つかる。',
       emoji: '🐟',
       appearance: { bodyColor: '#8a9a9e', accentColor: '#e6e8e5', bodyShape: 'round', pattern: 'gradient', finStyle: 'normal', size: 'huge' },
       weight: { min: 10, max: 150 }, season: '通年', habitat: '外洋', difficulty: 4,
@@ -712,7 +712,7 @@ export const PACK: FishPack = {
     {
       id: 'aozame', name: 'アオザメ', rarity: 'rare', points: 760,
       regions: ['tohoku', 'kanto', 'chubu', 'kinki', 'chugoku', 'shikoku', 'kyushu'], minEquipmentLevel: 3,
-      description: '青い背と細くとがった歯を持つ、遊泳力に優れた外洋のサメ。魚やイカを食べ、マグロ長いなわの釣りでとれることもある。',
+      description: '青い背と細くとがった歯を持つ、遊泳力に優れた外洋のサメ。魚やイカを食べ、マグロをねらう長いなわの釣りでとれることもある。',
       emoji: '🦈',
       appearance: { bodyColor: '#91afc0', accentColor: '#e6edf0', bodyShape: 'shark', pattern: 'gradient', finStyle: 'normal', size: 'huge' },
       weight: { min: 10, max: 150 }, season: '通年', habitat: '外洋', difficulty: 4,
@@ -891,7 +891,7 @@ export const PACK: FishPack = {
     {
       id: 'kon', name: '鯤', rarity: 'mythical', points: 4600,
       regions: ['hokkaido', 'tohoku'], minEquipmentLevel: 5,
-      description: '中国の『荘子』に登場する北の海の巨大な魚。大きさは幾千里とも知れず、やがて鵬という大鳥に変わると語られる。',
+      description: '中国の『荘子』に登場する北の海の巨大な魚。大きさは幾千里とも知れず、やがて「ほう」という大きな鳥に変わると語られる。',
       emoji: '🐟',
       appearance: { bodyColor: '#7779ab', accentColor: '#66689d', bodyShape: 'standard', pattern: 'gradient', finStyle: 'normal', size: 'huge' },
       weight: { min: 1000, max: 15000 }, season: '通年', habitat: '外洋', difficulty: 5,
