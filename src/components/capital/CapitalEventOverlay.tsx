@@ -3,12 +3,16 @@
 // 1選択でターン終了。
 
 import { useEffect, useState } from 'react';
-import { playBad, playGood, playMatsuri } from '../../utils/sound';
+import { playBad, playBite, playGood, playMatsuri } from '../../utils/sound';
 import type { CSSProperties } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { getCapitalEvent } from '../../data/capitalEvents';
 import { NODE_MAP } from '../../data/boardNodes';
 import { FISH_DATABASE } from '../../data/fishDatabase';
+import { random } from '../../utils/random';
+import TargetPhase from '../fishing/TargetPhase';
+import ReactionPhase from '../fishing/ReactionPhase';
+import RhythmPhase from '../fishing/RhythmPhase';
 import Button from '../shared/Button';
 import Icon from '../shared/Icon';
 import Ruby from '../shared/Ruby';
@@ -17,7 +21,7 @@ import Stamp from '../fx/Stamp';
 import Confetti from '../fx/Confetti';
 import ScreenFlash from '../fx/ScreenFlash';
 import MoneyTicker from '../fx/MoneyTicker';
-import type { CapitalChoice, CapitalResult } from '../../game/types';
+import type { CapitalChoice, CapitalResult, Fish } from '../../game/types';
 import { priceScale } from '../../game/city';
 import { choiceText } from './choiceText';
 import FestivalArt, { ChoiceArt } from './FestivalArt';
@@ -196,10 +200,54 @@ export default function CapitalEventOverlay() {
   const event = node?.capitalEventId ? getCapitalEvent(node.capitalEventId) : null;
   // 祭りに入ったときの所持金（結果画面で増減を数え上げる）
   const [moneyAtOpen] = useState(player?.money ?? 0);
+  // お祭りの特別な釣り: 人が選んだときは確率ではなくミニゲームで勝負する
+  const [fight, setFight] = useState<{ choiceId: string; choiceLabel: string; fish: Fish; miniGame: 'target' | 'reaction' | 'rhythm' } | null>(null);
   // 祭りに入ったら太鼓
   useEffect(() => {
     playMatsuri();
   }, []);
+
+  const handlePickChoice = (c: CapitalChoice) => {
+    if (c.effect.kind === 'special_fishing' && player && !player.isCpu) {
+      const fish = FISH_DATABASE.find(f => f.id === (c.effect as { fishId: string }).fishId);
+      if (fish) {
+        const games: ('target' | 'reaction' | 'rhythm')[] = ['target', 'reaction', 'rhythm'];
+        const miniGame = games[Math.floor(random() * games.length)];
+        playBite();
+        setFight({ choiceId: c.id, choiceLabel: c.label, fish, miniGame });
+        return;
+      }
+    }
+    applyCapitalChoice(c.id);
+  };
+
+  // お祭りの特別な釣り: ファイト中
+  if (fight && player) {
+    const finishFight = (won: boolean) => {
+      const id = fight.choiceId;
+      setFight(null);
+      applyCapitalChoice(id, won);
+    };
+    return (
+      <div className="fixed inset-0 z-50 bg-gradient-to-b from-ai-700 via-ai-800 to-ai-950">
+        <div className="absolute top-0 left-0 right-0 p-4 z-10 text-center">
+          <p className="text-xs text-kin-300/90 font-mincho"><Ruby>お祭りの大物勝負</Ruby> — <Ruby>{fight.choiceLabel}</Ruby></p>
+          <p className="text-lg font-bold text-white"><Ruby>{fight.fish.name}</Ruby><Ruby>が現れた！</Ruby></p>
+        </div>
+        <div className="pt-16 h-full">
+          {fight.miniGame === 'target' && (
+            <TargetPhase fish={fight.fish} equipment={player.equipment} onSuccess={() => finishFight(true)} onFail={() => finishFight(false)} />
+          )}
+          {fight.miniGame === 'reaction' && (
+            <ReactionPhase fish={fight.fish} equipment={player.equipment} onSuccess={() => finishFight(true)} onFail={() => finishFight(false)} />
+          )}
+          {fight.miniGame === 'rhythm' && (
+            <RhythmPhase fish={fight.fish} equipment={player.equipment} onSuccess={() => finishFight(true)} onFail={() => finishFight(false)} />
+          )}
+        </div>
+      </div>
+    );
+  }
 
   // 結果表示モード
   if (lastCapitalResult) {
@@ -245,7 +293,7 @@ export default function CapitalEventOverlay() {
               <ChoiceCard
                 choice={c}
                 money={player?.money ?? 0}
-                onPick={() => applyCapitalChoice(c.id)}
+                onPick={() => handlePickChoice(c)}
                 scale={scale}
                 cap={i + 1}
               />

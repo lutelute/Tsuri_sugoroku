@@ -34,8 +34,13 @@ export const RESULT_TEXT = {
   highlights: '今回の名場面',
   breakdown: 'くわしく見る',
   backToTitle: 'タイトルに戻る',
-  // 釣り旅の内訳
+  // 釣り旅の内訳（画面では4〜5行にまとめて見せる）
   fishPoints: '魚の得点',
+  rareAndGiant: 'レアと巨大魚',
+  regionAndBook: '地方と図鑑',
+  tournament: '釣り大会',
+  goalAndMoney: 'ゴールとお金',
+  shortTrip: 'みじかい旅',
   rarity: 'レアな魚',
   region: '地方の魚あつめ',
   encyclopedia: '図鑑',

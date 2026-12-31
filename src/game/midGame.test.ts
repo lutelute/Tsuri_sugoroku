@@ -64,6 +64,17 @@ describe('途中から仲間を増やす', () => {
     expect(patch.players![1].money).toBe(CITY_INITIAL_MONEY);
     expect(patch.cityCards!.hands).toEqual([['kyuko'], []]);
   });
+
+  it('みじかい旅（30ターン）では、途中から入る仲間もレベル2の道具と¥6,000で始まる', () => {
+    const s = roster([player(0)], {
+      settings: { ...fishingSettings, maxTurns: 30, shortTrip: true, playerCount: 1 },
+    });
+    const patch = withLatePlayer(s, 'さぶろう', {})!;
+    const p = patch.players![1];
+    expect(p.money).toBe(6000);
+    expect(p.startMoney).toBe(6000);
+    expect(p.equipment.inventory.every(it => it.level === 2)).toBe(true);
+  });
 });
 
 describe('途中でアカウントにつなぐ', () => {

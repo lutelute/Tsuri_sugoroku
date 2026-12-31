@@ -5,6 +5,7 @@ import { NODE_MAP } from '../../data/boardNodes';
 import { computeDistanceToGoal } from '../../utils/pathfinding';
 import { calendarLabel, seasonOf } from '../../game/city';
 import { fishingLastTurn } from '../../game/deadline';
+import { TOURNAMENT } from '../../game/tournament';
 import { derbySeasonLabel } from '../../game/fishMarket';
 import Ruby from '../shared/Ruby';
 import QuestChip from '../city/QuestChip';
@@ -35,12 +36,14 @@ const PHASE_LABELS: Record<string, string> = {
 };
 
 export default function TurnIndicator() {
-  const { turn, player, turnPhase, maxTurns, destination, destinationReward, isCity, firstFinishTurn, hasQuests } = useGameStore(
+  const { turn, player, players, turnPhase, maxTurns, destination, destinationReward, isCity, firstFinishTurn, tournament, hasQuests } = useGameStore(
     useShallow(s => ({
       hasQuests: !!s.city?.quests,
       firstFinishTurn: s.firstFinishTurn,
+      tournament: s.tournament,
       turn: s.turn,
       player: s.players[s.currentPlayerIndex],
+      players: s.players,
       turnPhase: s.turnPhase,
       maxTurns: s.settings.maxTurns,
       destination: s.city?.destination ?? null,
@@ -55,6 +58,9 @@ export default function TurnIndicator() {
   // 7月は釣り大会（釣り係の fishMarket.ts）: 季節の札に名前を並べ、帯の下に途中経過の1行を出す
   const derby = isCity ? derbySeasonLabel(turn) : null;
   const destName = destination ? NODE_MAP.get(destination)?.name : null;
+  const tourneyVenue = !isCity && tournament ? NODE_MAP.get(tournament.nodeId)?.name ?? null : null;
+  const tourneyLeft = !isCity && tournament ? Math.max(1, tournament.endsTurn - turn + 1) : 0;
+  const tourneyLeader = !isCity && tournament?.entries[0] ? players[tournament.entries[0].playerIndex]?.name : null;
   const monthsLeft = maxTurns > 0 ? Math.max(0, maxTurns - turn + 1) : null;
   // お題の札: ふつうは帯の2段目いっぱいに出す。背の低い画面（スマホの横持ち）では地図が狭くなるので、1段目に小さく入れる
   const [questOpen, setQuestOpen] = useState(false);
@@ -129,6 +135,22 @@ export default function TurnIndicator() {
             <span className="hidden min-[420px]:inline shrink-0"><Ruby>目的地</Ruby></span>
             <span className="truncate min-w-0"><Ruby>{destName}</Ruby></span>
             <span className="text-kin-300 tabular-nums shrink-0">¥{destinationReward.toLocaleString()}</span>
+          </span>
+        )}
+        {!isCity && tourneyVenue && tournament && (
+          <span
+            key={`tourney-${tournament.no}`}
+            data-guide="tournament"
+            className="fx-pop inline-flex items-center gap-1 min-w-0 max-w-[48vw] sm:max-w-none bg-kin-500/20 border border-kin-400/50 rounded-full pl-1.5 pr-2 py-0.5 text-kin-100 font-mincho"
+            title={`釣り大会：${tourneyVenue}（あと${tourneyLeft}ターン／1位 ¥${TOURNAMENT.firstMoney.toLocaleString()}・${TOURNAMENT.firstPoints.toLocaleString()}pt${tourneyLeader ? `／いま1位 ${tourneyLeader}` : ''}）`}
+          >
+            <svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true" className="shrink-0">
+              <path d="M1.5 0.5V11.5" stroke="#f4ecd8" strokeWidth="1.2" />
+              <path d="M2 1H10L8.2 3.4L10 5.8H2Z" fill="#e34a33" stroke="#f4ecd8" strokeWidth="0.6" />
+            </svg>
+            <span className="hidden min-[420px]:inline shrink-0"><Ruby>大会</Ruby></span>
+            <span className="truncate min-w-0 font-bold text-kin-200"><Ruby>{tourneyVenue}</Ruby></span>
+            <span className="text-washi/85 tabular-nums shrink-0"><Ruby>{`あと${tourneyLeft}`}</Ruby><span className="hidden sm:inline"><Ruby>ターン</Ruby></span></span>
           </span>
         )}
         {node && <span className="hidden md:inline font-mincho truncate"><Ruby>{node.name}</Ruby></span>}

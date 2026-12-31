@@ -1,13 +1,17 @@
 import { useMemo, useEffect, useRef, useState, useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore';
-import { calculateScore } from '../../game/scoring';
+import { calculateScore, summarizeFishingScore } from '../../game/scoring';
+import type { FishingScoreGroupKey } from '../../game/scoring';
+import { FISHING_RULE_VERSION } from '../../game/constants';
+import { isShortTrip } from '../../game/deadline';
 import { saveEncyclopedia } from '../../utils/storage';
 import { saveUserEncyclopedia, saveUserScore } from '../../lib/firestore';
 import { releaseSeats } from '../../lib/seats';
 import { FISH_DATABASE } from '../../data/fishDatabase';
 import { personaOf } from '../../data/cpuPersonas';
 import Button from '../shared/Button';
+import type { IconName } from '../shared/Icon';
 import { KuniResultButton } from '../kuni/KuniEntry';
 import Ruby from '../shared/Ruby';
 import CityResult from '../city/CityResult';
@@ -16,15 +20,24 @@ import type { ResultEntry } from '../result/ResultBoard';
 import { FishingHighlights } from '../result/HighlightCards';
 import { RESULT_TEXT } from '../title/stageText';
 
+const SCORE_GROUP_META: Record<FishingScoreGroupKey, { label: string; icon: IconName; color: string }> = {
+  fish: { label: RESULT_TEXT.fishPoints, icon: 'fish', color: '#2e5e8c' },
+  rareAndGiant: { label: RESULT_TEXT.rareAndGiant, icon: 'gem', color: '#8b5cf6' },
+  regionAndBook: { label: RESULT_TEXT.regionAndBook, icon: 'map', color: '#2f9e6e' },
+  tournament: { label: RESULT_TEXT.tournament, icon: 'trophy', color: '#e34a33' },
+  goalAndMoney: { label: RESULT_TEXT.goalAndMoney, icon: 'flag', color: '#f59e0b' },
+};
+
 export default function ResultScreen() {
-  const { players, encyclopedias, initialEncyclopedias, resetGame, city, titleHistory, turn, fromFinal } = useGameStore(
+  const { players, encyclopedias, initialEncyclopedias, resetGame, city, titleHistory, turn, fromFinal, settings } = useGameStore(
     useShallow(s => ({
       players: s.players, encyclopedias: s.encyclopedias, initialEncyclopedias: s.initialEncyclopedias, resetGame: s.resetGame,
-      city: s.city, titleHistory: s.cityTitleHistory, turn: s.turn,
+      city: s.city, titleHistory: s.cityTitleHistory, turn: s.turn, settings: s.settings,
       // 最終決算（4位から順に明かす）を見てから来たか。来たなら、ここでの明かし方は手早くする
       fromFinal: !!s.cityYearEnd?.final,
     })),
   );
+  const shortTrip = isShortTrip(settings);
   const savedRef = useRef(false);
 
   const results = useMemo(() => {
@@ -69,30 +82,31 @@ export default function ResultScreen() {
         encyclopediaRate,
         date: new Date().toISOString(),
         breakdown: score,
+        ruleVersion: settings.ruleVersion ?? FISHING_RULE_VERSION,
+        maxTurns: settings.maxTurns,
+        ...(shortTrip ? { shortTrip: true } : {}),
       }).catch(() => {});
     }
-  }, [players, encyclopedias, city]);
+  }, [players, encyclopedias, city, settings.ruleVersion, settings.maxTurns, shortTrip]);
 
   // 順位を下から1人ずつ明かす。全員そろったら「この局の名場面」を出す
   const [revealed, setRevealed] = useState(false);
   const onRevealed = useCallback(() => setRevealed(true), []);
 
-  // 釣り旅の番付（得点の内訳を積み上げの棒にする）
+  // 釣り旅の番付（得点の内訳を4〜5行にまとめて積み上げの棒にする）
   const entries: ResultEntry[] = useMemo(() => results.map(({ player, score }) => ({
     playerIndex: player.id,
     name: player.name,
     color: player.color,
     pawnLabel: personaOf(player)?.mark ?? player.id + 1,
     total: score.total,
-    parts: [
-      { key: 'fish', label: RESULT_TEXT.fishPoints, icon: 'fish', value: score.fishPoints, color: '#2e5e8c' },
-      { key: 'rarity', label: RESULT_TEXT.rarity, icon: 'gem', value: score.rarityBonus, color: '#8b5cf6' },
-      { key: 'region', label: RESULT_TEXT.region, icon: 'map', value: score.regionBonus, color: '#2f9e6e' },
-      { key: 'book', label: RESULT_TEXT.encyclopedia, icon: 'book', value: score.encyclopediaBonus, color: '#14b8a6' },
-      { key: 'giant', label: RESULT_TEXT.giant, icon: 'star', value: score.giantFishBonus, color: '#e34a33' },
-      { key: 'finish', label: RESULT_TEXT.finish, icon: 'flag', value: score.finishBonus, color: '#f59e0b' },
-      { key: 'money', label: RESULT_TEXT.money, icon: 'coin', value: score.moneyBonus, color: '#8a7a64' },
-    ],
+    parts: summarizeFishingScore(score).map(g => ({
+      key: g.key,
+      label: SCORE_GROUP_META[g.key].label,
+      icon: SCORE_GROUP_META[g.key].icon,
+      value: g.value,
+      color: SCORE_GROUP_META[g.key].color,
+    })),
     stats: [
       { key: 'caught', label: RESULT_TEXT.caught, icon: 'creel', text: `${player.caughtFish.length}匹` },
       { key: 'cash', label: RESULT_TEXT.cash, icon: 'coin', text: `¥${player.money.toLocaleString()}` },
@@ -107,7 +121,14 @@ export default function ResultScreen() {
           <h1 className="font-brush text-5xl sm:text-6xl leading-tight kinpaku kinpaku-shimmer animate-ink-rise">
             <Ruby>{city ? RESULT_TEXT.cityTitle : RESULT_TEXT.fishingTitle}</Ruby>
           </h1>
-          <p className="text-washi/60 mt-1 font-mincho tracking-widest text-sm"><Ruby>{RESULT_TEXT.thanks}</Ruby></p>
+          <p className="text-washi/60 mt-1 font-mincho tracking-widest text-sm flex items-center justify-center gap-2 flex-wrap">
+            <span><Ruby>{RESULT_TEXT.thanks}</Ruby></span>
+            {!city && shortTrip && (
+              <span className="text-xs px-2 py-0.5 rounded-full border border-kin-400/50 bg-kin-500/15 text-kin-200 tracking-normal">
+                <Ruby>{RESULT_TEXT.shortTrip}</Ruby>
+              </span>
+            )}
+          </p>
         </header>
 
         {city ? (

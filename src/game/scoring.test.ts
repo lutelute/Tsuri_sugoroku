@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Player } from './types';
-import { calculateScore } from './scoring';
+import { calculateScore, summarizeFishingScore } from './scoring';
 import { createInitialEquipment } from './equipment';
 import { FISH_DATABASE } from '../data/fishDatabase';
 import { RARITY_BONUS, FINISH_BONUS, GIANT_FISH_BONUS, MONEY_TO_POINTS_RATE, REGION_COMPLETE_SPECIES, REGION_COMPLETE_BONUS } from './constants';
@@ -32,12 +32,27 @@ describe('calculateScore', () => {
     const player = makePlayer({
       money: 1000,
       finishOrder: 0,
+      tournamentPoints: 2000,
       caughtFish: [{ fishId: fish.id, caughtAt: 'x', turn: 1, size: 1, bonusMultiplier: 1 }],
     });
     const s = calculateScore(player, { [fish.id]: true });
     const sum = s.fishPoints + s.rarityBonus + s.regionBonus + s.encyclopediaBonus
-      + s.giantFishBonus + s.finishBonus + s.moneyBonus;
+      + s.giantFishBonus + s.finishBonus + s.moneyBonus + s.tournamentBonus;
+    expect(s.tournamentBonus).toBe(2000);
     expect(s.total).toBe(sum);
+  });
+
+  it('画面用の内訳は4〜5行にまとまり、合計が total と一致する', () => {
+    const base = calculateScore(makePlayer({ money: 1000, finishOrder: 0, caughtFish: [{ fishId: fish.id, caughtAt: 'choshi', turn: 1, size: 1.6 }] }), { [fish.id]: true });
+    const rows4 = summarizeFishingScore(base);
+    expect(rows4).toHaveLength(4);
+    expect(rows4.reduce((a, r) => a + r.value, 0)).toBe(base.total);
+
+    const withTourney = calculateScore(makePlayer({ money: 1000, tournamentPoints: 3000 }), {});
+    const rows5 = summarizeFishingScore(withTourney);
+    expect(rows5).toHaveLength(5);
+    expect(rows5.find(r => r.key === 'tournament')?.value).toBe(3000);
+    expect(rows5.reduce((a, r) => a + r.value, 0)).toBe(withTourney.total);
   });
 
   it('魚ポイントは points × size × bonusMultiplier', () => {

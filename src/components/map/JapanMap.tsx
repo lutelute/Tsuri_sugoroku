@@ -14,7 +14,8 @@ import type { GeoRegion } from '../../data/japanGeo';
 import { useMapCamera } from './useMapCamera';
 import { useMapKeys } from './useMapKeys';
 import { LABEL_LAYOUT } from './labelLayout';
-import { CityDataLayer, CitySkyline, DestinationMarker, SpecialtyMarks } from './CityLayer';
+import { CityDataLayer, CitySkyline, DestinationMarker, SpecialtyMarks, TournamentMarker } from './CityLayer';
+import { TOURNAMENT } from '../../game/tournament';
 import { RailLines, RailNetworkMap } from './RailLayer';
 import StageHighlight from './StageHighlight';
 import { countedSteps } from '../../game/railways';
@@ -136,7 +137,7 @@ function boundsOf(ids: string[], pad = 0): Bounds | null {
 }
 
 function JapanMapImpl() {
-  const { players, currentPlayerIndex, turnPhase, reachableNodes, selectPath, lastMove, city } = useGameStore(
+  const { players, currentPlayerIndex, turnPhase, reachableNodes, selectPath, lastMove, city, tournament } = useGameStore(
     useShallow(s => ({
       players: s.players,
       currentPlayerIndex: s.currentPlayerIndex,
@@ -145,6 +146,7 @@ function JapanMapImpl() {
       selectPath: s.selectPath,
       lastMove: s.lastMove,
       city: s.city,
+      tournament: s.tournament,
     })),
   );
   // 貧乏神の人形は、動いた駒が移り先のマスに着いてから付け替える（ストアより少し遅れる見た目だけの値）
@@ -286,6 +288,7 @@ function JapanMapImpl() {
         {city && <SpecialtyMarks owners={city.specialties} colors={playerColors} />}
         <LabelsLayer reachable={reachableSet} />
         {city && <DestinationMarker nodeId={city.destination} reward={city.destinationReward} />}
+        {!city && tournament && <TournamentMarker nodeId={tournament.nodeId} points={TOURNAMENT.firstPoints} no={tournament.no} />}
         {/* 行き先のおすすめ: 上位3つに金の輪と理由の札（マスと地名の上・駒の下） */}
         {advice && <PathAdviceRings ranked={advice} />}
         {players.map((player, i) => (
@@ -339,6 +342,17 @@ function JapanMapImpl() {
               if (n) flyTo({ cx: n.x, cy: n.y, w: followWidth() }, 600);
             }}
             label="目的地を見る"
+          >
+            <Mark name="flag" size={18} />
+          </MapButton>
+        )}
+        {!city && tournament && (
+          <MapButton
+            onClick={() => {
+              const n = NODE_MAP.get(tournament.nodeId);
+              if (n) flyTo({ cx: n.x, cy: n.y, w: followWidth() }, 600);
+            }}
+            label="釣り大会の会場を見る"
           >
             <Mark name="flag" size={18} />
           </MapButton>

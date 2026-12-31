@@ -21,6 +21,7 @@ export function usePathAdvice(): RankedPath[] | null {
       turn: s.turn,
       cityGoalClaims: s.cityGoalClaims,
       firstFinishTurn: s.firstFinishTurn,
+      tournament: s.tournament,
     })),
   );
   return useMemo(() => {

@@ -18,7 +18,8 @@ import type { GameSlice } from './types';
 export interface EventActions {
   /** fishId: 魚イベントで戦った魚。手に入れた魚と結果の文を返す */
   applyEventCard: (fishId?: string) => { message: string; gained: CaughtFish[] } | null;
-  applyCapitalChoice: (choiceId: string) => void;
+  /** outcome: 人がお祭りの特別な釣りでミニゲームを遊んだときの勝敗（CPU・試算では省略し確率で判定） */
+  applyCapitalChoice: (choiceId: string, outcome?: boolean) => void;
   acknowledgeCapitalResult: () => void;
 }
 
@@ -83,7 +84,8 @@ export const createEventSlice: GameSlice<EventActions> = (set, get) => ({
     return { message: result.message, gained: result.gained ?? [] };
   },
 
-  applyCapitalChoice: (choiceId) => {
+  applyCapitalChoice: (choiceId, ...rest) => {
+    const outcome = rest[0] as boolean | undefined;
     const { players, currentPlayerIndex, encyclopedias, turn } = get();
     const player = players[currentPlayerIndex];
     const node = NODE_MAP.get(player.currentNode);
@@ -147,13 +149,19 @@ export const createEventSlice: GameSlice<EventActions> = (set, get) => ({
       case 'special_fishing': {
         const fishData = FISH_DATABASE.find(f => f.id === effect.fishId);
         if (!fishData) break;
-        // 装備平均レベルと難度から成功率を算出
-        const levels = getEquipmentLevels(p.equipment);
-        const avgLevel = (levels.rod + levels.reel + levels.lure) / 3;
-        const baseChance = 0.55 + (avgLevel / 5) * 0.32;
-        const difficultyPenalty = (effect.difficulty - 1) * 0.08;
-        const successChance = Math.max(0.15, Math.min(0.92, baseChance - difficultyPenalty));
-        const success = random() < successChance;
+        // 人がミニゲームで遊んだときは outcome をそのまま使い、CPU 等で省略されたときは装備平均レベルと難度から確率判定
+        let success: boolean;
+        let successChance: number | undefined;
+        if (typeof outcome === 'boolean') {
+          success = outcome;
+        } else {
+          const levels = getEquipmentLevels(p.equipment);
+          const avgLevel = (levels.rod + levels.reel + levels.lure) / 3;
+          const baseChance = 0.55 + (avgLevel / 5) * 0.32;
+          const difficultyPenalty = (effect.difficulty - 1) * 0.08;
+          successChance = Math.max(0.15, Math.min(0.92, baseChance - difficultyPenalty));
+          success = random() < successChance;
+        }
 
         if (success) {
           const caught: CaughtFish = { fishId: fishData.id, caughtAt: node.id, turn, size: 1.3, via: 'capital' };
@@ -170,7 +178,7 @@ export const createEventSlice: GameSlice<EventActions> = (set, get) => ({
             fishId: fishData.id,
             moneyDelta: effect.reward,
             message: `${fishData.name}を釣り上げた！ +¥${effect.reward.toLocaleString()}`,
-            successChance,
+            ...(successChance !== undefined ? { successChance } : {}),
           };
         } else {
           result = {
@@ -179,7 +187,7 @@ export const createEventSlice: GameSlice<EventActions> = (set, get) => ({
             success: false,
             moneyDelta: 0,
             message: `${fishData.name}は、糸を切って逃げていった…`,
-            successChance,
+            ...(successChance !== undefined ? { successChance } : {}),
           };
         }
         break;

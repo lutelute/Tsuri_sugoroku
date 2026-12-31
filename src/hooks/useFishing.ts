@@ -48,6 +48,8 @@ export function useFishing() {
     })),
   );
   const quickCatch = useSettingsStore(s => s.quickCatch);
+  const fastPlay = useSettingsStore(s => s.fastPlay);
+  const waitScale = fastPlay ? 0.55 : 1;
 
   const [strikeOutcome, setStrikeOutcome] = useState<StrikeOutcome | null>(null);
   const [failReason, setFailReason] = useState<FailReason | null>(null);
@@ -71,9 +73,9 @@ export function useFishing() {
   const begin = useCallback(() => {
     const t = window.setTimeout(() => {
       updateFishingState({ phase: 'waiting' });
-    }, CAST_MS);
+    }, Math.round(CAST_MS * waitScale));
     return () => clearTimeout(t);
-  }, [updateFishingState]);
+  }, [updateFishingState, waitScale]);
 
   const scheduleBite = useCallback((delay: number) => {
     if (biteTimerRef.current !== null) clearTimeout(biteTimerRef.current);
@@ -165,20 +167,20 @@ export function useFishing() {
         later(() => {
           playCatch();
           land(judge === 'perfect' ? QUICK_CATCH_PERFECT_SIZE : 0);
-        }, QUICK_CATCH_MS);
+        }, Math.round(QUICK_CATCH_MS * waitScale));
         return;
       }
       const game = drawMiniGame(rarity);
       updateFishingState({ phase: 'strike', strikeSuccess: true });
-      later(() => updateFishingState({ phase: 'reeling', miniGame: game }), STRIKE_SUCCESS_MS);
+      later(() => updateFishingState({ phase: 'reeling', miniGame: game }), Math.round(STRIKE_SUCCESS_MS * waitScale));
     } else {
       buzz(HAPTIC.miss);
       playMiss();
       setFailReason(judge);
       updateFishingState({ phase: 'strike', strikeSuccess: false });
-      later(() => failFishing(), STRIKE_FAIL_MS);
+      later(() => failFishing(), Math.round(STRIKE_FAIL_MS * waitScale));
     }
-  }, [fishingState, player.equipment, quickCatch, land, updateFishingState, failFishing, later]);
+  }, [fishingState, player.equipment, quickCatch, land, updateFishingState, failFishing, later, waitScale]);
 
   // 当たりを見逃した（輪が消えるまで押さなかった）
   const handleMiss = useCallback(() => {
@@ -188,8 +190,8 @@ export function useFishing() {
     setStrikeOutcome('missed');
     setFailReason('missed');
     updateFishingState({ phase: 'strike', strikeSuccess: false });
-    later(() => failFishing(), STRIKE_FAIL_MS);
-  }, [fishingState, updateFishingState, failFishing, later]);
+    later(() => failFishing(), Math.round(STRIKE_FAIL_MS * waitScale));
+  }, [fishingState, updateFishingState, failFishing, later, waitScale]);
 
   // ミニゲーム共通: 成功（釣果＋大漁判定）
   const handleMiniGameSuccess = useCallback(() => land(), [land]);

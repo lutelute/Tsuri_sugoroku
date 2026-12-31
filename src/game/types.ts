@@ -213,6 +213,8 @@ export interface Player {
   joinedTurn?: number;
   /** 対局の途中でアカウントにつないだ（終わったら図鑑とお金の増えた分だけ保存し、道具は保存しない） */
   lateLink?: boolean;
+  /** 釣り大会で獲得したボーナス点の合計（scoring.ts で加算） */
+  tournamentPoints?: number;
 }
 
 // ===== 釣りフェーズ =====
@@ -273,6 +275,25 @@ export type TurnPhase =
   | 'city_yearend'  // まちづくり: 年度末（3月）の大決算
   | 'turn_end';
 
+export interface TournamentEntry {
+  playerIndex: number;
+  fishId: string;
+  size: number;
+  /** 点 × 大きさ（四捨五入） */
+  value: number;
+}
+
+export interface FishingTournament {
+  /** 第何回大会（1〜） */
+  no: number;
+  /** 会場の釣り場マス ID */
+  nodeId: string;
+  /** このターンの終わりまで開催 */
+  endsTurn: number;
+  /** 会場で釣った各プレイヤーの最高記録（高い順） */
+  entries: TournamentEntry[];
+}
+
 export interface GameSettings {
   playerCount: number;
   playerNames: string[];
@@ -281,6 +302,10 @@ export interface GameSettings {
   carryOver?: boolean; // 装備・所持金の引き継ぎモード（falseならゲーム終了時にFirestoreへ保存しない）
   mode?: GameMode; // 省略時は 'fishing'
   playerKinds?: ('human' | 'cpu')[]; // 各席が人か CPU か（省略時は全員人）
+  /** 30ターンの「みじかい旅」（全員Lv2の道具と¥6,000で開始、道具・お金は引き継がない） */
+  shortTrip?: boolean;
+  /** すごろくのルール版（FISHING_RULE_VERSION） */
+  ruleVersion?: number;
 }
 
 export interface GameState {
@@ -317,6 +342,8 @@ export interface GameState {
   cityTitleHistory: { year: number; titles: CityTitle[] }[];
   /** 釣り旅: 最初にゴールした巡（ここから GOAL_CLOSE_ROUNDS 巡で終了） */
   firstFinishTurn: number | null;
+  /** 釣り旅: いま開かれている釣り大会（期間外・まちづくりは null） */
+  tournament: FishingTournament | null;
   /** まちづくり: この訪問で追加で行える工事の回数（目的地一番乗り・工事券） */
   cityBonusActions: number;
   /** まちづくり: カード（手札・牛歩・保険・地上げ） */
@@ -346,6 +373,7 @@ export interface ScoreBreakdown {
   giantFishBonus: number;
   finishBonus: number;
   moneyBonus: number;
+  tournamentBonus: number;
   total: number;
 }
 
@@ -360,6 +388,12 @@ export interface RankingEntry {
   encyclopediaRate: number;
   date: string;
   breakdown: ScoreBreakdown;
+  /** すごろくのルール版（旧記録は無し） */
+  ruleVersion?: number;
+  /** 30ターンの「みじかい旅」の記録か */
+  shortTrip?: boolean;
+  /** 設定した最大ターン数（0は無制限） */
+  maxTurns?: number;
 }
 
 // ===== ユーザー情報 =====

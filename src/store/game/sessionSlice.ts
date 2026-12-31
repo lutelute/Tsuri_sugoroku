@@ -6,6 +6,8 @@ import type { GameScreen, GameSettings, GameState, PlayerEquipment } from '../..
 import { loadEncyclopedia, saveEncyclopedia, saveGameState, loadGameState, clearGameState, loadGameStateAsync } from '../../utils/storage';
 import { saveUserEquipment, saveUserMoney, saveUserEncyclopedia, loadUserEncyclopedia, loadUserMoney } from '../../lib/firestore';
 import { canAddPlayer, carryRosterIntoSave, isCalmPhase, lateLinkMoney, withLatePlayer, withLinkedAccount } from '../../game/midGame';
+import { FISHING_RULE_VERSION } from '../../game/constants';
+import { isShortTrip } from '../../game/deadline';
 import { CITY_DEFAULT_MONTHS } from '../../game/city';
 import { createQuestCityState } from '../../game/cityQuests';
 import { createCardState } from '../../game/cityCards';
@@ -54,10 +56,15 @@ export const createSessionSlice: GameSlice<SessionActions> = (set, get) => ({
   setScreen: (screen) => set({ screen }),
 
   startGame: (rawSettings, savedEquipments, savedMoneys, savedEncyclopedias) => {
-    // まちづくりは月数（ラウンド）で決着するため無制限は不可
+    // まちづくりは月数（ラウンド）で決着するため無制限は不可。みじかい旅は全員Lv2道具・¥6,000で公平に始めるため引き継ぎなし
+    const short = isShortTrip(rawSettings);
     const settings: GameSettings = rawSettings.mode === 'city'
       ? { ...rawSettings, maxTurns: rawSettings.maxTurns > 0 ? rawSettings.maxTurns : CITY_DEFAULT_MONTHS, carryOver: false }
-      : rawSettings;
+      : {
+          ...rawSettings,
+          ...(short ? { shortTrip: true, carryOver: false } : {}),
+          ruleVersion: rawSettings.ruleVersion ?? FISHING_RULE_VERSION,
+        };
     const players = createInitialPlayers(settings, savedEquipments, savedMoneys);
     // プレイヤーごとの図鑑を初期化
     const encyclopedias = players.map((p, i) => {
@@ -97,6 +104,7 @@ export const createSessionSlice: GameSlice<SessionActions> = (set, get) => ({
       cityYearEnd: null,
       cityTitleHistory: [],
       firstFinishTurn: null,
+      tournament: null,
       cityBonusActions: 0,
       cityCards: isCityMode(settings) ? createCardState(players.length) : null,
       pendingDiceCount: 1,
@@ -111,19 +119,21 @@ export const createSessionSlice: GameSlice<SessionActions> = (set, get) => ({
 
   // ゲーム終了処理（永続化 + 結果画面へ）。endTurn と nextPlayer の双方から呼ばれる。
   endGame: () => {
+    if (get().tournament) set({ tournament: null });
     const { players, settings, encyclopedias } = get();
-    // 図鑑は常に保存。装備・所持金は引き継ぎモード時のみ。
-    // 途中でつないだ人は、道具は保存せず、お金は増えた分だけアカウントに足す（まちづくりのお金は持ち出さない）。
+    const short = isShortTrip(settings);
+    // 図鑑は常に保存。装備・所持金は引き継ぎモード時のみ（みじかい旅では道具・お金を持ち出さない）。
+    // 途中でつないだ人は、道具は保存せず、お金は増えた分だけアカウントに足す（まちづくり・みじかい旅のお金は持ち出さない）。
     for (let i = 0; i < players.length; i++) {
       const p = players[i];
       if (p.uid) {
         const uid = p.uid;
         saveUserEncyclopedia(uid, encyclopedias[i]).catch(() => {});
         if (p.lateLink) {
-          if (!isCityMode(settings)) {
+          if (!isCityMode(settings) && !short) {
             loadUserMoney(uid).then(m => saveUserMoney(uid, lateLinkMoney(m, p))).catch(() => {});
           }
-        } else if (settings.carryOver !== false && !isCityMode(settings)) {
+        } else if (settings.carryOver !== false && !isCityMode(settings) && !short) {
           saveUserEquipment(p.uid, p.equipment).catch(() => {});
           saveUserMoney(p.uid, p.money).catch(() => {});
         }
@@ -177,6 +187,7 @@ export const createSessionSlice: GameSlice<SessionActions> = (set, get) => ({
       cityYearEnd: saved.cityYearEnd ?? null,
       cityTitleHistory: saved.cityTitleHistory ?? [],
       firstFinishTurn: saved.firstFinishTurn ?? null,
+      tournament: saved.tournament ?? null,
       cityBonusActions: saved.cityBonusActions ?? 0,
       cityCards: saved.cityCards ?? (saved.city ? createCardState(saved.players.length) : null),
       pendingDiceCount: saved.pendingDiceCount ?? 1,

@@ -40,11 +40,12 @@ export function createEquipmentItem(type: EquipmentType, level: number): Equipme
   };
 }
 
-// 初期装備セットを作成（Lv1の竿・リール・ルアー、全て装着済み）
-export function createInitialEquipment(): PlayerEquipment {
-  const rod = createEquipmentItem('rod', 1);
-  const reel = createEquipmentItem('reel', 1);
-  const lure = createEquipmentItem('lure', 1);
+// 初期装備セットを作成（指定Lv、既定Lv1の竿・リール・ルアー、全て装着済み）
+export function createInitialEquipment(level = 1): PlayerEquipment {
+  const lv = Math.max(1, Math.min(MAX_EQUIPMENT_LEVEL, Math.round(level)));
+  const rod = createEquipmentItem('rod', lv);
+  const reel = createEquipmentItem('reel', lv);
+  const lure = createEquipmentItem('lure', lv);
   return {
     equipped: { rod: rod.id, reel: reel.id, lure: lure.id },
     inventory: [rod, reel, lure],

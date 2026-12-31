@@ -68,7 +68,7 @@ function Arrow({ from, to, tone }: { from: Pt; to: Pt; tone: 'kin' | 'shu' }) {
 }
 
 const Cues = memo(function Cues({ cues, layer }: { cues: GuideMapCue[]; layer: 'under' | 'over' }) {
-  const { isCity, phase, reachable, nodes, current, destination, binbo } = useGameStore(
+  const { isCity, phase, reachable, nodes, current, destination, tournamentNode, binbo } = useGameStore(
     useShallow(s => ({
       isCity: s.settings.mode === 'city',
       phase: s.turnPhase,
@@ -76,6 +76,7 @@ const Cues = memo(function Cues({ cues, layer }: { cues: GuideMapCue[]; layer: '
       nodes: s.players.map(p => p.currentNode).join('|'),
       current: s.currentPlayerIndex,
       destination: s.city?.destination ?? null,
+      tournamentNode: s.tournament?.nodeId ?? null,
       binbo: s.city?.binbo?.playerIndex ?? null,
     })),
   );
@@ -91,6 +92,7 @@ const Cues = memo(function Cues({ cues, layer }: { cues: GuideMapCue[]; layer: '
 
   if (layer === 'under') {
     const destNode = destination ? NODE_MAP.get(destination) : undefined;
+    const tourneyNode = tournamentNode ? NODE_MAP.get(tournamentNode) : undefined;
     return (
       <g className="gd-map" aria-hidden="true">
         {/* 分かれ道: 各候補の道を、今いるマスから行き先へ光が流れる */}
@@ -106,6 +108,7 @@ const Cues = memo(function Cues({ cues, layer }: { cues: GuideMapCue[]; layer: '
           return <path key={i} d={d} className="gd-map-flow is-kin is-path" />;
         })}
         {has('destination') && isCity && me && destNode && <Arrow from={me} to={destNode} tone="shu" />}
+        {has('tournament') && !isCity && me && tourneyNode && <Arrow from={me} to={tourneyNode} tone="kin" />}
         {has('goal') && !isCity && me && GOAL_NODE && nodeIds[current] !== GOAL_NODE.id && <Arrow from={me} to={GOAL_NODE} tone="kin" />}
       </g>
     );
@@ -115,11 +118,13 @@ const Cues = memo(function Cues({ cues, layer }: { cues: GuideMapCue[]; layer: '
     ? reachable.map(p => NODE_MAP.get(p[p.length - 1])).filter((n): n is NonNullable<typeof n> => !!n)
     : [];
   const destNode = has('destination') && isCity && destination ? NODE_MAP.get(destination) : undefined;
+  const tourneyNode = has('tournament') && !isCity && tournamentNode ? NODE_MAP.get(tournamentNode) : undefined;
   const binboAt = has('binbo') && binbo !== null ? tokenOf(binbo) : null;
   return (
     <g className="gd-map" aria-hidden="true">
       {ends.map(n => <Ring key={n.id} at={n} r={15} />)}
       {destNode && <Ring at={destNode} r={16} tone="shu" />}
+      {tourneyNode && <Ring at={tourneyNode} r={16} tone="kin" />}
       {has('token') && me && <Ring at={me} />}
       {binboAt && <Ring at={{ x: binboAt.x, y: binboAt.y - 14 }} r={24} tone="sumi" />}
     </g>

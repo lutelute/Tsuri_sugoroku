@@ -11,6 +11,7 @@ import { portFee, startBoom } from '../../game/city';
 import {
   FISH_MARKET, boatFishingCost, cpuTownCasts, fisheryOf, fishPriceParts, fishSalePrice, isBoomCatch, recordDerby,
 } from '../../game/fishMarket';
+import { recordTournamentCatch } from '../../game/tournament';
 import { random } from '../../utils/random';
 import { cpuCatchChance } from '../../game/cpuAI';
 import { MAX_FISHING_PER_TURN, isCityMode } from './initialState';
@@ -104,6 +105,13 @@ function landCatch(set: GameSet, get: GameGet, caught: CaughtFish, bonusFish?: C
     }
   }
 
+  // 釣り旅: 開催中の釣り大会の会場なら記録を更新（自分で釣ったメインの1匹だけ）
+  let tournament = get().tournament;
+  const tourneyRes = !city ? recordTournamentCatch(tournament, currentPlayerIndex, caught) : null;
+  if (tourneyRes && tourneyRes.tournament !== tournament) {
+    tournament = tourneyRes.tournament;
+  }
+
   // 永続化（uidがあればFirestore、なければlocalStorage）
   if (player.uid) {
     saveUserEncyclopedia(player.uid, newEncyclopedia).catch(() => {});
@@ -117,11 +125,21 @@ function landCatch(set: GameSet, get: GameGet, caught: CaughtFish, bonusFish?: C
     players: newPlayers,
     encyclopedias: newEncyclopedias,
     ...(city !== get().city ? { city } : {}),
+    ...(tournament !== get().tournament ? { tournament } : {}),
     nodeActionsThisTurn: nodeActionsThisTurn + slotsOf(fishingState),
     fishingState: fishingState
       ? { ...fishingState, phase: 'result', escaped: false, tairyouCount: bonusFish?.length ?? 0, tairyouFishIds: (bonusFish ?? []).map(f => f.fishId), sale }
       : null,
   });
+  if (tourneyRes?.tookLead && tourneyRes.entry) {
+    const venueName = NODE_MAP.get(player.currentNode)?.name ?? player.currentNode;
+    const fishName = FISH_BY_ID.get(caught.fishId)?.name ?? caught.fishId;
+    queueNotice(set, get, {
+      kind: 'city',
+      title: `${player.name}：釣り大会1位！`,
+      body: `${venueName}の大会で${fishName}（${tourneyRes.entry.value.toLocaleString()}pt）がいま1位！`,
+    });
+  }
   questFish(set, get, currentPlayerIndex, allCaught); // お題係: 釣った種類を数える（数に届いていればその場で賞金。questHooks.ts）
   return sale;
 }

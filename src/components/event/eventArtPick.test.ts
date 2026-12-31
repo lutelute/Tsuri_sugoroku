@@ -43,7 +43,7 @@ describe('札の絵柄（eventArtPick）', () => {
     expect(byId('seasick').kind).toBe('rest');
     expect(byId('wind_boost').kind).toBe('dice');
     expect(byId('sardine_school').kind).toBe('tairyo');
-    expect(byId('shingyo_descent')).toEqual({ kind: 'fish', variant: 'mythical' });
+    expect(byId('shingyo_descent')).toEqual({ kind: 'fish', variant: 'legendary' });
     expect(byId('local_guide')).toEqual({ kind: 'travel', variant: 'forward' });
     expect(byId('fog')).toEqual({ kind: 'travel', variant: 'fog' });
   });

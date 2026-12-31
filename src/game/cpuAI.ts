@@ -5,7 +5,8 @@
 //  - steady  堅実型: 需要に合わせて建て、お金を残す
 //  - monopoly 独占型: 独占の完成と買収を優先
 //  - racer   目的地型: 目的地（釣り旅ではゴールや名所）への道を最優先
-import type { Player, BoardNode, CapitalEvent, EquipmentType, Fish } from './types';
+import type { Player, BoardNode, CapitalEvent, EquipmentType, Fish, FishingTournament } from './types';
+import { tournamentDistancesFrom } from './tournament';
 import type { CityState, BuildingKind, Plot } from './city';
 import {
   getTownInfo, monopolyOwner,
@@ -51,6 +52,8 @@ export interface PathContext {
   /** 貧乏神がとりついている人と、全員の現在地（押し付け合いの判断） */
   binboHolder?: number | null;
   playerNodes?: string[];
+  /** 釣り旅: 開催中の釣り大会（会場なら高評価・期間内に届くなら近づく） */
+  tournament?: FishingTournament | null;
 }
 
 function cheapestBuildCost(nodeId: string, city: CityState): number {
@@ -79,8 +82,9 @@ function canUpgradeAtShop(player: Player, node: BoardNode): boolean {
 export type PathReason =
   // まちづくり
   | 'destination' | 'toward' | 'build' | 'recovery' | 'inspect' | 'rescue' | 'monopoly' | 'ordinance' | 'fee' | 'fare' | 'binbo' | 'village_good' | 'village_bad'
-  // 釣り旅（マスの種類）とゴール
+  // 釣り旅（マスの種類）とゴール・釣り大会
   | 'special' | 'fishing' | 'festival' | 'shop' | 'start' | 'event_good' | 'event_random' | 'event_bad' | 'rest' | 'road' | 'goal' | 'goal_toward'
+  | 'tournament' | 'tournament_toward'
   | 'unknown';
 
 export interface ScorePart {
@@ -126,10 +130,23 @@ export function fishingEndpointParts(ctx: PathContext, nodeId: string): ScorePar
   const d0 = GOAL_DIST.get(ctx.player.currentNode) ?? 40;
   const d1 = GOAL_DIST.get(nodeId) ?? 40;
   const w = Math.max(0, Math.min(1, (lateness - 0.45) * 2.5)) * (ctx.player.cpuStyle === 'racer' ? 1.6 : 1);
-  return [
+  const parts: ScorePart[] = [
     { reason: FISHING_NODE_REASON[node.type], value: s },
     { reason: 'goal_toward', value: (d0 - d1) * 1.1 * w, amount: d1 },
   ];
+  // 釣り大会: 会場に着けば大加点、期間内に届く距離なら近づくほど加点
+  if (ctx.tournament && hasRod) {
+    const td = tournamentDistancesFrom(ctx.tournament.nodeId);
+    const td0 = td.get(ctx.player.currentNode) ?? 40;
+    const td1 = td.get(nodeId) ?? 40;
+    const turnsLeft = Math.max(1, ctx.tournament.endsTurn - ctx.turn + 1);
+    if (nodeId === ctx.tournament.nodeId) {
+      parts.push({ reason: 'tournament', value: 8 });
+    } else if (td1 < td0 && td1 <= turnsLeft * 4) {
+      parts.push({ reason: 'tournament_toward', value: (td0 - td1) * (ctx.player.cpuStyle === 'racer' ? 1.7 : 1.25), amount: td1 });
+    }
+  }
+  return parts;
 }
 
 /** 町長として条例を出しに寄る点（視察の 2 と同じくらい。建てられる町の 4 よりは軽い） */

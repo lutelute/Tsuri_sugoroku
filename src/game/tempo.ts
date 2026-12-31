@@ -23,10 +23,15 @@ export const CPU_SPEED_SCALE: Record<CpuSpeed, number> = {
 /** CPU の手番を早送りしている間の倍率（速さの設定に関係なく） */
 export const CPU_SKIP_SCALE = 0.15;
 
-/** 手番の待ち時間に掛ける倍率。人の手番は常に 1 */
-export function tempoScale(isCpuTurn: boolean, speed: CpuSpeed, skipping: boolean): number {
-  if (!isCpuTurn) return 1;
-  return skipping ? CPU_SKIP_SCALE : CPU_SPEED_SCALE[speed];
+/** 「手早く進む」を入れたときに人の手番の移動・到着・番の終わりに掛ける倍率 */
+export const FAST_PLAY_SCALE = 0.5;
+
+/** 手番の待ち時間に掛ける倍率。手早く進む設定が OFF なら人の手番は常に 1、ON なら人の手番も縮み CPU も最低「はやい」になる */
+export function tempoScale(isCpuTurn: boolean, speed: CpuSpeed, skipping: boolean, fastPlay = false): number {
+  if (!isCpuTurn) return fastPlay ? FAST_PLAY_SCALE : 1;
+  if (skipping) return CPU_SKIP_SCALE;
+  const cpu = CPU_SPEED_SCALE[speed];
+  return fastPlay ? Math.min(cpu, CPU_SPEED_SCALE.fast) : cpu;
 }
 
 /** 倍率を掛けた時間（ms）。0 にはしない（描画の順番が崩れないよう最低 1 フレーム空ける） */

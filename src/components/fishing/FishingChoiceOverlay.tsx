@@ -9,6 +9,8 @@ import {
   getEffectiveLevel, getStrikeGreenZone, interpolateBonus, RIGS, RIG_ORDER, rigBlockReason, canQuickCatch, QUICK_CATCH_LEVEL,
 } from '../../game/fishing';
 import { boatFishingCost, expectedTownFishPrice, fishPriceParts, priceBreakdownText } from '../../game/fishMarket';
+import { TOURNAMENT } from '../../game/tournament';
+import { FISH_DATABASE } from '../../data/fishDatabase';
 import type { PlayerEquipment } from '../../game/types';
 import { NODE_MAP } from '../../data/boardNodes';
 import Button from '../shared/Button';
@@ -26,10 +28,11 @@ const NO_SEEN: Record<string, boolean> = {};
 
 export default function FishingChoiceOverlay() {
   const {
-    player, startFishing, startBoatFishing, setTurnPhase, boatFishingRemaining, nodeActionsThisTurn, city, turn, seen, isCity,
+    player, players, startFishing, startBoatFishing, setTurnPhase, boatFishingRemaining, nodeActionsThisTurn, city, turn, seen, isCity, tournament,
   } = useGameStore(
     useShallow(s => ({
       player: s.players[s.currentPlayerIndex],
+      players: s.players,
       startFishing: s.startFishing,
       startBoatFishing: s.startBoatFishing,
       setTurnPhase: s.setTurnPhase,
@@ -39,6 +42,7 @@ export default function FishingChoiceOverlay() {
       turn: s.turn,
       seen: s.encyclopedias[s.currentPlayerIndex],
       isCity: s.settings.mode === 'city',
+      tournament: s.tournament,
     })),
   );
   const quickCatch = useSettingsStore(s => s.quickCatch);
@@ -68,6 +72,10 @@ export default function FishingChoiceOverlay() {
     node ? catchForecast(node, player.equipment, seen ?? NO_SEEN, market?.fishery.select, method) : null;
   const boat = forecast('boat');
   const marketBreakdown = market ? priceBreakdownText(market) : '';
+  const atTournament = !isCity && tournament?.nodeId === nodeId ? tournament : null;
+  const topEntry = atTournament?.entries[0];
+  const topFishName = topEntry ? FISH_DATABASE.find(f => f.id === topEntry.fishId)?.name ?? null : null;
+  const topPlayerName = topEntry ? players[topEntry.playerIndex]?.name ?? null : null;
 
   // 雑魚は手早く: 今の道具でどこまで省けるか
   const quickCommon = canQuickCatch('common', player.equipment);
@@ -99,6 +107,25 @@ export default function FishingChoiceOverlay() {
               <Ruby>所持金</Ruby>: <span className="tabular-nums text-kin-300">¥{player.money.toLocaleString()}</span>
             </p>
           </div>
+
+          {atTournament && (
+            <div className="mb-3 rounded-xl border border-kin-400/55 bg-kin-500/15 px-3 py-2 text-xs text-kin-100">
+              <p className="font-mincho font-bold text-kin-200 flex items-center gap-1.5 flex-wrap">
+                <Icon name="trophy" size={15} className="text-kin-300 shrink-0" />
+                <Ruby>{`釣り大会の会場！（あと${Math.max(1, atTournament.endsTurn - turn + 1)}ターン）`}</Ruby>
+                <span className="text-[11px] font-normal text-washi/80">
+                  <Ruby>{`1位 ¥${TOURNAMENT.firstMoney.toLocaleString()}・+${TOURNAMENT.firstPoints.toLocaleString()}pt`}</Ruby>
+                </span>
+              </p>
+              <p className="text-[11px] text-washi/75 mt-0.5">
+                {topEntry && topPlayerName && topFishName ? (
+                  <Ruby>{`いま1位：${topPlayerName}の${topFishName}（${topEntry.value.toLocaleString()}pt）`}</Ruby>
+                ) : (
+                  <Ruby>まだ記録がないよ。1匹でも釣れば大会に参加できる！</Ruby>
+                )}
+              </p>
+            </div>
+          )}
 
           <div className="flex flex-col gap-3 sm:grid sm:grid-cols-2 sm:gap-4 sm:items-start">
             {/* 左の列（スマホでは 札 → 仕掛け → 道具の力 → 設定 の順に並べ直す） */}

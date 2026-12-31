@@ -1,7 +1,11 @@
 // ゲームストアの初期値と、手番の切り替えで毎回戻す値。
 // 新しい状態を足すときは initialState に初期値を足す（あわせて sessionSlice の startGame / resumeGame も）。
 import type { GameState, GameSettings, Player, PlayerEquipment } from '../../game/types';
-import { INITIAL_MONEY, PLAYER_COLORS, PLAYER_DEFAULT_NAMES, DEFAULT_MAX_TURNS } from '../../game/constants';
+import {
+  INITIAL_MONEY, PLAYER_COLORS, PLAYER_DEFAULT_NAMES, DEFAULT_MAX_TURNS,
+  SHORT_TRIP_INITIAL_MONEY, SHORT_TRIP_EQUIP_LEVEL,
+} from '../../game/constants';
+import { isShortTrip } from '../../game/deadline';
 import { NODE_MAP } from '../../data/boardNodes';
 import { loadEncyclopedia } from '../../utils/storage';
 import { createInitialEquipment } from '../../game/equipment';
@@ -17,13 +21,14 @@ export function createInitialPlayers(
   savedMoneys?: (number | null)[],
 ): Player[] {
   const isCity = settings.mode === 'city';
+  const short = isShortTrip(settings);
   let cpuCount = 0;
   return Array.from({ length: settings.playerCount }, (_, i) => {
     const isCpu = settings.playerKinds?.[i] === 'cpu';
     // CPU は 堅実 → 独占 → 目的地 の順。名前は性格ごとの人物（お松・権蔵・早太。同じ性格の2人目は別の名前。data/cpuPersonas.ts）
     const cpuNo = isCpu ? cpuCount++ : -1;
     const cpuStyle = isCpu ? CPU_STYLES[cpuNo % CPU_STYLES.length] : undefined;
-    const money = isCity ? CITY_INITIAL_MONEY : savedMoneys?.[i] ?? INITIAL_MONEY;
+    const money = isCity ? CITY_INITIAL_MONEY : short ? SHORT_TRIP_INITIAL_MONEY : savedMoneys?.[i] ?? INITIAL_MONEY;
     return {
     id: i,
     isCpu,
@@ -34,7 +39,7 @@ export function createInitialPlayers(
     currentNode: isCity && NODE_MAP.has(CITY_START_NODE) ? CITY_START_NODE : 'start',
     money,
     startMoney: money,
-    equipment: savedEquipments?.[i] ?? createInitialEquipment(),
+    equipment: !isCity && !short && savedEquipments?.[i] ? savedEquipments[i]! : createInitialEquipment(short ? SHORT_TRIP_EQUIP_LEVEL : 1),
     caughtFish: [],
     score: 0,
     hasFinished: false,
@@ -76,6 +81,7 @@ export const initialState: GameState = {
   cityYearEnd: null,
   cityTitleHistory: [],
   firstFinishTurn: null,
+  tournament: null,
   cityBonusActions: 0,
   cityCards: null,
   pendingDiceCount: 1,

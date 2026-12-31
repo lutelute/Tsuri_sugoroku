@@ -23,7 +23,7 @@
 // 計測結果を見たいときは BALANCE_REPORT_DIR=/path npx vitest run src/game/balance.fishing.sim.test.ts
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { writeFileSync } from 'node:fs';
-import type { Player, EquipmentType, FishRarity, FishingRig, EventCard, PlayerEquipment, ScoreBreakdown, CapitalChoiceEffect } from './types';
+import type { Player, EquipmentType, FishRarity, FishingRig, EventCard, PlayerEquipment, ScoreBreakdown, CapitalChoiceEffect, FishingTournament } from './types';
 import { selectFish, createCaughtFish, checkTairyou, getEffectiveLevel, getStrikeGreenZone, RIGS, RIG_ORDER, rigBlockReason } from './fishing';
 import {
   createInitialEquipment, createEquipmentItem, applyDurabilityLoss, getEquipmentLevels, getEquippedItem,
@@ -34,9 +34,13 @@ import { calculateScore } from './scoring';
 import {
   FISH_SELL_PRICE, INITIAL_MONEY, REST_MONEY_BONUS, GOAL_MONEY_REWARD, BOAT_FISHING_COST, SHOP_TIER_MAX_LEVEL,
   DEFAULT_MAX_TURNS, REGION_COMPLETE_BONUS, GOAL_CLOSE_ROUNDS, MONEY_TO_POINTS_RATE,
+  SHORT_TRIP_TURNS, SHORT_TRIP_INITIAL_MONEY, SHORT_TRIP_EQUIP_LEVEL,
 } from './constants';
 import { chooseCpuPath, cpuCatchChance, chooseShopPurchase, chooseCapitalChoice, CPU_STYLES } from './cpuAI';
-import { fishingLastTurn, MIN_CLOSE_TURN } from './deadline';
+import { fishingLastTurn, MIN_CLOSE_TURN, isShortTrip } from './deadline';
+import {
+  isTournamentStartTurn, openTournament, recordTournamentCatch, settleTournament, tournamentDistancesFrom,
+} from './tournament';
 import { getEquipment } from '../data/equipmentData';
 import { NODE_MAP } from '../data/boardNodes';
 import { EVENT_CARDS } from '../data/eventCards';
@@ -67,7 +71,7 @@ interface Tracker {
   eventFish: Record<FishRarity, number>;
   attempts: number;
   successes: number;
-  income: { fish: number; eventPlus: number; eventMinus: number; capital: number; rest: number; goal: number };
+  income: { fish: number; eventPlus: number; eventMinus: number; capital: number; rest: number; goal: number; tournament: number };
   spend: { equip: number; repair: number; boat: number };
   goalTurn: number | null;
   upgrades: number;
@@ -95,7 +99,7 @@ function newTracker(policy: Policy): Tracker {
     eventFish: emptyRarity(),
     attempts: 0,
     successes: 0,
-    income: { fish: 0, eventPlus: 0, eventMinus: 0, capital: 0, rest: 0, goal: 0 },
+    income: { fish: 0, eventPlus: 0, eventMinus: 0, capital: 0, rest: 0, goal: 0, tournament: 0 },
     spend: { equip: 0, repair: 0, boat: 0 },
     goalTurn: null,
     upgrades: 0,
@@ -109,15 +113,17 @@ function newTracker(policy: Policy): Tracker {
   };
 }
 
-function makePlayer(i: number, policy: Policy = 'wander', cpuIndex = 0): Player {
+function makePlayer(i: number, policy: Policy = 'wander', cpuIndex = 0, short = false): Player {
+  const money = short ? SHORT_TRIP_INITIAL_MONEY : INITIAL_MONEY;
   return {
     ...(policy === 'cpu' ? { isCpu: true, cpuStyle: CPU_STYLES[cpuIndex % CPU_STYLES.length] } : {}),
     id: i,
     name: `P${i + 1}`,
     color: '#fff',
     currentNode: 'start',
-    money: INITIAL_MONEY,
-    equipment: createInitialEquipment(),
+    money,
+    startMoney: money,
+    equipment: createInitialEquipment(short ? SHORT_TRIP_EQUIP_LEVEL : 1),
     caughtFish: [],
     score: 0,
     hasFinished: false,
@@ -205,6 +211,7 @@ interface Game {
   minCloseTurn: number;
   firstFinish: number | null;
   rig: FishingRig;
+  tournament: FishingTournament | null;
 }
 
 /** 実際に遊べる最後の巡。既定の設定ではストアと同じ fishingLastTurn を使い、掃引で上書きしたときだけ同じ式に上書き値を入れる */
@@ -276,8 +283,18 @@ function chooseEndpoint(g: Game, i: number, paths: string[][], turn: number): st
     else if (hurry) s = -d * 10 + typeValue(node, p) * 0.5 + random() * 0.1;
     else {
       // 目標ペース: 最終巡の数ターン前にゴール圏へ
-      const desired = START_DIST * Math.max(0, 1 - (turn + 1) / (g.maxTurns - 6));
+      const desired = START_DIST * Math.max(0, 1 - (turn + 1) / Math.max(8, g.maxTurns - 6));
+      let tourneyScore = 0;
+      if (g.tournament && getEquippedItem(p.equipment, 'rod')) {
+        const td = tournamentDistancesFrom(g.tournament.nodeId);
+        const td0 = td.get(p.currentNode) ?? 40;
+        const td1 = td.get(e) ?? 40;
+        const left = Math.max(1, g.tournament.endsTurn - turn + 1);
+        if (e === g.tournament.nodeId) tourneyScore = 5;
+        else if (td1 < td0 && td1 <= left * 4) tourneyScore = (td0 - td1) * 0.9;
+      }
       s = typeValue(node, p)
+        + tourneyScore
         - 0.6 * Math.max(0, d - desired)
         - 0.15 * Math.max(0, desired - d)
         - (tr.recent.includes(e) ? 1.5 : 0)
@@ -306,12 +323,14 @@ function fishOnce(g: Game, i: number, node: BoardNode, turn: number, boat: boole
   let wear = 1;
   if (random() < successProb(p.equipment, fish.rarity)) {
     tr.successes++;
-    const all = [createCaughtFish(fish.id, node.id, turn, p.equipment)];
+    const mainCaught = createCaughtFish(fish.id, node.id, turn, p.equipment);
+    const all = [mainCaught];
     const bonus = checkTairyou(p.equipment, isSpecial, R.tairyouAdd);
     for (let k = 0; k < bonus; k++) {
       const extra = selectFish(node.id, node.region, p.equipment, isSpecial, boat, R.select);
-      all.push(createCaughtFish(extra.id, node.id, turn, p.equipment));
+      all.push({ ...createCaughtFish(extra.id, node.id, turn, p.equipment), via: 'tairyou' });
     }
+    g.tournament = recordTournamentCatch(g.tournament, i, mainCaught).tournament;
     let sale = 0;
     for (const c of all) {
       const fd = FISH_MAP.get(c.fishId);
@@ -509,6 +528,7 @@ function cpuFishOnce(g: Game, i: number, node: BoardNode, turn: number) {
   if (random() < cpuCatchChance(p, fish)) {
     tr.successes++;
     const c = createCaughtFish(fish.id, node.id, turn, p.equipment);
+    g.tournament = recordTournamentCatch(g.tournament, i, c).tournament;
     const sale = Math.round((FISH_SELL_PRICE[fish.rarity] ?? 200) * c.size);
     recordCatch(g, i, c.fishId, turn, false);
     p.caughtFish = [...p.caughtFish, { ...c, bonusMultiplier: p.fishBonusMultiplier }];
@@ -537,10 +557,11 @@ function cpuTurn(g: Game, i: number, turn: number) {
   const p = g.players[i];
   const tr = g.trackers[i];
   const dice = randomInt(1, 6);
-  const paths = getReachableNodes(p.currentNode, dice);
+  const stops = g.tournament ? [g.tournament.nodeId] : [];
+  const paths = getReachableNodes(p.currentNode, dice, stops);
   // CPU は「今の巡 ÷ 最大巡数」で終盤を判断する。本番（cpuStep.ts）は締め切りの巡を最大巡数として渡す
   const maxTurns = g.cpuDeadlineAware ? endTurnOf(g) : g.maxTurns;
-  const idx = chooseCpuPath({ paths, mode: 'fishing', player: p, playerIndex: i, city: null, turn, maxTurns, goalClaims: [] });
+  const idx = chooseCpuPath({ paths, mode: 'fishing', player: p, playerIndex: i, city: null, turn, maxTurns, goalClaims: [], tournament: g.tournament });
   const dest = paths[idx][paths[idx].length - 1];
   p.currentNode = dest;
   const node = NODE_MAP.get(dest)!;
@@ -612,7 +633,8 @@ function playTurn(g: Game, i: number, turn: number) {
   const p = g.players[i];
   const tr = g.trackers[i];
   const dice = randomInt(1, 6);
-  const paths = getReachableNodes(p.currentNode, dice);
+  const stops = g.tournament ? [g.tournament.nodeId] : [];
+  const paths = getReachableNodes(p.currentNode, dice, stops);
   const dest = chooseEndpoint(g, i, paths, turn);
   p.currentNode = dest;
   tr.recent = [...tr.recent.slice(-4), dest];
@@ -666,9 +688,10 @@ export interface FishingGameResult {
 
 export function simulateFishingGame(seed: number, policies: Policy[], maxTurns = DEFAULT_MAX_TURNS, opts: GameOptions = {}): FishingGameResult {
   setRandomSource(mulberry32(seed));
+  const short = isShortTrip({ mode: 'fishing', maxTurns });
   let cpuCount = 0;
   const g: Game = {
-    players: policies.map((pol, i) => makePlayer(i, pol, pol === 'cpu' ? cpuCount++ : 0)),
+    players: policies.map((pol, i) => makePlayer(i, pol, pol === 'cpu' ? cpuCount++ : 0, short)),
     trackers: policies.map(pol => newTracker(pol)),
     encs: policies.map(() => ({})),
     maxTurns,
@@ -678,9 +701,25 @@ export function simulateFishingGame(seed: number, policies: Policy[], maxTurns =
     minCloseTurn: opts.minCloseTurn ?? MIN_CLOSE_TURN,
     firstFinish: null,
     rig: opts.rig ?? 'futsu',
+    tournament: null,
   };
+  const applySettle = (t: FishingTournament) => {
+    const res = settleTournament(t, g.players);
+    res.awards.forEach(a => { g.trackers[a.playerIndex].income.tournament += a.money; });
+    g.players.forEach((p, idx) => Object.assign(p, res.players[idx]));
+  };
+  let prevVenue: string | null = null;
   let rounds = maxTurns;
   for (let turn = 1; turn <= maxTurns; turn++) {
+    if (g.tournament && turn > g.tournament.endsTurn) {
+      prevVenue = g.tournament.nodeId;
+      applySettle(g.tournament);
+      g.tournament = null;
+    }
+    const lastTurn = endTurnOf(g);
+    if (!g.tournament && isTournamentStartTurn(turn, lastTurn)) {
+      g.tournament = openTournament(turn, g.players, lastTurn, prevVenue);
+    }
     for (let i = 0; i < g.players.length; i++) {
       const p = g.players[i];
       if (p.hasFinished) continue;
@@ -711,6 +750,10 @@ export function simulateFishingGame(seed: number, policies: Policy[], maxTurns =
       });
       break;
     }
+  }
+  if (g.tournament && g.tournament.entries.length > 0) {
+    applySettle(g.tournament);
+    g.tournament = null;
   }
   resetRandomSource();
   return { players: g.players, trackers: g.trackers, scores: g.players.map((p, i) => calculateScore(p, g.encs[i])), rounds, firstFinish: g.firstFinish };
@@ -787,7 +830,7 @@ export function summarize(label: string, results: { tr: Tracker; score: ScoreBre
   for (const k of RARITIES) avgPts[k] = mean(FISH_DATABASE.filter(f => f.rarity === k).map(f => f.points));
   const evPts = RARITIES.reduce((a, k) => a + eventFishPerGame[k] * avgPts[k], 0);
   const fiPts = RARITIES.reduce((a, k) => a + fishedPerGame[k] * avgPts[k], 0);
-  const scoreKeys: (keyof ScoreBreakdown)[] = ['fishPoints', 'rarityBonus', 'regionBonus', 'encyclopediaBonus', 'giantFishBonus', 'finishBonus', 'moneyBonus', 'total'];
+  const scoreKeys: (keyof ScoreBreakdown)[] = ['fishPoints', 'rarityBonus', 'regionBonus', 'encyclopediaBonus', 'giantFishBonus', 'finishBonus', 'moneyBonus', 'tournamentBonus', 'total'];
   const score = {} as Record<keyof ScoreBreakdown, number>;
   for (const k of scoreKeys) score[k] = r0(mean(results.map(r => r.score[k])));
   const scoreShare: Record<string, number> = {};
@@ -1210,5 +1253,31 @@ describe.skipIf(!!CLOSE_SWEEP)('すごろくバランス（ヘッドレス80巡�
   it('ゴールへ直行して早抜けするのが必勝にはならない', () => {
     expect(raceWinRate).toBeLessThanOrEqual(50);
     expect(raceWander.n).toBe(180);
+  });
+
+  it('30ターンの「みじかい旅」でも大会が開かれ、ゴール直行の抜け道にならず手応えよく決着する', () => {
+    let rushWins = 0;
+    let wanderWins = 0;
+    const rounds: number[] = [];
+    const tourneyTotals: number[] = [];
+    const N = 60;
+    for (let s = 1; s <= N; s++) {
+      const w = simulateFishingGame(9000 + s, ['wander', 'cpu', 'cpu', 'cpu'], SHORT_TRIP_TURNS);
+      const wt = w.scores.map(sc => sc.total);
+      if (wt[0] === Math.max(...wt)) wanderWins++;
+      tourneyTotals.push(w.scores.reduce((a, sc) => a + sc.tournamentBonus, 0));
+
+      const r = simulateFishingGame(9500 + s, ['direct', 'cpu', 'cpu', 'cpu'], SHORT_TRIP_TURNS);
+      const rt = r.scores.map(sc => sc.total);
+      if (rt[0] === Math.max(...rt)) rushWins++;
+      rounds.push(r.rounds);
+    }
+    // 釣り大会が機能して得点が生まれている
+    expect(mean(tourneyTotals)).toBeGreaterThan(0);
+    // 寄り道して釣る人がちゃんと勝てる（極端に不利でも必勝でもない）
+    expect((wanderWins / N) * 100).toBeGreaterThanOrEqual(15);
+    // 直行しても30ターン未満で打ち切られず、必勝にならない
+    expect(quantile(rounds, 0.5)).toBe(SHORT_TRIP_TURNS);
+    expect((rushWins / N) * 100).toBeLessThanOrEqual(40);
   });
 });

@@ -20,6 +20,7 @@ export type GuideMapCue =
   | 'goal'         // 駒からゴールの方向へ矢印（釣り旅）
   | 'path'         // 分かれ道の各候補の道に光を流す
   | 'destination'  // 駒から目的地の方向へ矢印（まちづくり）
+  | 'tournament'   // 駒から釣り大会の会場の方向へ矢印（釣り旅）
   | 'binbo';       // 貧乏神のとりついた駒を輪で囲む
 
 /** 案内の判定に使う、いまの状況のまとめ */
@@ -79,6 +80,8 @@ export interface GuideContext {
   needsHere?: boolean;
   /** お題と今年の舞台がある（cityQuests.ts。古いセーブには無い） */
   hasQuests?: boolean;
+  /** 釣り旅で釣り大会が開かれている（tournament.ts） */
+  hasTournament?: boolean;
   /** 出ている大決算が最終決算（対局の最後の月） */
   finalYearEnd?: boolean;
 }
@@ -319,6 +322,11 @@ export const GUIDES: GuideDef[] = [
     text: () => ({ title: '季節の行事', body: '月ごとの行事で、観光やお店の収入が変わる。今の季節は上に出るよ。' }),
   },
   {
+    id: 'tournament', mode: 'fishing', target: 'tournament', delayMs: IDLE_DELAY, map: ['tournament'],
+    when: c => c.phase === 'idle' && !!c.hasTournament,
+    text: () => ({ title: '釣り大会が開かれた！', body: '旗の釣り場で釣った1匹の大きさと点を競うよ。1位はお金と大きな得点！' }),
+  },
+  {
     id: 'deadline', mode: 'fishing', target: 'deadline', delayMs: IDLE_DELAY,
     when: c => c.phase === 'idle' && c.firstFinishTurn !== null,
     text: () => ({ title: 'ゴールした人がいる', body: `最初のゴールから${GOAL_CLOSE_ROUNDS}ターンで終わり（${MIN_CLOSE_TURN}ターン目までは続く）。残りは上に出るよ。` }),
@@ -410,7 +418,7 @@ export function buildGuideContext(
   s: Pick<GameState,
     'screen' | 'settings' | 'turnPhase' | 'players' | 'currentPlayerIndex' | 'turn' | 'nodeActionsThisTurn'
     | 'cityCards' | 'city' | 'cityToast' | 'cityBinboEvent' | 'lastCapitalResult' | 'firstFinishTurn' | 'cityReport'
-    | 'fishingState' | 'cityYearEnd'>,
+    | 'fishingState' | 'cityYearEnd'> & { tournament?: GameState['tournament'] },
   maxFishingPerTurn: number,
 ): GuideContext {
   const pi = s.currentPlayerIndex;
@@ -459,6 +467,7 @@ export function buildGuideContext(
     derbyNow: mode === 'city' && !!s.city && isDerbyTurn(s.turn),
     fishSaleShown: mode === 'city' && s.fishingState?.phase === 'result' && !!s.fishingState.sale,
     hasQuests: !!s.city?.quests,
+    hasTournament: mode === 'fishing' && !!s.tournament,
     finalYearEnd: !!s.cityYearEnd?.final,
   };
 }

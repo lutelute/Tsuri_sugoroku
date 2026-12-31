@@ -77,6 +77,8 @@ function tagOf(reason: PathReason, amount: number | undefined): PathTag {
     case 'event_good': return { kind: reason, label: 'ラッキーのマス', short: 'ラッキー' };
     case 'event_random': return { kind: reason, label: 'ハテナのマス', short: 'ハテナ' };
     case 'rest': return { kind: reason, label: '温泉', short: '温泉' };
+    case 'tournament': return { kind: reason, label: '釣り大会の会場', short: '大会' };
+    case 'tournament_toward': return { kind: reason, label: '釣り大会へ向かう', short: '大会へ' };
     case 'goal': return { kind: reason, label: 'ゴール', short: 'ゴール' };
     case 'goal_toward': return { kind: reason, label: 'ゴールに近づく', short: 'ゴールへ' };
     case 'road': return { kind: reason, label: '道のマス', short: '道' };
@@ -171,6 +173,8 @@ function aimOf(kind: PathTagKind): string {
   switch (kind) {
     case 'special':
     case 'fishing': return 'fish';
+    case 'tournament':
+    case 'tournament_toward': return 'tournament';
     case 'destination':
     case 'toward':
     case 'goal':
@@ -212,7 +216,9 @@ export function topPaths(ranked: RankedPath[]): RankedPath[] {
   return out;
 }
 
-type PathStateLike = Pick<GameState, 'players' | 'currentPlayerIndex' | 'reachableNodes' | 'settings' | 'city' | 'turn' | 'cityGoalClaims' | 'firstFinishTurn'>;
+type PathStateLike = Pick<GameState, 'players' | 'currentPlayerIndex' | 'reachableNodes' | 'settings' | 'city' | 'turn' | 'cityGoalClaims' | 'firstFinishTurn'> & {
+  tournament?: GameState['tournament'];
+};
 
 /**
  * ストアの状態から道選びの状況を作る（CPU の道選びと、人へのおすすめで同じものを使う）。
@@ -232,6 +238,7 @@ export function pathContextOf(st: PathStateLike): PathContext {
     goalClaims: st.cityGoalClaims,
     binboHolder: st.city?.binbo?.playerIndex ?? null,
     playerNodes: st.players.map(p => p.currentNode),
+    tournament: isCity ? null : st.tournament ?? null,
   };
 }
 
@@ -242,9 +249,12 @@ export function pathContextOf(st: PathStateLike): PathContext {
 export function pathAim(ctx: PathContext, r: RankedPath): string {
   const name = NODE_MAP.get(r.nodeId)?.name ?? '';
   const dest = ctx.city?.destination ? NODE_MAP.get(ctx.city.destination)?.name ?? '' : '';
+  const tourney = ctx.tournament ? NODE_MAP.get(ctx.tournament.nodeId)?.name ?? '' : '';
   switch (r.tag.kind) {
     case 'destination': return `目的地の${name}に一番乗りだ`;
     case 'toward': return `目的地の${dest}へ急ぐ`;
+    case 'tournament': return `釣り大会の${name}で大物勝負だ`;
+    case 'tournament_toward': return `釣り大会の${tourney}へ急ぐ`;
     case 'build': return `${name}に建てに行く`;
     case 'recovery': return `${name}の復興を手伝う`;
     case 'inspect': return `${name}の様子を見に行く`;

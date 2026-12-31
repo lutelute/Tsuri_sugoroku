@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import { useRoulette } from '../../hooks/useRoulette';
 import { clampDiceCount } from '../../game/cityCards';
 import Dice3D from '../fx/Dice3D';
@@ -59,8 +60,16 @@ export default function RouletteOverlay() {
   const player = useGameStore(s => s.players[s.currentPlayerIndex]);
   const diceCount = useGameStore(selectDiceCount);
   const diceCap = useGameStore(selectDiceCap);
+  const fastPlay = useSettingsStore(s => s.fastPlay);
   const [result, setResult] = useState<RollResult | null>(null);
   const timers = useRef<number[]>([]);
+  const committedRef = useRef(false);
+
+  const commitRoll = useCallback((total: number) => {
+    if (committedRef.current) return;
+    committedRef.current = true;
+    rollDice(total);
+  }, [rollDice]);
 
   useEffect(() => () => {
     timers.current.forEach(t => clearTimeout(t));
@@ -72,9 +81,10 @@ export default function RouletteOverlay() {
     playDiceLand();
     if (isJackpot(r)) playGood();
     setResult(r);
-    const hold = RESULT_HOLD_MS + (faces.length > 1 ? RESULT_HOLD_EXTRA_MS : 0);
-    timers.current.push(window.setTimeout(() => rollDice(total), hold));
-  }, [rollDice]);
+    const baseHold = RESULT_HOLD_MS + (faces.length > 1 ? RESULT_HOLD_EXTRA_MS : 0);
+    const hold = fastPlay ? Math.round(baseHold * 0.45) : baseHold;
+    timers.current.push(window.setTimeout(() => commitRoll(total), hold));
+  }, [commitRoll, fastPlay]);
 
   const { isSpinning, faces, rollId, rollMs, count, spin: rollNow } = useRoulette(handleResult, { count: diceCount, cap: diceCap });
   // 動きを減らす設定（rollMs が短い）ときはずらさない
@@ -107,7 +117,10 @@ export default function RouletteOverlay() {
   const remark = result ? remarkFor(result, diceCap !== null) : null;
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-ai-950/65 backdrop-blur-sm">
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-ai-950/65 backdrop-blur-sm"
+      onClick={result ? () => commitRoll(result.total) : undefined}
+    >
       {jackpot && <Confetti variant="kin" mode="burst" count={34 + (count - 1) * 10} seed={rollId + 3} originY="42%" />}
       <div className="text-center px-4">
         <p className="text-lg text-washi/75 mb-2 font-mincho">

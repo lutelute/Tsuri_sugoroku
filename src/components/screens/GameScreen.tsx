@@ -331,6 +331,7 @@ export default function GameScreen() {
           </button>
           <KuniGameButton />
           <SoundToggle />
+          <FastPlayToggle />
           {anyCpu && <CpuSpeedToggle />}
         </div>
 
@@ -518,6 +519,28 @@ function SoundToggle() {
     >
       <span className="text-lg" aria-hidden="true">{soundEnabled ? '♪' : '×'}</span>
       <span className="hidden sm:block text-[10px] font-mincho mt-0.5">おと</span>
+    </button>
+  );
+}
+
+/** 人の手番も含めてサイコロ・移動の待ち時間を短くする「手早く進む」の切り替え */
+function FastPlayToggle() {
+  const fastPlay = useSettingsStore(st => st.fastPlay);
+  const toggleFastPlay = useSettingsStore(st => st.toggleFastPlay);
+  return (
+    <button
+      onClick={toggleFastPlay}
+      className={`backdrop-blur-sm border rounded-full w-11 h-11 sm:w-14 sm:h-14 flex flex-col items-center justify-center transition cursor-pointer leading-none ${
+        fastPlay
+          ? 'bg-kin-500/25 hover:bg-kin-500/35 border-kin-400/70 text-kin-200'
+          : 'bg-ai-900/55 hover:bg-ai-700/70 border-kin-500/35 text-washi'
+      }`}
+      title={fastPlay ? '手早く進む：ON（押すとふつうの速さ）' : '手早く進む：OFF（押すと待ち時間を短くする）'}
+      aria-label={fastPlay ? '手早く進む ON' : '手早く進む OFF'}
+      aria-pressed={fastPlay}
+    >
+      <span className="text-[11px] tracking-tighter text-kin-300" aria-hidden="true">{fastPlay ? '≫' : '＞'}</span>
+      <span className="hidden sm:block text-[10px] font-mincho mt-1"><Ruby>手早く</Ruby></span>
     </button>
   );
 }

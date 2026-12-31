@@ -1,9 +1,12 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { clampDiceCount, rollDiceFaces } from '../game/cityCards';
 import { useReducedMotion } from '../components/fx/useReducedMotion';
+import { useSettingsStore } from '../store/useSettingsStore';
 
 /** サイコロが転がって止まるまでの時間 */
 export const DICE_ROLL_MS = 1500;
+/** 手早く進む設定のときの転がる時間 */
+export const DICE_ROLL_MS_FAST = 680;
 /** 動きを減らす設定のときの待ち時間 */
 const DICE_ROLL_MS_REDUCED = 350;
 
@@ -21,6 +24,7 @@ export interface RouletteOptions {
  */
 export function useRoulette(onResult: (total: number, faces: number[]) => void, options: RouletteOptions = {}) {
   const reduced = useReducedMotion();
+  const fastPlay = useSettingsStore(s => s.fastPlay);
   const count = clampDiceCount(options.count);
   const cap = options.cap ?? null;
   const [isSpinning, setIsSpinning] = useState(false);
@@ -28,7 +32,7 @@ export function useRoulette(onResult: (total: number, faces: number[]) => void, 
   const [rollId, setRollId] = useState(0);
   const timeoutChain = useRef<number[]>([]);
   const spinningRef = useRef(false);
-  const rollMs = reduced ? DICE_ROLL_MS_REDUCED : DICE_ROLL_MS;
+  const rollMs = reduced ? DICE_ROLL_MS_REDUCED : fastPlay ? DICE_ROLL_MS_FAST : DICE_ROLL_MS;
 
   // アンマウント時に保留中のタイマーを全て解除（onResult/setStateの遅延発火を防ぐ）
   useEffect(() => {

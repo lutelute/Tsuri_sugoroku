@@ -13,6 +13,7 @@ const CPU_SPEED_KEY = 'tsuri_cpu_speed';
 const QUICK_CATCH_KEY = 'tsuri_quick_catch';
 const ADVICE_KEY = 'tsuri_advice_enabled';
 const FISH_ART_KEY = 'tsuri_fish_art';
+const FAST_PLAY_KEY = 'tsuri_fast_play';
 
 /** 魚の絵の描き方。既定は木版 */
 function loadFishArt(): FishArtPref {
@@ -85,6 +86,15 @@ function loadAdvice(): boolean {
   }
 }
 
+/** 手早く進む（人の手番のサイコロ・移動・演出の間も短くする）。既定は切 */
+function loadFastPlay(): boolean {
+  try {
+    return localStorage.getItem(FAST_PLAY_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 interface SettingsState {
   furiganaEnabled: boolean;
   setFurigana: (enabled: boolean) => void;
@@ -109,6 +119,10 @@ interface SettingsState {
   adviceEnabled: boolean;
   setAdvice: (enabled: boolean) => void;
   toggleAdvice: () => void;
+  /** 手早く進む: サイコロ・移動・カードめくりなどの待ち時間を短くする */
+  fastPlay: boolean;
+  setFastPlay: (enabled: boolean) => void;
+  toggleFastPlay: () => void;
   /** 魚の絵の描き方（木版／描き分け／魚拓／もとの絵） */
   fishArt: FishArtPref;
   setFishArt: (pref: FishArtPref) => void;
@@ -167,6 +181,12 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     set({ adviceEnabled: enabled });
   },
   toggleAdvice: () => get().setAdvice(!get().adviceEnabled),
+  fastPlay: loadFastPlay(),
+  setFastPlay: (enabled) => {
+    try { localStorage.setItem(FAST_PLAY_KEY, enabled ? '1' : '0'); } catch { /* ignore */ }
+    set({ fastPlay: enabled });
+  },
+  toggleFastPlay: () => get().setFastPlay(!get().fastPlay),
   fishArt: loadFishArt(),
   setFishArt: (pref) => {
     try { localStorage.setItem(FISH_ART_KEY, pref); } catch { /* ignore */ }
@@ -183,10 +203,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 /** いまの手番の待ち時間に掛ける倍率（React の外から読むとき用） */
 export function currentTempoScale(isCpuTurn: boolean): number {
   const st = useSettingsStore.getState();
-  return tempoScale(isCpuTurn, st.cpuSpeed, st.cpuSkipping);
+  return tempoScale(isCpuTurn, st.cpuSpeed, st.cpuSkipping, st.fastPlay);
 }
 
 /** 手番の待ち時間に掛ける倍率を購読する（速さを変える・早送りするとすぐ効く） */
 export function useTempoScale(isCpuTurn: boolean): number {
-  return useSettingsStore(st => tempoScale(isCpuTurn, st.cpuSpeed, st.cpuSkipping));
+  return useSettingsStore(st => tempoScale(isCpuTurn, st.cpuSpeed, st.cpuSkipping, st.fastPlay));
 }

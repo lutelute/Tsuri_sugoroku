@@ -472,3 +472,14 @@ idle → roulette → path_selection(分岐あり) or node_action →
 - **置く所**は `src/game/kuni/put.ts` の `putSpot`（足もとなら前へずらす・宙なら下へ）だけが決める。ストアの `place`・画面の `onPlace`・描画の わく（`EngineEvents.spot`）が同じ答えを使う。クリックは「手に持った物を使う」（`engine.tap` に `this.tool` を渡す）、右クリックはいつでも置く。ブロックを持ったまま左を `HOLD_MS` より長く押すと掘る。
 - **うごきの れんしゅう**（接頭辞 `do-`）: 手順と文は `components/kuni/dousa.ts`、動く絵は `DousaArt.tsx`、紙と札は `KuniDousa.tsx`。できたかは `KuniPlay` の `tick(id, 量)` が数える（みまわす・あるく・はしる・ジャンプは `engine.pose()`、ほかは押した知らせ）。控えは localStorage の `tsuri_kuni_dousa` だけで、島の保存には入れない。動きを足したら `DOUSA`・絵の `Hand`/`Result`・数える所の3つを足す。撮影の場面は `kuni-dousa`（ほかの場面は `kuniStart` が さそいを閉じる）。
 - **おてつだいポイントは、つないだ くにだけに見せる**（v6.6.1）: ポイントが無い人も遊ぶので、画面の文に「おてつだい」を書くときは `hooks/usePointLink` で出し分ける（遊び方のページは `lines` と `helped`。`howToPages.test.ts` が見る）。つなぐ画面と引きかえは `KuniPoints.tsx`。選べる名前は `otetsudai.namesFor` だけが決める。持ち主は `kuniUid()`（この端末のログインの人ではない）。ポイントが無いと進めない物を作らない。
+
+
+## v6.7.0 すごろくのゲーム性作り込み（釣り大会・みじかい旅・手早く進む）（2026-12-31）
+
+詳細は `CHANGELOG.md`。
+
+- **釣り大会** `src/game/tournament.ts`（`TOURNAMENT`）: 5巡目から10巡ごとに6巡間、全員からの最大距離が小さい釣り場（6〜14歩を優先）を会場に選ぶ。会場は `rollDice` の `stops` に入るので通過中でも止まれる。数えるのは会場で自分で釣った魚（`!caught.via`）の `points * size` の最高1匹。締め切りで賞金と `Player.tournamentPoints`（`ScoreBreakdown.tournamentBonus`）を配り、`endGame` でも未精算の釣果があれば精算する。CPU と `pathAdvice.ts` も会場を評価する。
+- **みじかい旅（30巡）**: `SHORT_TRIP_TURNS`(30)・`SHORT_TRIP_INITIAL_MONEY`(6000)・`SHORT_TRIP_EQUIP_LEVEL`(2)、判定は `deadline.isShortTrip`。全員 Lv2 道具・¥6,000 で公平に始め、道具・お金はクラウドに持ち出さない（図鑑は保存）。ランキング（`RankingEntry`）には `ruleVersion: FISHING_RULE_VERSION`(2) と `shortTrip: true` の印を残す。
+- **得点表示の整理**: `scoring.summarizeFishingScore` が「魚の得点・レアと巨大魚・地方と図鑑・（あれば）釣り大会・ゴールとお金」の4〜5行にまとめる（合計は `total` と一致）。`ResultScreen` と `RankingOverlay` で共通。
+- **手早く進む**: `useSettingsStore.fastPlay`（`tsuri_fast_play`）と `tempo.tempoScale(isCpuTurn, speed, skipping, fastPlay)`。人の番の移動・到着・サイコロ・カードめくり・釣り演出の待ち時間も短縮する。
+- **カードの魚とお祭り**: `eventCards.ts` の `multi_fish` は2〜4匹まで、幻の魚はカードから出さず名所の倍率（`SPECIAL_SPOT_MYTHICAL_MULT`=22）へ集約。県庁のお祭りの `special_fishing` は人間プレイヤーではミニゲーム勝負（`CapitalEventOverlay.tsx` → `applyCapitalChoice(id, won)`、CPU は確率のまま）。

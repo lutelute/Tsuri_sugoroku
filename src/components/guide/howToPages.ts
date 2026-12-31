@@ -4,8 +4,9 @@ import { CREW, speciesFor } from '../../game/kuni/crew';
 import type { HowToMode } from '../../store/useGuideStore';
 import { CITY_ACTIONS_PER_VISIT, CITY_DEFAULT_MONTHS, CITY_ECONOMY, RECOVERY } from '../../game/city';
 import { SPECIALTY_ECONOMY, SPECIALTY_REGIONS, regionSpecialtyIds } from '../../game/citySpecialties';
-import { GOAL_CLOSE_ROUNDS } from '../../game/constants';
+import { GOAL_CLOSE_ROUNDS, SHORT_TRIP_TURNS, SHORT_TRIP_EQUIP_LEVEL } from '../../game/constants';
 import { MIN_CLOSE_TURN } from '../../game/deadline';
+import { TOURNAMENT } from '../../game/tournament';
 import { RIGS, RIG_ORDER } from '../../game/fishing';
 import { FISH_MARKET } from '../../game/fishMarket';
 import { RAIL_ECONOMY } from '../../game/railways';
@@ -26,7 +27,7 @@ const PRICE_YEAR = Math.min(CITY_ECONOMY.yearScale.length, Math.ceil(CITY_DEFAUL
 const PRICE_SCALE = CITY_ECONOMY.yearScale[PRICE_YEAR - 1];
 
 export type DiagramId =
-  | 'dice-move' | 'fork' | 'fishing-flow' | 'rigs' | 'spot' | 'gear' | 'squares' | 'goal-score'
+  | 'dice-move' | 'fork' | 'fishing-flow' | 'rigs' | 'spot' | 'gear' | 'squares' | 'tournament' | 'goal-score'
   | 'destination' | 'build-grow' | 'demand' | 'monopoly' | 'cards' | 'specialty' | 'binbo' | 'seasons' | 'yearend'
   | 'recovery' | 'mayor' | 'quest' | 'traits' | 'fish-market' | 'rail' | 'advice' | 'path-advice' | 'cpu' | 'pause-join' | 'keys'
   | 'kuni-gather' | 'kuni-dousa' | 'kuni-four' | 'kuni-dig' | 'kuni-craft' | 'kuni-plan' | 'kuni-home' | 'kuni-cave' | 'kuni-yokai' | 'kuni-story' | 'kuni-forge' | 'kuni-raise' | 'kuni-pit' | 'kuni-mix' | 'kuni-who' | 'kuni-sea' | 'kuni-grow' | 'kuni-link' | 'kuni-save' | 'kuni-tsuri' | 'kuni-aqua' | 'kuni-dive' | 'kuni-fune' | 'kuni-ryugu';
@@ -92,6 +93,13 @@ export const HOWTO_PAGES: Record<HowToMode, HowToPage[]> = {
     {
       id: 'f-squares', title: 'いろいろなマス', diagram: 'squares',
       lines: ['県庁ではお祭り、店では買い物、温泉ではひと休み。', 'ラッキー・ピンチ・ハテナのマスでは、カードをめくる。何が起きるかな。'],
+    },
+    {
+      id: 'f-tourney', title: '釣り大会とみじかい旅', diagram: 'tournament',
+      lines: [
+        `${TOURNAMENT.firstTurn}ターン目から${TOURNAMENT.interval}ターンごとに釣り大会が開かれる。旗の会場で大物を釣ろう。`,
+        `設定の「${SHORT_TRIP_TURNS}ターン」はみじかい旅。レベル${SHORT_TRIP_EQUIP_LEVEL}の道具で始められるよ。`,
+      ],
     },
     {
       id: 'f-goal', title: 'ゴールと得点', diagram: 'goal-score',

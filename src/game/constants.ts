@@ -1,4 +1,4 @@
-export const APP_VERSION = '6.6.4';
+export const APP_VERSION = '6.7.0';
 
 export const ROULETTE_MIN = 1;
 export const ROULETTE_MAX = 6;
@@ -72,7 +72,7 @@ export const RARITY_BASE_WEIGHT: Record<string, number> = {
 // 特別釣りスポット(🌟/名マス)での高レア度ブースト。名所は「幻の魚」を狙う場所にする。
 export const SPECIAL_SPOT_RARE_BONUS = 0.5;      // rare以上の重み倍率に加算（従来の特別ボーナス）
 export const SPECIAL_SPOT_LEGENDARY_MULT = 2;    // 特別スポットで legendary の重み×2
-export const SPECIAL_SPOT_MYTHICAL_MULT = 12;    // 特別スポットで mythical の重み×12（名所＝幻の魚の聖地）
+export const SPECIAL_SPOT_MYTHICAL_MULT = 22;    // 特別スポットで mythical の重み×22（カードから幻の魚を外したぶん、名所＝幻の魚の聖地に集約）
 
 // 魚の売却価格（レアリティ別）
 // v4.1 調整: 終盤の高レア売却でお金が使い道なく積み上がっていた（80巡で所持金 中央値¥64,000）ため、
@@ -138,6 +138,14 @@ export const NO_LURE_BITE_DELAY_MULTIPLIER = 2.5; // ルアーなし: バイト�
 // デフォルト設定
 // v2.x: ボード拡張(79→207ノード)に合わせて50→80に増量
 export const DEFAULT_MAX_TURNS = 80;
+
+// すごろくのルール版（イベント魚の匹数調整・釣り大会・みじかい旅。ランキング記録にも残す）
+export const FISHING_RULE_VERSION = 2;
+
+// みじかい旅（30ターン・はじめからLv2の道具と¥6,000で手早く遊べる。道具とお金の引き継ぎはしない）
+export const SHORT_TRIP_TURNS = 30;
+export const SHORT_TRIP_INITIAL_MONEY = 6000;
+export const SHORT_TRIP_EQUIP_LEVEL = 2;
 
 // 釣り旅: 最初の人がゴールしてから、この巡数で全体が終了する（早くゴールした人が長く待たされないように）
 // v4.3 調整: 10 → 8 → 7。CPU が締め切りの巡を見て進むようになり（cpuStep.ts）、MIN_CLOSE_TURN（deadline.ts）で

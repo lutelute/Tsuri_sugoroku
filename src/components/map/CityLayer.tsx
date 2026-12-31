@@ -311,3 +311,22 @@ export const DestinationMarker = memo(function DestinationMarker({ nodeId, rewar
     </g>
   );
 });
+
+// ===== 釣り旅の釣り大会の会場 =====
+export const TournamentMarker = memo(function TournamentMarker({ nodeId, points, no }: { nodeId: string | null; points: number; no: number }) {
+  const n = nodeId ? NODE_MAP.get(nodeId) : null;
+  if (!n) return null;
+  return (
+    <g key={`tourney-${no}-${nodeId ?? ''}`} aria-hidden="true" className="pointer-events-none">
+      <circle cx={n.x} cy={n.y} r={16.5} fill="none" stroke="#ffd84a" strokeWidth="2.4" className="fx-dest-pulse" />
+      <g transform={`translate(${n.x - 16} ${n.y - 44})`}>
+        <path d="M2 0 V26" stroke="#3a2a0e" strokeWidth="1.6" />
+        <path d="M2 1 H30 L26 7 L30 13 H2 Z" fill="#d4a843" stroke="#5a3d1e" strokeWidth="0.9" />
+        <text x={15} y={10.2} textAnchor="middle" fontSize="8" fontWeight="900" fill="#2a1d08" fontFamily='"Shippori Mincho", serif'>釣り大会</text>
+      </g>
+      <text x={n.x} y={n.y - 47} textAnchor="middle" fontSize="8" fontWeight="800" fill="#ffe9a8" stroke="#1a130c" strokeWidth="2.2" style={{ paintOrder: 'stroke' }}>
+        +{points.toLocaleString()}pt
+      </text>
+    </g>
+  );
+});

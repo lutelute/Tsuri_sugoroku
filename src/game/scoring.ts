@@ -72,7 +72,10 @@ export function calculateScore(player: Player, encyclopedia: Record<string, bool
   // 残金変換
   const moneyBonus = Math.floor(player.money * MONEY_TO_POINTS_RATE);
 
-  const total = fishPoints + rarityBonus + regionBonus + encyclopediaBonus + giantFishBonus + finishBonus + moneyBonus;
+  // 釣り大会ボーナス
+  const tournamentBonus = player.tournamentPoints ?? 0;
+
+  const total = fishPoints + rarityBonus + regionBonus + encyclopediaBonus + giantFishBonus + finishBonus + moneyBonus + tournamentBonus;
 
   return {
     fishPoints,
@@ -82,6 +85,34 @@ export function calculateScore(player: Player, encyclopedia: Record<string, bool
     giantFishBonus,
     finishBonus,
     moneyBonus,
+    tournamentBonus,
     total,
   };
+}
+
+export type FishingScoreGroupKey = 'fish' | 'rareAndGiant' | 'regionAndBook' | 'tournament' | 'goalAndMoney';
+
+export interface FishingScoreGroup {
+  key: FishingScoreGroupKey;
+  value: number;
+}
+
+/**
+ * 結果発表・ランキングで見せる4〜5行の内訳（合計は必ず score.total と一致する）。
+ * 釣り大会の点がある対局だけ5行、無ければ4行にまとめる。
+ */
+export function summarizeFishingScore(score: Partial<ScoreBreakdown>): FishingScoreGroup[] {
+  const fish = score.fishPoints ?? 0;
+  const rareAndGiant = (score.rarityBonus ?? 0) + (score.giantFishBonus ?? 0);
+  const regionAndBook = (score.regionBonus ?? 0) + (score.encyclopediaBonus ?? 0);
+  const tournament = score.tournamentBonus ?? 0;
+  const goalAndMoney = (score.finishBonus ?? 0) + (score.moneyBonus ?? 0);
+  const rows: FishingScoreGroup[] = [
+    { key: 'fish', value: fish },
+    { key: 'rareAndGiant', value: rareAndGiant },
+    { key: 'regionAndBook', value: regionAndBook },
+  ];
+  if (tournament > 0) rows.push({ key: 'tournament', value: tournament });
+  rows.push({ key: 'goalAndMoney', value: goalAndMoney });
+  return rows;
 }

@@ -76,6 +76,9 @@ export default function TitleScreen() {
   // 行き先のおすすめ（分かれ道の金の輪と理由の札）
   const adviceEnabled = useSettingsStore(s => s.adviceEnabled);
   const toggleAdvice = useSettingsStore(s => s.toggleAdvice);
+  // 手早く進む（サイコロ・移動・演出の待ち時間を短くする）
+  const fastPlay = useSettingsStore(s => s.fastPlay);
+  const toggleFastPlay = useSettingsStore(s => s.toggleFastPlay);
   const fishArt = useSettingsStore(s => s.fishArt);
   const cycleFishArt = useSettingsStore(s => s.cycleFishArt);
 
@@ -176,6 +179,14 @@ export default function TitleScreen() {
                 aria-pressed={adviceEnabled}
               >
                 おすすめ {adviceEnabled ? 'ON' : 'OFF'}
+              </button>
+              <button
+                onClick={toggleFastPlay}
+                className={pill}
+                title="移動やサイコロの待ち時間を短くして手早く進める"
+                aria-pressed={fastPlay}
+              >
+                <Ruby>{`手早く ${fastPlay ? 'ON' : 'OFF'}`}</Ruby>
               </button>
               <button
                 onClick={cycleFishArt}

@@ -34,4 +34,16 @@ describe('マスのカード', () => {
     const OLD = /降臨|到来|成就|加護|浸水|被弾|爆釣|マズメ|遡上|秘湯|魚群|魚影|古の|骨董|名匠|老漁師|導き|惨事|没収|襲撃|損傷|紛失|便乗/;
     expect(EVENT_CARDS.filter(c => OLD.test(c.name + c.description)).map(c => c.name)).toEqual([]);
   });
+
+  it('カードの魚は運だけで決まりすぎない（大漁は4匹まで・幻の魚はカードからは出ない）', () => {
+    for (const c of EVENT_CARDS) {
+      if (c.effect.kind === 'multi_fish') {
+        expect(c.effect.count, c.id).toBeGreaterThanOrEqual(2);
+        expect(c.effect.count, c.id).toBeLessThanOrEqual(4);
+      }
+      if (c.effect.kind === 'random_fish' || c.effect.kind === 'multi_fish') {
+        expect(c.effect.rarity, c.id).not.toBe('mythical');
+      }
+    }
+  });
 });

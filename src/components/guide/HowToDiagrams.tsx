@@ -12,6 +12,7 @@ import { MayorCrestShape } from '../city/MayorCrest';
 import { OrdinanceIcon } from '../city/OrdinanceCard';
 import { ORDINANCE_KINDS } from '../../game/mayor';
 import { PLAYER_COLORS } from '../../game/constants';
+import { TOURNAMENT } from '../../game/tournament';
 import { CITY_ECONOMY, RECOVERY } from '../../game/city';
 import type { BuildingKind } from '../../game/city';
 import { SPECIALTY_ECONOMY } from '../../game/citySpecialties';
@@ -1247,6 +1248,31 @@ function Keys() {
   );
 }
 
+function Tournament() {
+  return (
+    <>
+      <path d="M 42 112 Q 96 96 150 108" fill="none" stroke={C.road} strokeWidth="3" strokeDasharray="6 5" />
+      <Sq x={42} y={112} mark="fish" color="#2e5e8c" r={10} />
+      <circle cx={150} cy={108} r={19} fill="rgba(241,216,147,0.16)" stroke={C.kin} strokeWidth="2.2" className="gd-fb gd-pulse" />
+      <Sq x={150} y={108} mark="fish" color="#2e5e8c" r={12} />
+      {/* 会場の旗 */}
+      <g transform="translate(136 58)">
+        <path d="M 2 0 V 30" stroke={C.washi} strokeWidth="1.8" />
+        <path d="M 2 1 H 46 L 41 8.5 L 46 16 H 2 Z" fill={C.kinD} stroke={C.kin} strokeWidth="1" />
+        <Kana x={23} y={11.5} size={8} fill="#2a1d08" weight={900}>つりたいかい</Kana>
+      </g>
+      <g transform="translate(42 98)"><Pin color={P1} scale={0.92} /></g>
+      <g transform="translate(150 94)"><Pin color={P2} scale={0.92} /></g>
+      {/* 右側: 1位の表彰カード */}
+      <rect x={200} y={24} width={106} height={112} rx={10} fill="rgba(12,31,51,0.85)" stroke={C.kin} strokeWidth="1.5" />
+      <Seal x={253} y={52} text="1" kana="い" size={34} tone={C.shu} />
+      <Kana x={253} y={86} size={9.5} fill={C.kin}>{`+¥${TOURNAMENT.firstMoney.toLocaleString()}`}</Kana>
+      <Kana x={253} y={103} size={10.5} fill={C.washi} weight={900}>{`+${TOURNAMENT.firstPoints.toLocaleString()}pt`}</Kana>
+      <Kana x={253} y={124} size={8} fill="rgba(244,236,216,0.75)">いちばんの 1ぴき！</Kana>
+    </>
+  );
+}
+
 const DIAGRAMS: Record<DiagramId, { draw: () => ReactNode; cycle: number }> = {
   'dice-move': { draw: DiceMove, cycle: 4.2 },
   fork: { draw: Fork, cycle: 4.6 },
@@ -1275,6 +1301,7 @@ const DIAGRAMS: Record<DiagramId, { draw: () => ReactNode; cycle: number }> = {
   'path-advice': { draw: PathAdvice, cycle: 4.6 },
   cpu: { draw: Cpu, cycle: 6 },
   'pause-join': { draw: PauseJoin, cycle: 6 },
+  tournament: { draw: Tournament, cycle: 5 },
   keys: { draw: Keys, cycle: 6 },
   'kuni-gather': { draw: KuniGather, cycle: 5 },
   'kuni-dousa': { draw: KuniDousaPage, cycle: 2.4 },

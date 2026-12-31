@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameStore } from '../../store/useGameStore';
+import { useSettingsStore } from '../../store/useSettingsStore';
 import { FISH_DATABASE } from '../../data/fishDatabase';
 import type { CaughtFish, Fish } from '../../game/types';
 import { eventFishPool } from '../../game/events';
@@ -55,6 +56,7 @@ export default function EventOverlay() {
   );
   const player = players[currentPlayerIndex];
   const reduced = useReducedMotion();
+  const fastPlay = useSettingsStore(s => s.fastPlay);
 
   const [uiState, setUIState] = useState<EventUIState>('card');
   const [fightWon, setFightWon] = useState(false);
@@ -64,9 +66,10 @@ export default function EventOverlay() {
 
   // 伏せた札を少し見せてから自動でめくる（タップでもすぐめくれる）
   useEffect(() => {
-    const t = window.setTimeout(() => setFlipped(true), reduced ? 0 : AUTO_FLIP_MS);
+    const wait = reduced ? 0 : fastPlay ? Math.round(AUTO_FLIP_MS * 0.4) : AUTO_FLIP_MS;
+    const t = window.setTimeout(() => setFlipped(true), wait);
     return () => clearTimeout(t);
-  }, [reduced]);
+  }, [reduced, fastPlay]);
 
   // 札がめくれた音
   useEffect(() => {
@@ -205,7 +208,11 @@ export default function EventOverlay() {
       {applied && currentEvent.type === 'good' && <Confetti variant="festive" mode="burst" count={40} seed={currentEvent.name.length + currentPlayerIndex} originY="40%" />}
       {applied && <ScreenFlash color={fx.flash} opacity={currentEvent.type === 'bad' ? 0.32 : 0.4} />}
 
-      <div data-guide="event-card" className={`w-[90%] max-w-sm md:max-w-lg ${applied && currentEvent.type === 'bad' ? 'fx-shake' : ''}`}>
+      <div
+        data-guide="event-card"
+        className={`w-[90%] max-w-sm md:max-w-lg ${applied && currentEvent.type === 'bad' ? 'fx-shake' : ''}`}
+        onClick={!flipped ? () => setFlipped(true) : undefined}
+      >
         <div className="fx-flip animate-bounce-in">
           <div className={`fx-flip-inner ${flipped ? 'is-flipped' : ''}`}>
             {/* 表（めくった面）: 高さはこちらで決まる。上半分は札の中身の絵、発動したら絵の隅に判子 */}

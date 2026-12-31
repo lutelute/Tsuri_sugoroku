@@ -28,7 +28,7 @@ const STATE_KEYS = [
   'cityBonusActions', 'cityCards', 'cityGoalClaims', 'cityReport', 'cityTitleHistory', 'cityToast', 'cityYearEnd',
   'currentCityEvent', 'currentEvent', 'currentPlayerIndex', 'encyclopedias', 'firstFinishTurn', 'fishingState', 'gameOver',
   'initialEncyclopedias', 'lastCapitalResult', 'lastCityEventOutcome', 'lastMove', 'nodeActionsThisTurn', 'noticeQueue',
-  'pendingDiceCap', 'pendingDiceCount', 'players', 'reachableNodes', 'rouletteResult', 'screen', 'settings', 'turn', 'turnPhase',
+  'pendingDiceCap', 'pendingDiceCount', 'players', 'reachableNodes', 'rouletteResult', 'screen', 'settings', 'tournament', 'turn', 'turnPhase',
 ];
 
 /** アクション名 / 引数の数（省略できる引数も数える書き方をしているので、引数の増減も分かる） */
@@ -56,7 +56,7 @@ function shape() {
 const RESTORED = [
   'screen', 'settings', 'players', 'currentPlayerIndex', 'turn', 'turnPhase', 'rouletteResult', 'reachableNodes', 'gameOver',
   'encyclopedias', 'nodeActionsThisTurn', 'boatFishingRemaining', 'city', 'cityReport', 'cityActionsThisTurn', 'currentCityEvent',
-  'capitalDoneThisTurn', 'cityGoalClaims', 'cityYearEnd', 'cityTitleHistory', 'firstFinishTurn', 'cityBonusActions', 'cityCards',
+  'capitalDoneThisTurn', 'cityGoalClaims', 'cityYearEnd', 'cityTitleHistory', 'firstFinishTurn', 'tournament', 'cityBonusActions', 'cityCards',
   'pendingDiceCount', 'pendingDiceCap', 'cityBinboEvent',
 ] as const;
 

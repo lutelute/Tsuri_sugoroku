@@ -6,7 +6,8 @@
 // - 途中でアカウントにつないだ人は、それまでに釣った魚もそのアカウントの図鑑に入る。
 //   竿などの道具は引き継がない（アカウントの道具はそのまま）。お金は増えた分だけ足す（減っても引かない）。
 import type { GameSettings, GameState, Player, TurnPhase } from './types';
-import { INITIAL_MONEY, PLAYER_COLORS, PLAYER_DEFAULT_NAMES } from './constants';
+import { INITIAL_MONEY, PLAYER_COLORS, PLAYER_DEFAULT_NAMES, SHORT_TRIP_INITIAL_MONEY, SHORT_TRIP_EQUIP_LEVEL } from './constants';
+import { isShortTrip } from './deadline';
 import { createInitialEquipment } from './equipment';
 import { CITY_INITIAL_MONEY, CITY_START_NODE } from './city';
 import { NODE_MAP } from '../data/boardNodes';
@@ -33,10 +34,11 @@ export function canAddPlayer(s: Pick<GameState, 'players' | 'gameOver'>): boolea
   return !s.gameOver && s.players.length > 0 && s.players.length < MAX_PLAYERS;
 }
 
-/** 途中から入る人。釣り旅はスタート、まちづくりは最初の町から、はじめの道具とお金で始める */
+/** 途中から入る人。釣り旅はスタート、まちづくりは最初の町から、はじめの道具とお金で始める（みじかい旅はLv2道具と¥6,000） */
 export function createLatePlayer(settings: GameSettings, index: number, name: string, turn: number): Player {
   const isCity = settings.mode === 'city';
-  const money = isCity ? CITY_INITIAL_MONEY : INITIAL_MONEY;
+  const short = isShortTrip(settings);
+  const money = isCity ? CITY_INITIAL_MONEY : short ? SHORT_TRIP_INITIAL_MONEY : INITIAL_MONEY;
   return {
     id: index,
     isCpu: false,
@@ -45,7 +47,7 @@ export function createLatePlayer(settings: GameSettings, index: number, name: st
     currentNode: isCity && NODE_MAP.has(CITY_START_NODE) ? CITY_START_NODE : 'start',
     money,
     startMoney: money,
-    equipment: createInitialEquipment(),
+    equipment: createInitialEquipment(short ? SHORT_TRIP_EQUIP_LEVEL : 1),
     caughtFish: [],
     score: 0,
     hasFinished: false,

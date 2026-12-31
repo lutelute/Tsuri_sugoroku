@@ -1,9 +1,21 @@
 import { useState, useEffect } from 'react';
 import { loadScoreRankings, loadEncyclopediaRankings } from '../../lib/firestore';
+import { summarizeFishingScore } from '../../game/scoring';
+import type { FishingScoreGroupKey } from '../../game/scoring';
 import type { RankingEntry } from '../../game/types';
 import Icon from '../shared/Icon';
+import type { IconName } from '../shared/Icon';
 import Ruby from '../shared/Ruby';
 import Stamp from '../fx/Stamp';
+import { RESULT_TEXT } from '../title/stageText';
+
+const GROUP_ICON: Record<FishingScoreGroupKey, IconName> = {
+  fish: 'fish',
+  rareAndGiant: 'gem',
+  regionAndBook: 'map',
+  tournament: 'trophy',
+  goalAndMoney: 'flag',
+};
 
 /** 上位3人の判子（壱・弐・参） */
 type RankingTab = 'score' | 'encyclopedia';
@@ -101,7 +113,14 @@ export default function RankingOverlay({ onClose }: RankingOverlayProps) {
                     )}
                   </span>
                   <div className="flex-1 min-w-0">
-                    <span className="font-mincho font-bold text-washi truncate block">{entry.displayName}</span>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-mincho font-bold text-washi truncate">{entry.displayName}</span>
+                      {entry.shortTrip && (
+                        <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full border border-kin-400/45 bg-kin-500/15 text-kin-200 font-mincho">
+                          <Ruby>{RESULT_TEXT.shortTrip}</Ruby>
+                        </span>
+                      )}
+                    </div>
                     <div className="flex gap-3 text-xs text-washi/40 mt-0.5">
                       <span className="inline-flex items-center gap-1 tabular-nums">
                         <Icon name="fish" size={13} className="text-ai-300" />{entry.fishCount}<Ruby>匹</Ruby>
@@ -124,21 +143,14 @@ export default function RankingOverlay({ onClose }: RankingOverlayProps) {
                   </div>
                 </div>
 
-                {/* スコア内訳（展開は無し、コンパクト表示） */}
+                {/* スコア内訳（4〜5行のまとめと同じくくりで表示） */}
                 {tab === 'score' && entry.breakdown && (
-                  <div className="mt-2 pt-2 border-t border-kin-500/10 grid grid-cols-4 gap-1 text-[10px] text-washi/35 tabular-nums">
-                    <span className="inline-flex items-center gap-0.5">
-                      <Icon name="fish" size={11} className="text-ai-300/70" />{entry.breakdown.fishPoints}
-                    </span>
-                    <span className="inline-flex items-center gap-0.5">
-                      <Icon name="gem" size={11} className="text-ai-300/70" />{entry.breakdown.rarityBonus}
-                    </span>
-                    <span className="inline-flex items-center gap-0.5">
-                      <Icon name="map" size={11} className="text-ai-300/70" />{entry.breakdown.regionBonus}
-                    </span>
-                    <span className="inline-flex items-center gap-0.5">
-                      <Icon name="book" size={11} className="text-ai-300/70" />{entry.breakdown.encyclopediaBonus}
-                    </span>
+                  <div className="mt-2 pt-2 border-t border-kin-500/10 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-washi/40 tabular-nums">
+                    {summarizeFishingScore(entry.breakdown).map(g => (
+                      <span key={g.key} className="inline-flex items-center gap-0.5">
+                        <Icon name={GROUP_ICON[g.key]} size={11} className="text-ai-300/70" />{g.value.toLocaleString()}
+                      </span>
+                    ))}
                   </div>
                 )}
               </div>

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   pushNotice, mergeNoticeBody, showFeeNotice, showInspectNotice, FEE_NOTICE_MIN,
   noticeDurationMs, isNotableMonth, showBinboFullScreen, hasActionChoices, tempoScale, scaled,
-  NOTICE_QUEUE_MAX, TOAST_MS, TOAST_BUSY_MS, TOAST_MIN_MS, BINBO_TOAST_MS, CPU_SKIP_SCALE, CPU_SPEED_SCALE,
+  NOTICE_QUEUE_MAX, TOAST_MS, TOAST_BUSY_MS, TOAST_MIN_MS, BINBO_TOAST_MS, CPU_SKIP_SCALE, CPU_SPEED_SCALE, FAST_PLAY_SCALE,
 } from './tempo';
 import type { Notice } from './tempo';
 import { CPU_LINES } from '../data/cpuPersonas';
@@ -11,7 +11,7 @@ const city = (title: string, body = '本文', important = false): Notice => ({ k
 const binbo: Notice = { kind: 'binbo', reason: 'pass', playerIndex: 1, great: false };
 
 describe('tempo: 速さの倍率', () => {
-  it('人の番は常に等倍、CPU は設定の倍率、早送り中はさらに速い', () => {
+  it('人の番は既定で等倍、CPU は設定の倍率、早送り中はさらに速い', () => {
     expect(tempoScale(false, 'fast', true)).toBe(1);
     expect(tempoScale(true, 'slow', false)).toBe(CPU_SPEED_SCALE.slow);
     expect(tempoScale(true, 'normal', false)).toBe(CPU_SPEED_SCALE.normal);
@@ -19,6 +19,12 @@ describe('tempo: 速さの倍率', () => {
     expect(CPU_SPEED_SCALE.slow).toBeGreaterThan(CPU_SPEED_SCALE.normal);
     expect(CPU_SPEED_SCALE.normal).toBeGreaterThan(CPU_SPEED_SCALE.fast);
     expect(CPU_SPEED_SCALE.fast).toBeGreaterThan(CPU_SKIP_SCALE);
+  });
+
+  it('「手早く進む」を ON にすると、人の番も縮み、CPU も「はやい」以上になる', () => {
+    expect(tempoScale(false, 'normal', false, true)).toBe(FAST_PLAY_SCALE);
+    expect(tempoScale(true, 'slow', false, true)).toBe(CPU_SPEED_SCALE.fast);
+    expect(tempoScale(true, 'normal', true, true)).toBe(CPU_SKIP_SCALE);
   });
 
   it('倍率を掛けても 0 にはならない', () => {

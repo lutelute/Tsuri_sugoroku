@@ -1,7 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { useAuthStore } from '../../store/useAuthStore';
-import { PLAYER_DEFAULT_NAMES, PLAYER_COLORS, DEFAULT_MAX_TURNS, MODE_STORAGE_KEY } from '../../game/constants';
+import { useSettingsStore } from '../../store/useSettingsStore';
+import {
+  PLAYER_DEFAULT_NAMES, PLAYER_COLORS, DEFAULT_MAX_TURNS, MODE_STORAGE_KEY,
+  SHORT_TRIP_TURNS, SHORT_TRIP_INITIAL_MONEY, SHORT_TRIP_EQUIP_LEVEL, FISHING_RULE_VERSION,
+} from '../../game/constants';
 import { loadUserEquipment, loadUserMoney, loadUserEncyclopedia } from '../../lib/firestore';
 import { verifyAccount } from '../../lib/accountLink';
 import type { PlayerEquipment, GameMode } from '../../game/types';
@@ -25,6 +29,8 @@ export default function SetupScreen() {
   const { setScreen, startGame } = useGameStore();
   const currentUser = useAuthStore(s => s.user);
   const isGuest = useAuthStore(s => s.isGuest);
+  const fastPlay = useSettingsStore(s => s.fastPlay);
+  const toggleFastPlay = useSettingsStore(s => s.toggleFastPlay);
   const [playerCount, setPlayerCount] = useState(1);
   const [names, setNames] = useState<string[]>([...PLAYER_DEFAULT_NAMES]);
   const [maxTurns, setMaxTurns] = useState(() => {
@@ -119,10 +125,12 @@ export default function SetupScreen() {
         }
       }
 
-      if (carryOver && hasLinkedUser && mode !== 'city') {
+      const shortTrip = mode !== 'city' && maxTurns === SHORT_TRIP_TURNS;
+
+      if (carryOver && hasLinkedUser && mode !== 'city' && !shortTrip) {
         // 引き継ぎモード: Firestoreから装備とお金を読み込み
         const savedEquipments: (PlayerEquipment | null)[] = [];
-        const savedMoneys: (number | null)[] = [];
+        const savedMoneys: (number | null)[ ] = [];
         for (const u of uids) {
           if (u) {
             const [eq, money] = await Promise.all([
@@ -145,13 +153,14 @@ export default function SetupScreen() {
             carryOver: true,
             mode,
             playerKinds: kinds.slice(0, playerCount),
+            ruleVersion: FISHING_RULE_VERSION,
           },
           savedEquipments,
           savedMoneys,
           savedEncyclopedias,
         );
       } else {
-        // 引き継ぎなし: 全員初期装備・初期所持金（Firestoreのデータは保護）
+        // 引き継ぎなし（または みじかい旅）: 全員初期装備・初期所持金（Firestoreのデータは保護）
         startGame(
           {
             playerCount,
@@ -161,6 +170,8 @@ export default function SetupScreen() {
             carryOver: false,
             mode,
             playerKinds: kinds.slice(0, playerCount),
+            ...(shortTrip ? { shortTrip: true } : {}),
+            ...(mode !== 'city' ? { ruleVersion: FISHING_RULE_VERSION } : {}),
           },
           undefined,
           undefined,
@@ -168,6 +179,7 @@ export default function SetupScreen() {
         );
       }
     } catch {
+      const shortTrip = mode !== 'city' && maxTurns === SHORT_TRIP_TURNS;
       // 失敗してもデフォルト値で開始
       startGame({
         playerCount,
@@ -177,6 +189,8 @@ export default function SetupScreen() {
         carryOver: false,
         mode,
         playerKinds: kinds.slice(0, playerCount),
+        ...(shortTrip ? { shortTrip: true } : {}),
+        ...(mode !== 'city' ? { ruleVersion: FISHING_RULE_VERSION } : {}),
       });
     } finally {
       setStarting(false);
@@ -249,7 +263,8 @@ export default function SetupScreen() {
   };
 
   const cityMode = mode === 'city';
-  const turnOptions = cityMode ? [12, 24, 36, 48] : [50, 80, 120, 0];
+  const shortTripSelected = !cityMode && maxTurns === SHORT_TRIP_TURNS;
+  const turnOptions = cityMode ? [12, 24, 36, 48] : [SHORT_TRIP_TURNS, 50, 80, 120, 0];
 
   return (
     <div className="flex flex-col items-center justify-center-safe h-full px-3 sm:px-4 overflow-y-auto py-5">
@@ -441,8 +456,8 @@ export default function SetupScreen() {
             </div>
           </section>
 
-          {/* 引き継ぎモード */}
-          {hasLinkedUser && !cityMode && (
+          {/* 引き継ぎモード（みじかい旅では全員そろえて始めるため出さない） */}
+          {hasLinkedUser && !cityMode && !shortTripSelected && (
             <section className="hr-setup-carry">
               <h3 className="hr-label"><Ruby>前の道具とお金</Ruby></h3>
               <div className="flex gap-2">
@@ -464,18 +479,52 @@ export default function SetupScreen() {
 
           {/* ターン数設定 */}
           <section className="hr-setup-turns">
-            <h3 className="hr-label"><Ruby>{cityMode ? '遊ぶ長さ' : '遊ぶ長さ'}</Ruby></h3>
-            <div className="flex gap-2">
+            <h3 className="hr-label"><Ruby>遊ぶ長さ</Ruby></h3>
+            <div className={cityMode ? 'flex gap-2' : 'grid grid-cols-3 sm:grid-cols-5 gap-2'}>
               {turnOptions.map(n => (
                 <button
                   key={n}
                   onClick={() => setMaxTurns(n)}
                   aria-pressed={maxTurns === n}
-                  className={`hr-seg flex-1 text-sm font-medium ${maxTurns === n ? 'is-on' : ''}`}
+                  className={`hr-seg flex-1 text-sm font-medium leading-tight ${maxTurns === n ? 'is-on' : ''}`}
                 >
-                  {n === 0 ? <Ruby>ずっと</Ruby> : cityMode ? <span>{n / 12}<Ruby>年</Ruby></span> : `${n}ターン`}
+                  {n === 0 ? (
+                    <Ruby>ずっと</Ruby>
+                  ) : cityMode ? (
+                    <span>{n / 12}<Ruby>年</Ruby></span>
+                  ) : n === SHORT_TRIP_TURNS ? (
+                    <span className="flex flex-col items-center">
+                      <span>{n}ターン</span>
+                      <span className="text-[10px] text-kin-300/90 mt-0.5"><Ruby>みじかい旅</Ruby></span>
+                    </span>
+                  ) : (
+                    `${n}ターン`
+                  )}
                 </button>
               ))}
+            </div>
+            {shortTripSelected && (
+              <p className="text-xs text-kin-300/85 mt-1.5 leading-relaxed">
+                <Ruby>{`みじかい旅：全員、レベル${SHORT_TRIP_EQUIP_LEVEL}の道具と¥${SHORT_TRIP_INITIAL_MONEY.toLocaleString()}で手早く遊べる（道具とお金は引き継がない。釣った魚は図鑑に残る）`}</Ruby>
+              </p>
+            )}
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-kin-500/25 bg-ai-900/45 px-3 py-2">
+              <div className="min-w-0">
+                <p className="text-xs font-mincho font-bold text-washi"><Ruby>手早く進む</Ruby></p>
+                <p className="text-[11px] text-washi/55"><Ruby>移動やサイコロの待ち時間を短くする</Ruby></p>
+              </div>
+              <button
+                type="button"
+                onClick={toggleFastPlay}
+                aria-pressed={fastPlay}
+                className={`shrink-0 min-h-9 px-3 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                  fastPlay
+                    ? 'bg-kin-500/25 border-kin-400/70 text-kin-200'
+                    : 'bg-ai-800/60 border-kin-500/30 text-washi/70 hover:text-washi'
+                }`}
+              >
+                {fastPlay ? 'ON' : 'OFF'}
+              </button>
             </div>
           </section>
         </div>

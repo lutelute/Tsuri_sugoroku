@@ -3,6 +3,8 @@
 import type { GameState, TurnPhase } from '../../game/types';
 import { REST_MONEY_BONUS, GOAL_MONEY_REWARD } from '../../game/constants';
 import { fishingLastTurn } from '../../game/deadline';
+import { TOURNAMENT, isTournamentStartTurn, openTournament, settleTournament } from '../../game/tournament';
+import type { Notice } from '../../game/tempo';
 import { getCapitalEvent } from '../../data/capitalEvents';
 import { calculateReachableNodes } from '../../game/movement';
 import { NODE_MAP } from '../../data/boardNodes';
@@ -34,9 +36,12 @@ export const createTurnSlice: GameSlice<TurnActions> = (set, get) => ({
   rollDice: (result) => {
     const { players, currentPlayerIndex } = get();
     const player = players[currentPlayerIndex];
-    // まちづくり: 目的地は通過中でも止まれる
+    // まちづくりの目的地・釣り旅の釣り大会の会場は、通過中でも止まれる
     const city = get().city;
-    const stops = isCityMode(get().settings) && city?.destination ? [city.destination] : [];
+    const tournament = get().tournament;
+    const stops = isCityMode(get().settings)
+      ? (city?.destination ? [city.destination] : [])
+      : (tournament ? [tournament.nodeId] : []);
     // まちづくり: 線路のある中継マスは歩数を使わずに通り抜ける（止まれない）
     const pass = isCityMode(get().settings) && city?.rails ? railPassSet(city.rails) : undefined;
     const paths = calculateReachableNodes(player.currentNode, result, stops, pass);
@@ -202,8 +207,13 @@ export const createTurnSlice: GameSlice<TurnActions> = (set, get) => ({
     const { players } = state;
     const idx = state.currentPlayerIndex;
 
-    // 全員ゴール → 即終了
+    // 全員ゴール → 開催中の釣り大会があれば精算してから終了
     if (players.every(p => p.hasFinished)) {
+      const activeTourney = state.tournament;
+      if (!isCityMode(state.settings) && activeTourney && activeTourney.entries.length > 0) {
+        const settled = settleTournament(activeTourney, players);
+        set({ players: settled.players, tournament: null });
+      }
       get().endGame();
       return;
     }
@@ -296,17 +306,47 @@ export const createTurnSlice: GameSlice<TurnActions> = (set, get) => ({
       binboBecame = m.binboBecame;
     }
 
-    // 釣り旅: 最初のゴールから GOAL_CLOSE_ROUNDS 巡たったら締め切り（MIN_CLOSE_TURN 巡目より前には来ない）
+    // 釣り旅: ターンが進んだら釣り大会の締め切り・新しい大会の開催を見る
     const ff = get().firstFinishTurn;
-    if (!isCityMode(settings) && ff != null && newTurn > fishingLastTurn(ff, settings.maxTurns)) {
-      set({ players: workingPlayers });
+    const lastFishingTurn = fishingLastTurn(ff, settings.maxTurns);
+    let tournament = get().tournament;
+    const tournamentNotices: Notice[] = [];
+    if (!isCityMode(settings) && newTurn > turn) {
+      let prevVenue: string | null = null;
+      if (tournament && (newTurn > tournament.endsTurn || newTurn > lastFishingTurn)) {
+        prevVenue = tournament.nodeId;
+        const settled = settleTournament(tournament, workingPlayers);
+        workingPlayers = settled.players;
+        tournament = null;
+        if (newTurn <= lastFishingTurn) {
+          tournamentNotices.push({ kind: 'city', title: settled.title, body: settled.body, important: true });
+        }
+      }
+      if (!tournament && newTurn <= lastFishingTurn && isTournamentStartTurn(newTurn, lastFishingTurn)) {
+        tournament = openTournament(newTurn, workingPlayers, lastFishingTurn, prevVenue);
+        if (tournament) {
+          const venue = NODE_MAP.get(tournament.nodeId)?.name ?? tournament.nodeId;
+          const span = tournament.endsTurn - newTurn + 1;
+          tournamentNotices.push({
+            kind: 'city',
+            title: `釣り大会：${venue}でスタート！`,
+            body: `あと${span}ターン！会場でいちばん高い点の1匹に¥${TOURNAMENT.firstMoney.toLocaleString()}と${TOURNAMENT.firstPoints.toLocaleString()}pt`,
+            important: true,
+          });
+        }
+      }
+    }
+
+    // 釣り旅: 最初のゴールから GOAL_CLOSE_ROUNDS 巡たったら締め切り（MIN_CLOSE_TURN 巡目より前には来ない）
+    if (!isCityMode(settings) && ff != null && newTurn > lastFishingTurn) {
+      set({ players: workingPlayers, tournament });
       get().endGame();
       return;
     }
 
     // 最大ターン到達: ラウンドが maxTurns を超えた時点で終了（全員が同数ラウンドをプレイ済み）
     if (settings.maxTurns > 0 && newTurn > settings.maxTurns) {
-      set({ players: workingPlayers, city: cityNext, cityReport, cityYearEnd: yearEnd, cityTitleHistory: titleHistory, cityCards: cards });
+      set({ players: workingPlayers, tournament, city: cityNext, cityReport, cityYearEnd: yearEnd, cityTitleHistory: titleHistory, cityCards: cards });
       // まちづくり: 最後の月は結果画面へ飛ばさず、大決算を「最終決算」として見せる。閉じたら結果発表へ（monthEndSlice）
       if (isCityMode(settings) && yearEnd?.final) {
         set({ turnPhase: 'city_yearend', ...TURN_RESET });
@@ -325,6 +365,7 @@ export const createTurnSlice: GameSlice<TurnActions> = (set, get) => ({
       turn: newTurn,
       turnPhase: display.phase,
       ...TURN_RESET,
+      tournament,
       city: cityNext,
       cityReport,
       cityYearEnd: yearEnd,
@@ -334,6 +375,7 @@ export const createTurnSlice: GameSlice<TurnActions> = (set, get) => ({
       cityBinboEvent: display.binboFull ? binboEvent : get().cityBinboEvent,
     });
     display.notices.forEach(n => queueNotice(set, get, n));
+    tournamentNotices.forEach(n => queueNotice(set, get, n));
 
     saveGameState(get());
   },
