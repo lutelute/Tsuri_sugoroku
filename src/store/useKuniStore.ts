@@ -32,6 +32,9 @@ import type { BaitId, Fish, Landed, Water } from '../game/kuni/tsuri';
 import { FISH_KINDS, GLOWS } from '../game/kuni/fishArt';
 import { createPit, pitLoot } from '../game/kuni/pit';
 import type { Pit } from '../game/kuni/pit';
+import { clears, fireflies, nextRune, ruinAction, seals, treasure } from '../game/kuni/adventure';
+import { createRuin } from '../game/kuni/ruins';
+import { awaken, carveCaverns, caveKey } from '../game/kuni/caverns';
 import { TOUCHES, chestKakera, createDive, pearls, seaKakera, seaLoot, shellKakera } from '../game/kuni/umi';
 import { YOKAI, isBoss } from '../game/kuni/creatures';
 import type { YokaiKind } from '../game/kuni/creatures';
@@ -139,6 +142,9 @@ interface KuniState {
   mixUp: (a: string, b: string) => { code: string; key: string; fresh: boolean; kakera: number } | 'full' | null;
   /** むげんの あな */
   enterPit: (floor: number) => void;
+  enterRuin: (fight: boolean) => void;
+  useRuin: (i: number) => { action: NonNullable<ReturnType<typeof ruinAction>>; got?: Items } | null;
+  catchFirefly: (id: string) => Items | null;
   pitDigTime: (x: number, y: number, z: number) => number | null;
   pitBreak: (x: number, y: number, z: number, face?: Face) => { got: Items; star: boolean } | null;
   pitChest: (x: number, y: number, z: number) => Items | null;
@@ -504,7 +510,8 @@ export const useKuniStore = create<KuniState>((set, get) => {
 
   // ----- むげんの あな -----
   function dive(pit: Pit, keep: Pick<PitRun, 'gained' | 'cleared' | 'best0'>): void {
-    const left = pit.goal === 'boss' ? 1 : pit.goal === 'nushi' ? TOUCHES : pit.goal === 'foes' ? pit.foes.length : pit.stones.length;
+    const left = pit.ruin ? pit.ruin.keys.filter(i => pit.world[i] !== bid('hikari_b')).length + pit.foes.length
+      : pit.goal === 'boss' ? 1 : pit.goal === 'nushi' ? TOUCHES : pit.goal === 'foes' ? pit.foes.length : pit.stones.length;
     set({ pit: { pit, light: computeLight(pit.world), left, open: false, ...keep } });
     if (left <= 0) oneLess(0);
   }
@@ -570,9 +577,21 @@ export const useKuniStore = create<KuniState>((set, get) => {
 
   const prefixed = (got: Items): Items => Object.fromEntries(Object.entries(got).map(([k, v]) => [`get:${k}`, v]));
 
+  // 地形の生成番号を変えず、初めて訪れたときに枝道を一度だけ島の変更として保存する
+  function extend(n: Nation): Nation {
+    const l = landOf(n);
+    const key = caveKey(l);
+    if (l.uid || n.log[key]) return n;
+    carveCaverns(l, n.world, freshIsle(l));
+    touchIsle(l.id);
+    return { ...n, log: { ...n.log, [key]: 1 } };
+  }
+
   /** 読み込んだ島を始める。すごろくで拾った素材と、その間にたった時間もここで入れる */
   function begin(n: Nation): void {
     undos.length = 0;
+    const original = n;
+    n = extend(n);
     set({ status: 'ready', nation: n, light: null, census: null, here: null, rankUp: null, questUp: null, chapterUp: null, pit: null, ships: null });
     nameMixes(n.mugen.mix);
     const uid = kuniUid();
@@ -621,7 +640,7 @@ export const useKuniStore = create<KuniState>((set, get) => {
     const shipped = Object.keys(ships).length > 0;
     commit([], { gathered: n.gathered + got, items: addItems(addItems(n.items, p.items), ships), got: taken, plans: [...n.plans, ...learnt], idea, fish: n.fish, base: n.base }, 'load');
     set({ learnt, moved, greet: Object.keys(welcome).length > 0, arrived: got > 0 || kakera > 0 || learnt.length > 0 || moved > 0 ? p.items : null, rested, ships: shipped ? ships : null });
-    if (got > 0 || p.ticks > 0 || kakera > 0 || shipped || learnt.length || moved || n.idea !== idea) { saveSoon(); void saveNow(); }
+    if (original.log !== n.log || got > 0 || p.ticks > 0 || kakera > 0 || shipped || learnt.length || moved || n.idea !== idea) { saveSoon(); void saveNow(); }
   }
 
   connectVault({
@@ -798,6 +817,52 @@ export const useKuniStore = create<KuniState>((set, get) => {
       return { code, key: mixKey(slot), fresh, kakera };
     },
 
+    catchFirefly: id => {
+      const n = get().nation;
+      if (!n || !mayBuild(n) || get().pit || n.log[id]) return null;
+      const l = landOf(n);
+      const bug = fireflies(l, n.world, !!n.log[caveKey(l)]).find(b => b.id === id);
+      if (!bug) return null;
+      const changes = bug.cave ? awaken(l, bug.cave, n.world) : [];
+      const got: Items = { kakera: Math.ceil(exploreCost(Math.max(1, l.no)) / 5), hikari: 1 };
+      if (bug.cave) {
+        const bonus = { mine: 'kin', bridge: 'maruta', rescue: 'onigiri', guard: 'tetsu', bloom: 'hisui' };
+        got[bonus[bug.cave.event]] = 2;
+      }
+      commit(changes, { log: tally(n.log, { [id]: 1 }), items: addItems(n.items, got), bar: fillBar(n.bar, got) }, 'grow');
+      return got;
+    },
+    enterRuin: fight => {
+      const n = get().nation;
+      if (!n || get().pit || !mayBuild(n)) return;
+      dive(createRuin(landOf(n), n.log, fight && n.yokai), { gained: 0, cleared: 0, best0: 0 });
+    },
+    useRuin: i => {
+      const { nation: n, pit: r } = get();
+      if (!n || !r?.pit.ruin) return null;
+      const { ruin, world } = r.pit;
+      const action = ruinAction(r.pit, i, r.open);
+      if (!action) return null;
+      if (action === 'wrong' || action === 'locked') return { action };
+      const l = landOf(n);
+      const progress = `seal:${l.id}`;
+      if (action === 'light') {
+        const count = seals(n.log, l) + 1;
+        const changes = [{ i, from: world[i], to: bid('hikari_b') }];
+        if (count === 3) for (const j of ruin.gate) changes.push({ i: j, from: world[j], to: AIR });
+        stir(changes, 'break');
+        patch({ log: { ...n.log, [progress]: count } });
+        oneLess(1);
+        return { action };
+      }
+      const got = treasure(l, !!clears(n.log, l), action === 'secret');
+      const log = action === 'secret' ? tally(n.log, { [`cache:${l.id}`]: 1 })
+        : tally({ ...n.log, [progress]: 0 }, { [`relic:${l.id}`]: 1, [`treasure:${l.kind}`]: 1 });
+      stir([{ i, from: world[i], to: AIR }], 'break');
+      patch({ log, items: addItems(n.items, got), bar: fillBar(n.bar, got) });
+      earn(got.kakera);
+      return { action, got };
+    },
     enterPit: floor => {
       const n = get().nation;
       if (!n) return;
@@ -808,6 +873,7 @@ export const useKuniStore = create<KuniState>((set, get) => {
       const n = get().nation;
       const r = get().pit;
       if (!n || !r) return null;
+      if (r.pit.ruin && at(r.pit.world, x, y, z) !== bid('cracked')) return null;
       if (at(r.pit.world, x, y, z) === HOSHI) return stoneTime(r.pit.floor, bestTier(n.items, 'tsuru'), n.mugen.plus.tsuru);
       return digSeconds(n, x, y, z, r.pit.world);
     },
@@ -827,7 +893,7 @@ export const useKuniStore = create<KuniState>((set, get) => {
     pitChest: (x, y, z) => {
       const n = get().nation;
       const r = get().pit;
-      if (!n || !r || BLOCK_BY_ID[at(r.pit.world, x, y, z)]?.use !== 'chest') return null;
+      if (!n || !r || r.pit.ruin || BLOCK_BY_ID[at(r.pit.world, x, y, z)]?.use !== 'chest') return null;
       const got = r.pit.sea ? addItems(seaLoot(r.pit.floor, Math.random), { kakera: chestKakera(r.pit.floor) }) : addItems(pitLoot(r.pit.floor, Math.random), { kakera: Math.ceil(clearKakera(r.pit.floor) * 0.8) });
       stir([{ i: idx(x, y, z), from: at(r.pit.world, x, y, z), to: AIR }], 'break');
       patch({ items: addItems(n.items, got), bar: fillBar(n.bar, got) });
@@ -838,6 +904,11 @@ export const useKuniStore = create<KuniState>((set, get) => {
       const n = get().nation;
       const r = get().pit;
       if (!n || !r) return {};
+      if (r.pit.ruin) {
+        if (r.open || nextRune(r.pit) !== undefined || r.pit.foes[0]?.kind !== kind) return {};
+        oneLess(1);
+        return {};
+      }
       const got: Items = { ...(isBoss(kind) ? {} : YOKAI[kind].drop), kakera: Math.ceil(foeKakera(r.pit.floor) * (isBoss(kind) ? 8 : big ? 3 : 1)) };
       patch({ items: addItems(n.items, got), bar: fillBar(n.bar, got), log: tally(n.log, { win: 1, 'pit:win': 1 }) });
       earn(got.kakera);
@@ -847,7 +918,7 @@ export const useKuniStore = create<KuniState>((set, get) => {
     pitNext: () => {
       const n = get().nation;
       const r = get().pit;
-      if (!n || !r) return 0;
+      if (!n || !r || r.pit.ruin) return 0;
       const floor = r.pit.floor + 1;
       if (r.pit.sea) {
         const kakera = seaKakera(r.pit.floor);
@@ -1096,9 +1167,10 @@ export const useKuniStore = create<KuniState>((set, get) => {
       const lands = settled(n);
       if (!landOf(n).uid || from === HOME) keepWorld(from, n.world);
       undos.length = 0;
+      const next = extend({ ...n, lands, at: id, world: w });
       const light = computeLight(w);
-      set({ nation: { ...n, lands, at: id, world: w }, light, here: null });
-      patch({ log: tally(n.log, { travel: 1 }) });
+      set({ nation: next, light, here: null });
+      patch({ log: tally(next.log, { travel: 1 }) });
       listeners.forEach(fn => fn({ style: 'move', changes: [], light, dirty: new Set(), from }));
       return true;
     },

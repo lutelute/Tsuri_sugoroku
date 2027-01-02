@@ -12,6 +12,7 @@ import { DAMAGE, HP_MAX, isYokai } from '../../../game/kuni/creatures';
 import { CRIT, hurtAt, power } from '../../../game/kuni/mugen';
 import { PIT_DROP, pitField, pitStep } from '../../../game/kuni/pit';
 import type { Pit } from '../../../game/kuni/pit';
+import { nextRune, runePosition } from '../../../game/kuni/adventure';
 import { BUMP, VENT_RATE, WHIRL_R, swimSpeed } from '../../../game/kuni/umi';
 import type { Dive, DriftId } from '../../../game/kuni/umi';
 import type { AnimalKind, YokaiKind } from '../../../game/kuni/creatures';
@@ -39,7 +40,7 @@ import { floorOf } from './far';
 import { Seas } from './seas';
 import type { Chunk, Near, SeaLand } from './seas';
 import { SIDES } from '../../../game/kuni/sea';
-import type { Links } from '../../../game/kuni/sea';
+import type { Land, Links } from '../../../game/kuni/sea';
 import type { TileName } from '../../../game/kuni/blocks';
 import { isChord, isTyping, keyOf } from '../../../utils/keys';
 
@@ -89,6 +90,8 @@ export interface EngineEvents {
   /** 住人（ねこ）を押した。画面のどこかは walkerHead で追える */
   onWalker: (k: number, kind: 'person' | 'cat') => void;
   onPet: (kind: AnimalKind, gives: boolean) => void;
+  onHunt: (kind: AnimalKind) => void;
+  onSurprise: (k: number) => void;
   onStrike: (kind: YokaiKind, won: boolean, big: boolean) => void;
   /** ようかいに あたった分（画面の位置に数を出す） */
   onDamage: (x: number, y: number, n: number, crit: boolean) => void;
@@ -292,7 +295,7 @@ export class KuniEngine {
   private zone: ZoneId | null = null;
   private zoneIn = 0;
   private glow: V3 = [...WARM];
-  private rule = { yokai: true, chapter: 0, boss: true };
+  private rule = { yokai: true, chapter: 0, boss: true, island: 'home' as Land['kind'], mine: false };
   private drill = false;
   /** 画面（つくる など）を開いている間は、げんきも ようかいも止める */
   private paused = false;
@@ -703,10 +706,11 @@ export class KuniEngine {
     this.glow = [...pit.theme.glow];
     this.pointers.clear();
     this.swap();
-    this.mobs.enterPit(pit.foes, pit.floor, pit.world);
+    this.mobs.enterPit(nextRune(pit) === undefined ? pit.foes : [], pit.floor, pit.world);
     this.stand([pit.start[0] + 0.5, pit.start[1] + 0.01, pit.start[2] + 0.5]);
     // 出口のほうを向いて はじめる
     this.openView(Math.atan2(pit.exit[0] - pit.start[0], pit.exit[2] - pit.start[2]));
+    if (pit.ruin) this.look.pitch = 0.08;
     this.safe = 2;
     if (pit.sea) {
       this.reef.enter(pit as Dive);
@@ -738,6 +742,7 @@ export class KuniEngine {
     this.shown = i.light;
     this.actors.walkers = i.walkers;
     this.mobs.list = i.mobs;
+    this.mobs.shots = [];
     this.zone = i.zone;
     this.target3 = null;
     this.mark = null;
@@ -770,7 +775,12 @@ export class KuniEngine {
     const far = (q: readonly number[]) => Math.hypot(q[0] - this.me.x, (q[1] - this.me.y) * 2, q[2] - this.me.z);
     let what: PitGuide['what'] = 'exit';
     let goal: V3 | null = null;
-    if (this.pitOpen) goal = [p.exit[0], p.exit[1], p.exit[2]];
+    const rune = nextRune(p);
+    if (rune !== undefined) { what = 'stone'; goal = runePosition(rune); }
+    else if (this.pitOpen && p.ruin && !p.world[idx(...p.exit)]) {
+      if (!p.world[p.ruin.secret]) return null;
+      goal = posOf(p.ruin.secret);
+    } else if (this.pitOpen) goal = [p.exit[0], p.exit[1], p.exit[2]];
     else if (p.goal === 'stones') {
       what = 'stone';
       const left = p.stones.filter(i => this.world[i] !== AIR).map(posOf).sort((a, b) => far(a) - far(b));
@@ -783,12 +793,17 @@ export class KuniEngine {
     if (!goal) return null;
     const near = Math.round(Math.hypot(goal[0] + 0.5 - this.me.x, goal[2] + 0.5 - this.me.z));
     const straight: PitGuide = { p: goal, steps: near, what };
-    if (near < 5) return straight;
+    if (near < (p.ruin ? 3 : 5)) return straight;
     // 遠いときは、部屋と道をたどって つぎに曲がる所を指す
     const key = idx(goal[0], goal[1], goal[2]);
-    if (!this.field || (this.field.key !== key && this.time - this.field.at > 1.2)) this.field = { key, at: this.time, map: pitField(this.world, goal) };
-    const to = pitStep(this.field.map, [this.me.x, this.me.y, this.me.z], 7);
-    return to ? { p: to, steps: near, what } : straight;
+    if (!this.field || (this.field.key !== key && this.time - this.field.at > 1.2)) {
+      const map = pitField(this.world, goal, 3, !!p.ruin);
+      this.field = { key, at: this.time, map };
+    }
+    const to = pitStep(this.field.map, [this.me.x, this.me.y, this.me.z], 7, p.ruin ? this.world : undefined);
+    if (!to) return straight;
+    const steps = p.ruin ? this.stepsTo(to) + this.field.map[idx(...to)] - 1 : near;
+    return { p: to, steps, what };
   }
 
   /** 海の中の めあて。まっすぐ泳げるので、道は たどらない。いきが少ないときは、あわ */
@@ -833,6 +848,11 @@ export class KuniEngine {
       if (style === 'place') for (const c of changes) { const [x, y, z] = posOf(c.i); this.actors.burst(this.world, x, y, z, c.to, light, 5); }
     }
     this.relume();
+    const dungeon = this.pit;
+    const gate = dungeon?.ruin?.gate;
+    if (dungeon && gate && changes.some(c => c.i === gate[0])) {
+      this.mobs.enterPit(dungeon.foes, dungeon.floor, this.world);
+    }
     if (!pit) { this.sendFloor(); if (changes.length) this.tankIn = 0.4; } else if (changes.length) this.field = null;
   }
 
@@ -1004,7 +1024,9 @@ export class KuniEngine {
     this.homeLv = home;
   }
   setBed(b: V3 | null): void { this.bed = b; }
-  setRule(yokai: boolean, chapter: number, boss: boolean): void { this.rule = { yokai, chapter, boss }; }
+  setRule(yokai: boolean, chapter: number, boss: boolean, island: Land['kind'], mine: boolean): void {
+    this.rule = { yokai, chapter, boss, island, mine };
+  }
   /** れんしゅうの間は、ようかいが いなくても かたなを ふる（ふつうは、そばに いなければ ほる） */
   setDrill(on: boolean): void { this.drill = on; }
   /** 歩く体の 場所と 向き・じぶんで 跳んだ回数（れんしゅうで、できたかを見る） */
@@ -1320,6 +1342,7 @@ export class KuniEngine {
       const s = this.sites.find(q => q.covers(x, y, z)) ?? (this.mode === 'orbit' && hit ? this.sites.find(q => Math.hypot((q.box.x0 + q.box.x1) / 2 - x, (q.box.z0 + q.box.z1) / 2 - z) < 7) : undefined);
       if (s) { s.hurry(); this.ev.onSwing(false); return; }
     }
+    if (tool === 'sword' && this.bladeTarget(d)) return;
     const mob = this.mobs.pick(this.eye, d, Math.min(reach, this.mode === 'walk' ? ARM + 0.6 : 999));
     if (mob && !isYokai(mob.kind)) { this.ev.onPet(mob.kind, this.mobs.pet(mob, this.actors)); return; }
     if (mob || (tool !== 'place' && this.foeAt(d, this.tool === 'sword' ? WIDE.tap : WIDE.poke))) { this.swingAt(d, this.tool === 'sword' ? WIDE.tap : WIDE.poke, false, mob); return; }
@@ -1473,9 +1496,32 @@ export class KuniEngine {
     }
     return best;
   }
+  /** 刀で直接ねらったときだけ。ようかいへの範囲攻撃に動物や住人を巻きこまない */
+  private bladeTarget(d: V3): boolean {
+    if (this.tool !== 'sword' || !this.rule.mine || this.pit || this.drill || this.mode !== 'walk' || this.onBoat()) return false;
+    const wall = raycast(this.world, ...this.eye, ...d, BLADE);
+    const limit = wall?.dist ?? BLADE;
+    const animal = this.mobs.pick(this.eye, d, limit);
+    if (animal && isYokai(animal.kind)) return false;
+    const person = this.actors.pick(this.world, this.eye, d, limit);
+    if (!animal && person?.kind !== 'person') return false;
+    if (this.slashIn > 0) return true;
+    this.slashIn = SLASH_S;
+    this.ev.onSwing(true);
+    if (animal && !isYokai(animal.kind)) {
+      this.mobs.list = this.mobs.list.filter(m => m !== animal);
+      this.actors.dropMeat(animal.b.x, animal.b.y, animal.b.z);
+      this.ev.onHunt(animal.kind);
+    } else if (person) {
+      this.actors.surprise(person, this.world);
+      this.ev.onSurprise(person.k);
+    }
+    return true;
+  }
   /** 手をふる。近くの ようかいに当たる。turn なら、そちらへ すこし 向きなおす */
   private swingAt(d: V3, wide: number, turn: boolean, sure: Mob | null = null): void {
     const m = sure ?? this.foeAt(d, wide);
+    if (!m && this.bladeTarget(d)) return;
     this.slashIn = SLASH_S;
     this.ev.onSwing(true);
     if (!m) return;
@@ -1573,6 +1619,7 @@ export class KuniEngine {
         // ようかいの上で 押しつづけたら、つづけて たたく
         const d = this.locked ? this.f : this.ray(p.x, p.y);
         const wide = this.tool === 'sword' ? WIDE.tap : WIDE.poke;
+        if (!p.digging && this.bladeTarget(d)) { p.digging = p.hard = true; continue; }
         if (this.foeAt(d, wide)) { p.digging = true; busy = true; if (this.slashIn <= 0) this.swingAt(d, wide, false); continue; }
         if (this.tool === 'sword' && (this.foeNear || this.drill)) { busy = true; if (p.digging || now - p.t > TAP_MS) { p.digging = true; if (this.slashIn <= 0) this.swingAt(d, wide, false); } continue; }
       }
@@ -1580,6 +1627,13 @@ export class KuniEngine {
         const { d, hit, max } = this.see(p.x, p.y);
         // 生きものの上では ほらない
         if (!hit || this.mobs.pick(this.eye, d, Math.min(hit.dist, max))) continue;
+        // 遺跡では少し長めのクリックも「押す」。離す前に採掘に切り替えない
+        if (this.pit?.ruin && BLOCK_BY_ID[hit.b]?.use) {
+          p.digging = true;
+          p.hard = true;
+          this.ev.onUse(hit);
+          continue;
+        }
         p.digging = true;
       }
       if (this.rest > 0) { busy = true; continue; }
@@ -1900,6 +1954,7 @@ export class KuniEngine {
     this.reef.draw(this.crew, this.shown, time, sight.cam, this.eye);
     if (this.onBoat()) this.boat!.draw(this.crew, time, this.tool !== 'fish' && !this.angler.busy);
     if (!this.pit) {
+      this.actors.drawFireflies(this.crew, time, this.eye);
       this.tank.draw(this.crew, this.light, time, this.eye);
       this.seas.drawTrains(this.crew);
       if (this.mode === 'orbit' && this.dist > 84) this.seas.drawClouds(this.crew, time);

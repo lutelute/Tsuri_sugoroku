@@ -113,7 +113,7 @@ const CORE = { x: 48, z: 50, r: 21 } as const;
 /** その島の みどころ（火山・ピラミッド…）の場所。橋の来る線（x=48・z=48）から離しておく */
 const SIGHT = { x: 36, z: 39 } as const;
 /** 地下の へやへ下りる道（x, 床の高さ, z）と、へや */
-const STAIRS = [[62, SEA + 1, 54], [58, 34, 64], [42, 27, 66], [38, 22, 55]] as const;
+export const STAIRS = [[62, SEA + 1, 54], [58, 34, 64], [42, 27, 66], [38, 22, 55]] as const;
 const ROOM = { x: 38, z: 55, floor: 22, r: 8, tall: 7 } as const;
 const MIZU = bid('mizu');
 const YOGAN = bid('yogan');

@@ -56,6 +56,8 @@ import { GLOWS } from '../game/kuni/fishArt';
 import { baitOf, fishKey, hasGlow, newTsuri } from '../game/kuni/tsuri';
 import { mixOf } from '../game/kuni/mix';
 import { DECK, folkAsk, onLine } from '../game/kuni/sea';
+import { fireflies, nextRune, relicCount, seals } from '../game/kuni/adventure';
+import { RUIN_WORKS } from '../game/kuni/ruinWorks';
 
 const st = () => useKuniStore.getState();
 /** 島は 70万マスの表なので、toEqual を使わずに見くらべる */
@@ -587,6 +589,117 @@ describe('つり', () => {
   });
 });
 
+describe('しまの ぼうけん', () => {
+  it('途中の印を保存。番人を倒して宝を持ち帰っても島の地形とむげんの記録はそのまま', async () => {
+    await start();
+    const before = st().nation!.world.slice();
+    st().enterRuin(true);
+    const first = st().pit!.pit;
+    const { keys, gate, secret } = first.ruin!;
+    const chest = idx(...first.exit);
+    expect(st().pitChest(...first.exit)).toBeNull();
+    expect(st().pitNext()).toBe(0);
+    expect(st().pitBreak(...posOf(keys[0]))).toBeNull();
+    expect(st().pitBreak(...first.exit)).toBeNull();
+    expect(st().useRuin(chest)?.action).toBe('locked');
+    expect(st().useRuin(keys[1])?.action).toBe('wrong');
+    expect(st().useRuin(keys[0])?.action).toBe('light');
+    expect(st().useRuin(keys[0])).toBeNull();
+    st().leavePit();
+    await settle();
+    await reopen();
+    st().enterRuin(true);
+    const p = st().pit!.pit;
+    expect(nextRune(p)).toBe(keys[1]);
+    expect(st().pit!.left).toBe(3);
+    st().pitWin(p.foes[0].kind, true);
+    expect(st().pit!.left).toBe(3);
+    st().useRuin(keys[1]);
+    expect(gate.every(i => p.world[i] === bid('fuin'))).toBe(true);
+    st().useRuin(keys[2]);
+    expect(gate.every(i => p.world[i] === AIR)).toBe(true);
+    expect(st().useRuin(chest)?.action).toBe('locked');
+    st().pitWin(p.foes[0].kind, true);
+    expect(st().pit!.open).toBe(true);
+    const prize = st().useRuin(chest);
+    expect(prize?.action).toBe('relic');
+    expect(st().useRuin(chest)).toBeNull();
+    expect(st().pitBreak(...posOf(p.world.indexOf(bid('cracked'))))?.got.ishi).toBe(1);
+    expect(st().useRuin(secret)?.action).toBe('secret');
+    expect(st().useRuin(secret)).toBeNull();
+    st().leavePit();
+    await settle();
+    await reopen();
+    const n = st().nation!;
+    expect(same(n.world, before)).toBe(true);
+    expect(n.mugen).toMatchObject({ best: 0, deep: 0 });
+    expect(have('sun_stone')).toBe(1);
+    expect(bpOpen(n, RUIN_WORKS[0])).toBe(true);
+    expect(relicCount(n.log)).toBe(1);
+    expect(seals(n.log, n.lands[0])).toBe(0);
+    st().setYokai(false);
+    st().enterRuin(true);
+    const again = st().pit!.pit;
+    expect(again.foes).toHaveLength(0);
+    expect(again.world[again.ruin!.secret]).toBe(AIR);
+    for (const i of again.ruin!.keys) st().useRuin(i);
+    expect(st().useRuin(chest)?.got?.kakera).toBeLessThan(prize!.got!.kakera);
+    expect(relicCount(st().nation!.log)).toBe(1);
+    st().leavePit();
+  });
+
+  it('洞窟の橋はその場で架かり、再開しても建て直されない', async () => {
+    await start();
+    const n = st().nation!;
+    const b = fireflies(n.lands[0], n.world, true).find(b => b.cave?.event === 'bridge')!;
+    const [x,y,z] = b.at;
+    const i = idx(x-2,y-1,z);
+    expect(n.world[i]).toBe(bid('mizu'));
+    expect(st().catchFirefly(b.id)?.maruta).toBe(2);
+    expect(n.world[i]).toBe(bid('hikari_b'));
+    expect(st().breakAt(x-2,y-1,z)).not.toBeNull();
+    const after = n.world.slice();
+    await settle();
+    await reopen();
+    expect(same(st().nation!.world, after)).toBe(true);
+    expect(st().catchFirefly(b.id)).toBeNull();
+  });
+
+  it('別の島の入口・印・ホタルは独立。なかよしになる前の国では冒険できない', async () => {
+    await start();
+    const home = st().nation!;
+    const fly = fireflies(home.lands[0], home.world)[0];
+    expect(st().catchFirefly(fly.id)?.hikari).toBe(1);
+    expect(st().catchFirefly(fly.id)).toBeNull();
+    for (let i = 0; i < 3; i++) st().devChapter();
+    st().devKakera();
+    const id = st().explore(1, 0)!;
+    const folk = st().explore(0, 1)!;
+    expect(st().travel(id)).toBe(true);
+    expect(st().catchFirefly(fly.id)).toBeNull();
+    st().enterRuin(false);
+    const p = st().pit!.pit;
+    expect(p.foes).toHaveLength(0);
+    expect(st().travel('home')).toBe(false);
+    st().useRuin(p.ruin!.keys[0]);
+    st().leavePit();
+    expect(st().travel(folk)).toBe(true);
+    st().enterRuin(true);
+    expect(st().pit).toBeNull();
+    expect(st().travel('home')).toBe(true);
+    st().enterRuin(false);
+    expect(st().pit!.left).toBe(3);
+    st().leavePit();
+    await settle();
+    await reopen();
+    expect(st().catchFirefly(fly.id)).toBeNull();
+    expect(st().travel(id)).toBe(true);
+    st().enterRuin(false);
+    expect(st().pit!.left).toBe(2);
+    st().leavePit();
+  });
+});
+
 describe('むげんの あな', () => {
   it('めあてを果たすと ふういんが とけ、つぎの かいへ。島は変わらず、かけらは その場で入る', async () => {
     await start();
@@ -960,6 +1073,9 @@ describe('しまじまの保存とアカウント', () => {
     await vi.advanceTimersByTimeAsync(10);
     expect(st().travel(id)).toBe(true);
     expect(st().breakAt(PLAZA[0], topOf(st().nation!.world, ...PLAZA), PLAZA[1])).toBeNull();
+    st().enterRuin(true);
+    expect(st().pit).toBeNull();
+    expect(st().catchFirefly(`firefly:${id}:0`)).toBeNull();
     st().travel('home');
     expect(st().link(1)).toBe('ok');
     st().travel(id);

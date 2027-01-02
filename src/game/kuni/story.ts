@@ -7,6 +7,7 @@ import { bestTier, countOf } from './blocks';
 import type { Items, Recipe } from './blocks';
 import { BIG_COUNT, BLUEPRINTS } from './blueprints';
 import { kindsOf } from './tsuri';
+import { relicCount } from './adventure';
 import { TOWN_PLANS } from './crew';
 import type { Blueprint } from './blueprints';
 import type { Census } from './nation';
@@ -226,7 +227,8 @@ export const INVENTIONS: readonly Invention[] = [
 /** この章まで進むと（はじめの いえが すんだら）、じぶんの いえと、まちづくりで おぼえた せっけいずが使える */
 export const AFTER_HOME = 3;
 /** その せっけいずが使えるか（章で開く・ひらめきで開く・まちづくりで おぼえた） */
-export function bpOpen(n: Pick<Nation, 'chapter' | 'known' | 'plans' | 'old'> & Partial<Pick<Nation, 'tsuri' | 'mugen'>>, bp: Blueprint): boolean {
+export function bpOpen(n: Pick<Nation, 'chapter' | 'known' | 'plans' | 'old'> & Partial<Pick<Nation, 'tsuri' | 'mugen' | 'log'>>, bp: Blueprint): boolean {
+  if (bp.relics) return relicCount(n.log ?? {}) >= bp.relics;
   if (bp.deep) return (n.mugen?.deep ?? 0) >= bp.deep;
   if (bp.book) return !!n.tsuri && kindsOf(n.tsuri) >= bp.book;
   if (n.known.includes(bp.id) || learned(n, bp)) return true;
@@ -242,7 +244,7 @@ export function gateOpen(n: Pick<Nation, 'known'>, r: Recipe): boolean {
 }
 /** 章が進んで新しく使える・はつめいできる物 */
 export function newIn(ch: number): { ready: Blueprint[]; ideas: Invention[] } {
-  return { ready: BLUEPRINTS.filter(b => b.ch === ch && b.cost === 0 && !b.book && !b.deep), ideas: INVENTIONS.filter(v => v.ch === ch) };
+  return { ready: BLUEPRINTS.filter(b => b.ch === ch && b.cost === 0 && !b.book && !b.deep && !b.relics), ideas: INVENTIONS.filter(v => v.ch === ch) };
 }
 
 // ===== たからばこ・村の おねがい =====

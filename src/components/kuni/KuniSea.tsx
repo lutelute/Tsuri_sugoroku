@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { countOf, itemName } from '../../game/kuni/blocks';
 import { bigNum, reachOf } from '../../game/kuni/mugen';
 import { ISLES, landArea } from '../../game/kuni/isles';
+import { clears, RUINS, seals } from '../../game/kuni/adventure';
 import { FOLKS, FRIEND_ASKS, HOME, LINK_NAMES, SIDES, canBuild, clouds, exploreCost, folkAsk, growCost, isFriend, joined, landAt, landName, linkCost, linkKey, nextTitle, seaIncome, seaTitle, territory, townCost } from '../../game/kuni/sea';
 import type { Land, Side } from '../../game/kuni/sea';
 import type { Nation } from '../../game/kuni/save';
@@ -184,6 +185,9 @@ function LandPanel({ n, l, pic, onGo, onGrow, onTown, onLink }: { n: Nation; l: 
         <p><b>{nameOf(l, n)}</b><small>{descOf(l)}</small></p>
         {!here && <button type="button" className="kn-btn is-kin" data-kuni="sea-go" disabled={state === 'coming'} onClick={() => onGo(l.id)}><KuniGlyph name="walk" size={20} />{T.seaGo}</button>}
       </div>
+      {!l.uid && <p className="av-destination"><ItemPic k="takara" size={26} />{RUINS[l.kind].name}
+        <b>{clears(n.log, l) ? 'たから ✓' : `しるし ${seals(n.log, l)}/3`}</b>
+      </p>}
       {state !== 'here' && <p className="kn-hint is-quiet"><Icon name="info" size={16} />{state === 'coming' ? T.seaComing : T.seaAway}</p>}
       <dl className="kn-stats se-stats">
         <div><dt>{T.seaSize}</dt><dd>{l.sum.area || '―'}</dd></div>

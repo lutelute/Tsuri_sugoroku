@@ -9,6 +9,29 @@ import type { MobCtx } from './mobs';
 const fx = { puff: () => {} } as unknown as MobCtx['fx'];
 
 describe('あなの ようかい', () => {
+  it('ちょうちんが狙いをつけてから放った火の玉は、壁に当たると消える', () => {
+    const w = new Uint8Array(W * D * H);
+    for (let x = 30; x <= 60; x++) for (let z = 30; z <= 60; z++) w[idx(x, 9, z)] = 4;
+    const me = newBody(48.5, 10.02, 47.5, 0.3, 1.75);
+    me.ground = true;
+    const mobs = new Mobs();
+    mobs.encounter('chochin', 48, 10, 40, w);
+    const m = mobs.list[0];
+    m.skill = 0;
+    m.yaw = 0;
+    let hits = 0;
+    const ctx: MobCtx = { w, light: computeLight(w), night: false, pit: true, yokai: true, chapter: 9, boss: true, me, hit: () => { hits++; }, fx };
+    mobs.update(0.05, ctx);
+    expect(m.act).toBe('aim');
+    expect(mobs.shots).toHaveLength(0);
+    for (let k = 0; k < 16; k++) mobs.update(0.05, ctx);
+    expect(mobs.shots).toHaveLength(1);
+    for (let y = 10; y <= 13; y++) w[idx(48, y, 43)] = 4;
+    for (let k = 0; k < 20; k++) mobs.update(0.05, ctx);
+    expect(mobs.shots).toHaveLength(0);
+    expect(hits).toBe(0);
+  });
+
   // 天井をぬけて屋根に出ると、たおせず、その かいが終わらなくなる
   it('どの かいでも、体の入る所に出て、動き回っても 歩いて行ける所にいる', () => {
     let big = 0;

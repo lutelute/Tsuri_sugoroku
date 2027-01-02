@@ -29,6 +29,7 @@ export const TILE_NAMES = [
   'yuki_happa', 'sagan', 'magma', 'face_pengin', 'face_kani', 'face_tanuki',
   // うみの そこ
   'kaisou', 'sango_b', 'sango_ao', 'kurage', 'shinju_b', 'kai', 'kai_uchi', 'ryu_kawara',
+  'sun_stone', 'moon_stone', 'star_stone', 'cracked',
 ] as const;
 /** まぜまぜで作ったブロックの番号の所。番号は島ごとに使い回す（中身は Nation.mugen.mix にある） */
 export const MIX_SLOTS = 96;
@@ -53,7 +54,7 @@ export type BlockCat = 'shizen' | 'chika' | 'tateru' | 'kurashi' | 'kazari' | 'i
 /** 道具の種類: つるはし・おの・シャベル・かたな・つりざお・もぐりかぶと */
 export type ToolKind = 'tsuru' | 'ono' | 'suki' | 'katana' | 'sao' | 'kabuto';
 /** 押すと起きること */
-export type UseKind = 'door' | 'sleep' | 'chest' | 'drum' | 'firework' | 'craft' | 'shell';
+export type UseKind = 'door' | 'sleep' | 'chest' | 'drum' | 'firework' | 'craft' | 'shell' | 'rune';
 
 export interface BlockDef {
   id: number;
@@ -305,6 +306,11 @@ export const BLOCKS: readonly BlockDef[] = [
   // むげんの あな にだけある物（島には置けない）
   cross(127, 'hoshi_ishi', 'ほしいし', 'hoshi_ishi', { cat: 'chika', light: 11, hard: 2.6, hidden: true, drop: { key: 'kakera', n: 1 } }),
   cube(128, 'fuin', 'ふういん', 'chika', 'fuin', { light: 7, fixed: true, hidden: true }),
+  // いせきの仕掛け。持ち帰った石は自分の島の明かりにもなる
+  cube(152, 'sun_stone', 'たいようの いし', 'kazari', 'sun_stone', { light: 13, use: 'rune' }),
+  cube(153, 'moon_stone', 'つきの いし', 'kazari', 'moon_stone', { light: 13, use: 'rune' }),
+  cube(154, 'star_stone', 'ほしの いし', 'kazari', 'star_stone', { light: 13, use: 'rune' }),
+  cube(155, 'cracked', 'ひびわれた いわ', 'chika', 'cracked', { hidden: true, hard: 0.4, drop: { key: 'ishi', n: 1 } }),
   // まぜまぜ
   ...Array.from({ length: MIX_SLOTS }, (_, k) => cube(MIX_FIRST + k, mixKey(k), 'まぜブロック', 'maze', mixKey(k) as MixTile, { light: k < MIX_GLOW ? 13 : 0, hard: 0.6 })),
 ];
@@ -360,6 +366,7 @@ export type MaterialKey = (typeof MATERIALS)[number]['key'];
 /** 食べると、げんき（ハート）がもどる物 */
 export const FOODS: readonly { key: string; name: string; heal: number }[] = [
   { key: 'onigiri', name: 'おにぎり', heal: 3 },
+  { key: 'niku', name: 'ほねつきにく', heal: 4 },
   { key: 'yakizakana', name: 'やきざかな', heal: 4 },
   { key: 'kinokojiru', name: 'きのこじる', heal: 5 },
   { key: 'tamagoyaki', name: 'たまごやき', heal: 4 },

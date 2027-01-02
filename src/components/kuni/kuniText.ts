@@ -453,6 +453,7 @@ export const KEY_ROWS: { name: string; on?: 'land' | 'sea'; rows: KeyRow[] }[] =
     { keys: ['B'], text: 'せっけいず' },
     { keys: ['G'], text: 'つよく' },
     { keys: ['M'], text: 'うみの ちず' },
+    { keys: ['J'], text: 'ぼうけん・いせきの ヒント' },
     { keys: ['Z'], text: 'ひとつ もどす' },
     { keys: ['H'], text: 'れんしゅう・この せつめい' },
   ] },

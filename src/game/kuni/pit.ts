@@ -5,10 +5,11 @@ import { mulberry32 } from '../../utils/random';
 import { AIR, BLOCK_BY_ID, bid } from './blocks';
 import type { Items } from './blocks';
 import type { PitKind } from './creatures';
-import { D, H, SIZE, W, at, idx, posOf } from './world';
+import { D, H, SIZE, W, at, idx, posOf, raycast } from './world';
 import type { World } from './world';
 import { isBossFloor } from './mugen';
 import type { Sea } from './umi';
+import type { Ruin } from './adventure';
 
 type V3 = [number, number, number];
 
@@ -52,7 +53,7 @@ export function themeOf(floor: number): PitTheme {
 }
 
 /** めあて: ようかいを ぜんぶ おいはらう / ほしいしを ぜんぶ ほる / ぬし に かつ。うみの そこ: しんじゅがいを ぜんぶ ひらく / ぬし に さわる */
-export type PitGoal = 'foes' | 'stones' | 'boss' | 'shells' | 'nushi';
+export type PitGoal = 'foes' | 'stones' | 'boss' | 'shells' | 'nushi' | 'relic';
 export interface Foe { kind: PitKind; x: number; y: number; z: number; /** 大きくて強い */ big: boolean }
 export interface Pit {
   /** かい（うみの そこでは ふかさ） */
@@ -68,6 +69,10 @@ export interface Pit {
   stones: number[];
   /** うみの そこ なら、その海（umi.ts） */
   sea?: Sea;
+  /** 島ごとの遺跡。出口は穴ではなく、宝箱 */
+  ruin?: Ruin;
+  /** むげんの あなの、ひびの奥の宝箱 */
+  cache?: number;
 }
 
 /** 部屋を置く箱の広さ */
@@ -104,14 +109,46 @@ const ORES = ['ko_sekitan', 'ko_dou', 'ko_tetsu', 'ko_ruri', 'ko_hi', 'ko_kin', 
 export function createPit(floor: number, seed: number, yokai = true): Pit {
   for (let t = 0; ; t++) {
     const p = dig(floor, seed + t * 7717, yokai);
-    if (t > 30 || walkable(p)) return p;
+    if (finishFloor(p, seed) || t > 30) return p;
   }
 }
-function walkable(p: Pit): boolean {
+function finishFloor(p: Pit, seed: number): boolean {
   // 行きも帰りも歩ける所だけで数える（1段ずつ）
   const far = pitField(p.world, p.start, 1);
   const near = (x: number, y: number, z: number) => far[idx(x, y, z)] > 0 || STEPS.some(([a, b]) => far[idx(x + a, y, z + b)] > 0);
-  return near(...p.exit) && p.foes.every(f => near(f.x, f.y, f.z)) && p.stones.every(i => near(...posOf(i)));
+  if (!near(...p.exit) || !p.foes.every(f => near(f.x, f.y, f.z)) || !p.stones.every(i => near(...posOf(i)))) return false;
+  // 既存の一本道や落とし穴を壊さずに、歩ける壁の先に宝物庫を掘る。
+  const rnd = mulberry32(seed ^ Math.imul(353, p.floor));
+  const sign = rnd() < 0.5 ? -1 : 1;
+  const dirs = [...STEPS].sort((a,b) => sign * (a[0] - b[0]));
+  const w = p.world;
+  const wall = bid((p.theme as PitTheme).wall);
+  for (let pass = 0; pass < 2; pass++) for (let k = 0; k < 46*46; k++) {
+    const cell = ((seed >>> 0) + k*79) % (46*46);
+    const x = X0 + 1 + Math.floor(cell/46), z = Z0 + 1 + cell%46;
+    for (let y = BASE-2; y <= BASE+3; y++) {
+      if (far[idx(x,y,z)] < (pass ? 1 : 10)) continue;
+      for (const [dx,dz] of dirs) {
+        const at = (a: number, h: number, f: number) => idx(x + dx*f - dz*a, y+h, z + dz*f + dx*a);
+        if (w[at(0,0,1)] !== wall || x+dx*6 <= X0 || x+dx*6 >= X1 || z+dz*6 <= Z0 || z+dz*6 >= Z1 ||
+          x <= X0+2 || x >= X1-2 || z <= Z0+2 || z >= Z1-2) continue;
+        let ok = true;
+        for (let f = 1; f <= 5 && ok; f++) for (let a = -1; a <= 1; a++) for (let h = -1; h <= 3; h++) {
+          const b = w[at(a,h,f)];
+          if (!b || b === FUIN || b === HOSHI || b === bid('takara') || !BLOCK_BY_ID[b]?.solid) ok = false;
+        }
+        if (!ok) continue;
+        for (let f = 2; f <= 5; f++) for (let a = -1; a <= 1; a++) for (let h = 0; h < 3; h++) w[at(a,h,f)] = AIR;
+        for (let h = 0; h < 2; h++) w[at(0,h,1)] = bid('cracked');
+        w[at(0,2,1)] = bid('hikari_b');
+        for (const a of [-1,1]) w[at(a,1,5)] = bid(p.floor % 2 ? 'ko_kin' : 'ko_ruri');
+        p.cache = at(0,0,4);
+        w[p.cache] = bid('takara');
+        return true;
+      }
+    }
+  }
+  return false;
 }
 function dig(floor: number, seed: number, yokai: boolean): Pit {
   const rnd = mulberry32((Math.imul(seed, 7919) ^ Math.imul(floor, 104729)) >>> 0);
@@ -286,11 +323,14 @@ function dig(floor: number, seed: number, yokai: boolean): Pit {
 // ===== 道しるべ =====
 
 const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
-/** 体が入れるか（2マスの高さ） */
-const roomy = (w: World, x: number, y: number, z: number): boolean => (BLOCK_BY_ID[at(w, x, y, z)]?.solid ?? 0) <= 0.5 && (BLOCK_BY_ID[at(w, x, y + 1, z)]?.solid ?? 0) === 0;
-
-/** 歩いて行ける所を goal からたどった表（値は歩数。0 は行けない）。1段のぼり・4段までおりる */
-export function pitField(w: World, goal: readonly [number, number, number], drop = 3): Uint16Array {
+/** 歩いて行ける所を goal からたどった表（値は歩数+1。0 は行けない）。1段のぼり・3段までおりる */
+export function pitField(w: World, goal: readonly [number, number, number], drop = 3, mine = false): Uint16Array {
+  // 遺跡の道案内では、ひびの入った岩を掘った先までたどる
+  const ignore = mine ? bid('cracked') : AIR;
+  const solid = (x: number, y: number, z: number) => {
+    const id = at(w, x, y, z);
+    return id === ignore ? 0 : (BLOCK_BY_ID[id]?.solid ?? 0);
+  };
   const far = new Uint16Array(W * D * H);
   const start = idx(goal[0], goal[1], goal[2]);
   far[start] = 1;
@@ -301,17 +341,18 @@ export function pitField(w: World, goal: readonly [number, number, number], drop
       if (dy > drop) break;
       // 逆向きにたどる: となりから見て、のぼりは1段・おりは3段まで
       const [a, b, c] = [x + dx, y + dy, z + dz];
-      if (a < X0 || a > X1 || c < Z0 || c > Z1 || b < 1 || far[idx(a, b, c)] || !roomy(w, a, b, c) || (BLOCK_BY_ID[at(w, a, b - 1, c)]?.solid ?? 0) < 0.5) continue;
-      if (dy === -1 && (BLOCK_BY_ID[at(w, a, b + 2, c)]?.solid ?? 0) > 0) continue;
-      if (dy > 0) { let clear = true; for (let q = y; q <= b + 1; q++) clear &&= (BLOCK_BY_ID[at(w, x, q, z)]?.solid ?? 0) <= 0.5; if (!clear) continue; }
+      if (a < 1 || a >= W - 1 || c < 1 || c >= D - 1 || b < 1 || b >= H - 1 || far[idx(a, b, c)]) continue;
+      if (solid(a, b, c) > 0.5 || solid(a, b + 1, c) > 0 || solid(a, b - 1, c) < 0.5) continue;
+      if (dy === -1 && solid(a, b + 2, c) > 0) continue;
+      if (dy > 0) { let clear = true; for (let q = y; q <= b + 1; q++) clear &&= solid(x, q, z) <= 0.5; if (!clear) continue; }
       far[idx(a, b, c)] = Math.min(65535, far[queue[k]] + 1);
       queue.push(idx(a, b, c));
     }
   }
   return far;
 }
-/** いる所から field をたどって、ahead 歩先のマス（行けなければ null） */
-export function pitStep(field: Uint16Array, from: readonly [number, number, number], ahead: number): V3 | null {
+/** いる所から field をたどって、ahead 歩先のマス。世界を渡すと、曲がり角や掘る壁でいったん止める */
+export function pitStep(field: Uint16Array, from: readonly [number, number, number], ahead: number, sight?: World): V3 | null {
   let [x, y, z] = [Math.floor(from[0]), Math.floor(from[1] + 0.1), Math.floor(from[2])];
   // とんでいる間・段の途中は、下の床から
   for (let k = 0; k < 5 && !field[idx(x, y, z)] && y > 1; k++) y--;
@@ -324,6 +365,11 @@ export function pitStep(field: Uint16Array, from: readonly [number, number, numb
       if (v && v < best) { best = v; to = [x + dx, y + dy, z + dz]; }
     }
     if (!to) break;
+    if (sight && n > 0) {
+      const dx = to[0] + 0.5 - from[0], dy = to[1] - from[1], dz = to[2] + 0.5 - from[2];
+      const hit = raycast(sight, from[0], from[1] + 1.3, from[2], dx, dy, dz, 1);
+      if (hit && BLOCK_BY_ID[hit.b]?.solid) break;
+    }
     [x, y, z] = to;
   }
   return [x, y, z];

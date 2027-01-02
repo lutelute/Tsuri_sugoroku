@@ -9,6 +9,7 @@ import type { Census } from '../../../game/kuni/nation';
 import { FACES } from './mesher';
 import type { Mesh } from './mesher';
 import { LAYER } from './textures';
+import type { Firefly } from '../../../game/kuni/adventure';
 
 type V3 = readonly [number, number, number];
 
@@ -65,6 +66,7 @@ interface Walker {
   yaw: number;
   /** 押されて話している間 */
   talk: number;
+  surprise?: number;
 }
 
 const passable = (b: number): boolean => { const d = BLOCK_BY_ID[b]; return !d || d.solid <= 0.25; };
@@ -131,8 +133,34 @@ export function shallows(w: World): { x: number; z: number; r: number }[] {
 }
 
 export class Actors {
+  fireflies: Firefly[] = [];
+  /** ホタルの羽・光るおしり・尾を引く光。島にブロックは置かない */
+  drawFireflies(mesh: Mesh, time: number, eye: V3): void {
+    for (const { at: [x, y, z] } of this.fireflies) {
+      if (Math.hypot(x - eye[0], y - eye[1], z - eye[2]) > 40) continue;
+      const t = time * 2 + x;
+      const p: Pose = { x: x + 0.5 + Math.cos(t) * 0.3, y: y + 1.18 + Math.sin(t * 1.7) * 0.16, z: z + 0.5 + Math.sin(t) * 0.3, yaw: Math.atan2(eye[0] - x, eye[2] - z), sky: 0, lamp: 2 };
+      part(mesh, p, [-0.14, -0.2, -0.14], [0.14, 0.03, 0.14], 16);
+      part(mesh, p, [-0.1, -0.15, 0.14], [0.1, -0.04, 0.15], 13);
+      part(mesh, { ...p, lamp: 1 }, [-0.15, 0.03, -0.15], [0.15, 0.21, 0.15], 29);
+      for (const s of [-1, 1]) {
+        part(mesh, p, [0.075 * s - 0.025, 0.1, 0.15], [0.075 * s + 0.025, 0.16, 0.16], 31);
+        const a = Math.sin(t * 9) * 0.09;
+        part(mesh, p, [0.27 * s - 0.14, a, -0.08], [0.27 * s + 0.14, a + 0.07, 0.08], 22);
+        part(mesh, p, [0.44 * s - 0.045, a * 1.8, -0.05], [0.44 * s + 0.045, a * 1.8 + 0.07, 0.05], 31);
+      }
+      for (let i = 0; i < 9; i++) {
+        const a = t + 2.4 * i;
+        const v = Math.sin(a) * 0.7;
+        const u = ((time * 0.55 + i / 9) % 1) * 1.4 - 0.7;
+        const r = 0.027 + 0.013 * Math.cos(a * 3);
+        part(mesh, p, [v - r, u - r, -r], [v + r, u + r, r], i % 2 ? 16 : 13);
+      }
+    }
+  }
   walkers: Walker[] = [];
   private bits: Bit[] = [];
+  private meat: { x: number; y: number; z: number; t: number }[] = [];
   private flags: [number, number, number][] = [];
   private towers: [number, number, number][] = [];
   private kois: [number, number, number][] = [];
@@ -215,7 +243,19 @@ export class Actors {
   }
 
   /** 粒を消す（島を移ったとき） */
-  clear(): void { this.bits = []; }
+  clear(): void { this.bits = []; this.meat = []; }
+
+  dropMeat(x: number, y: number, z: number): void {
+    this.meat.push({ x, y, z, t: 0 });
+    this.puff(x, y + 0.4, z, 31, 22, { spread: 2, up: 1.6, lit: 1, size: 0.16 });
+  }
+
+  surprise(a: Walker, w: World): void {
+    const [x, y, z] = this.placeOf(a, w);
+    a.surprise = 0.8;
+    a.talk = 1.2;
+    this.puff(x, y + 1.6, z, 16, 7, { spread: 1.5, up: 2, lit: 1 });
+  }
 
   update(dt: number, w: World, night: boolean, still: boolean): void {
     this.boat += dt * 0.012;
@@ -225,6 +265,9 @@ export class Actors {
       b.life -= dt;
     }
     this.bits = this.bits.filter(b => b.life > 0);
+    for (const b of this.meat) b.t += dt;
+    if (this.meat.length) this.meat = this.meat.filter(b => b.t < 1);
+    for (const a of this.walkers) if (a.surprise) a.surprise = Math.max(0, a.surprise - dt);
     if (still) return;
     for (const a of this.walkers) {
       if (a.talk > 0) { a.talk -= dt; continue; }
@@ -286,12 +329,26 @@ export class Actors {
   }
 
   draw(m: Mesh, w: World, light: LightMap, time: number, eye: readonly number[] | null = null): void {
+    for (const b of this.meat) {
+      const p: Pose = { x: b.x, y: b.y + 0.35 + 4 * b.t * (1 - b.t), z: b.z, yaw: time * 5, lamp: 1.4, sky: 0, size: Math.min(1, (1 - b.t) * 5) };
+      part(m, p, [-0.06, -0.34, -0.06], [0.06, 0, 0.06], 31);
+      part(m, p, [-0.11, -0.4, -0.07], [0.11, -0.31, 0.07], 31);
+      part(m, p, [-0.19, -0.16, -0.18], [0.19, 0.17, 0.18], 30);
+      part(m, p, [-0.14, 0.17, -0.13], [0.14, 0.22, 0.13], 26);
+      part(m, p, [-0.1, 0.07, 0.18], [0.04, 0.12, 0.19], 13);
+    }
     for (const a of this.walkers) {
       const [x, y, z] = this.placeOf(a, w);
       // 目の前に立たれて、画面がふさがらないように
       if (eye && Math.hypot(x - eye[0], z - eye[2]) < 1.25 && Math.abs(y - eye[1]) < 2.4) continue;
       const i = idx(Math.floor(x), Math.max(0, Math.min(H - 1, Math.floor(y + 0.6))), Math.floor(z));
       const p: Pose = { x, y, z, yaw: a.yaw, sky: light.sky[i] / 15, lamp: light.lamp[i] / 15 };
+      if (a.surprise) {
+        p.y += Math.max(0, Math.sin((0.8 - a.surprise) * 7)) * 0.42;
+        const mark = { ...p, lamp: 1.8 };
+        part(m, mark, [-0.06, 1.95, -0.06], [0.06, 2.29, 0.06], 16);
+        part(m, mark, [-0.06, 1.77, -0.06], [0.06, 1.89, 0.06], 16);
+      }
       const swing = a.t < 1 ? Math.sin(a.t * Math.PI * 2) * 0.7 : 0;
       if (a.kind === 'cat') this.cat(m, p, swing, time + a.k);
       else drawPerson(m, p, a.k, swing, a.talk > 0 ? -2.6 + Math.sin(a.talk * 14) * 0.35 : null, this.folk);

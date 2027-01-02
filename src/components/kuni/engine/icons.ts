@@ -119,6 +119,10 @@ const MATERIAL_ART: Record<string, { rows: string[]; map: Record<string, string>
     map: { a: '#e6b93c', b: '#fff0b0', c: '#b8862f', k: '#6b4a12' },
     rows: ['................', '................', '.....kkkkkk.....', '...kkbbbbaakk...', '..kbbaaaaaaaak..', '..kbaakkkkaack..', '.kbaaaaaaaaaack.', '.kbaakkkkkkaack.', '.kaaaaakkaaaack.', '.kaaakkkkkkacck.', '.kaaaaakkaaacck.', '..kaaaakkaacck..', '..kcaaaaaaccck..', '...kkccccccckk..', '.....kkkkkkk....', '................'],
   },
+  niku: {
+    map: { k: '#562e24', a: '#c66730', h: '#ffbf64', d: '#903d23', w: '#fff4ce' },
+    rows: ['................', '.......kkkk.....', '.....kkhaahkk...', '....khhhhaaaak..', '....khhaaaaadk..', '...khaaaadaadk..', '...kaaadaaaadk..', '...kaaaaadddk...', '....kadddddk....', '....kwkkkkk.....', '..kkwwk.........', '.kwwwk..........', '.kwwwk..........', '..kwk...........', '...k............', '................'],
+  },
   sakana: {
     map: { a: '#ef6a52', b: '#f9b8aa', c: '#c63a26', w: '#fff7dc', k: '#5a1a12' },
     rows: ['................', '................', '................', '.......kkkk.....', '.kk..kkaaaakk...', '.kakkaaaaaaaakk.', '.kaakaaaaaaawkak', '..kaaaaaaaaawwak', '..kaabbbbbaaaaak', '.kaakbbbbbbbbbk.', '.kakkkcccbbbkk..', '.kk...kkkkkkk...', '................', '................', '................', '................'],

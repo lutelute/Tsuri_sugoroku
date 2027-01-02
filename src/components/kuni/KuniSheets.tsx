@@ -151,7 +151,7 @@ export function PlanSheet({ onClose, onPick, onBook, big = false }: { onClose: (
   const [known] = useState(nation?.known ?? []);
   if (!nation || !census) return null;
   const top = (b: Blueprint) => Number(bpOpen({ ...nation, known }, b));
-  const list = BLUEPRINTS.filter(b => planTab(b) === tab).map(bp => ({ bp, open: bpOpen(nation, bp), soon: !bpOpen(nation, bp) && (!!bp.book || !!bp.deep || nation.chapter < bp.ch) }));
+  const list = BLUEPRINTS.filter(b => planTab(b) === tab).map(bp => ({ bp, open: bpOpen(nation, bp), soon: !bpOpen(nation, bp) && (!!bp.book || !!bp.deep || !!bp.relics || nation.chapter < bp.ch) }));
   const kinds = kindsOf(nation.tsuri);
   // 使える物を先に、まだ先の章の物は最後に
   list.sort((a, b) => top(b.bp) - top(a.bp) || (a.bp.book ?? (a.bp.deep ? 200 + a.bp.deep : a.bp.ch)) - (b.bp.book ?? (b.bp.deep ? 200 + b.bp.deep : b.bp.ch)));
@@ -180,7 +180,7 @@ export function PlanSheet({ onClose, onPick, onBook, big = false }: { onClose: (
               >
                 <span className="kn-plan-pic"><img src={blueprintPicture(bp)} alt="" draggable={false} loading="lazy" />{built && <i aria-hidden="true"><Icon name="check" size={16} strokeWidth={3} /></i>}{open && work > 0 && !nation.free && <em className="kn-plan-crew" aria-label={kuniText.crewOf(work)}><ItemPic k="daiku" size={20} />{work}</em>}</span>
                 <span className="kn-plan-title">{bp.name}</span>
-                <span className="kn-plan-desc">{soon ? (bp.book ? kuniText.fishNeed(bp.book - kinds) : bp.deep ? `${kuniText.deepOpen(bp.deep)}ひらくよ` : kuniText.fromChapter(bp.ch)) : bp.desc}</span>
+                <span className="kn-plan-desc">{soon ? (bp.relics ? `いせきの たから ${bp.relics}しゅるいで ひらくよ` : bp.book ? kuniText.fishNeed(bp.book - kinds) : bp.deep ? `${kuniText.deepOpen(bp.deep)}ひらくよ` : kuniText.fromChapter(bp.ch)) : bp.desc}</span>
                 {!soon && !open && <span className={`kn-price ${nation.idea >= bp.cost ? '' : 'is-short'}`}><KuniGlyph name="idea" size={18} />{bp.cost}<b>{T.inventGo}</b></span>}
                 {!open && town && nation.chapter >= AFTER_HOME && <span className="kn-plan-town">{kuniText.orTown(town)}</span>}
                 {open && !built && !nation.known.includes(bp.id) && bp.cost > 0 && learned(nation, bp) && <span className="kn-plan-town is-on">{T.learntMark}</span>}

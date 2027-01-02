@@ -9,6 +9,7 @@ import type { Cell } from './plan';
 import { BIG_WORKS } from './bigWorks';
 import { AQUA_WORKS } from './aquaWorks';
 import { UMI_WORKS } from './umiWorks';
+import { RUIN_WORKS } from './ruinWorks';
 
 export type { Cell } from './plan';
 
@@ -32,6 +33,8 @@ export interface Blueprint {
   book?: number;
   /** うみの そこで この ふかさまで行くと ひらく（うみの なかま） */
   deep?: number;
+  /** 遺跡の宝を集めた種類 */
+  relics?: number;
 }
 
 /** はっぱの テント。自分が ねる所で、ひとは すまない（ふとんではなく ねぶくろ） */
@@ -522,6 +525,7 @@ export const BLUEPRINTS: readonly Blueprint[] = [
   ...BIG_WORKS,
   ...AQUA_WORKS,
   ...UMI_WORKS,
+  ...RUIN_WORKS,
 ];
 export const BIG_COUNT = BIG_WORKS.length;
 export const BP_BY_ID: ReadonlyMap<string, Blueprint> = new Map(BLUEPRINTS.map(b => [b.id, b]));

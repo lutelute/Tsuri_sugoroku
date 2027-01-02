@@ -1,5 +1,5 @@
 // くにづくりの遊ぶ画面: 島（canvas）と、まわりの操作。島の中の見た目と動きは engine、島の中身は useKuniStore。
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BLOCK_BY_ID, BLOCK_BY_KEY, FOOD_BY_KEY, TOOL_KEYS, TOOL_KINDS, addItems, bestTier, countOf, itemName, maxCraft, toolKey } from '../../game/kuni/blocks';
 import type { Items, ToolKind } from '../../game/kuni/blocks';
@@ -17,7 +17,10 @@ import { ANIMALS, HP_MAX, YOKAI, isBoss } from '../../game/kuni/creatures';
 import { bigNum, clearKakera, forgeCost, hasPerk, homeCost, isBossFloor, maxHp, oreKakera } from '../../game/kuni/mugen';
 import { homeBlueprint, homeFits } from '../../game/kuni/home';
 import { putSpot } from '../../game/kuni/put';
-import { themeOf } from '../../game/kuni/pit';
+import { pitField, pitStep, themeOf } from '../../game/kuni/pit';
+import { fireflies, foundSecret, nextRune, relicCount, RUINS, wayToFirefly } from '../../game/kuni/adventure';
+import { RUIN_WORKS } from '../../game/kuni/ruinWorks';
+import { EVENTS, REGIONS, caveKey, local } from '../../game/kuni/caverns';
 import { DRIFTS, airOf, driftLoot, nushiOf, seaKakera, seaOf } from '../../game/kuni/umi';
 import { FOLKS, HOME, SIDES, canBuild, clouds, exploreCost, isFriend, landAt, landName, linkKey } from '../../game/kuni/sea';
 import type { Land, Side } from '../../game/kuni/sea';
@@ -40,6 +43,7 @@ import type { CastSpot, FishStep } from './engine/angler';
 import { FishBar, FishPanel, FishPic, FishSheet } from './KuniFish';
 import type { CastState } from './KuniFish';
 import { Kakera, MugenSheet } from './KuniMugen';
+import { AdventureSheet, Relic, RuinTop } from './KuniAdventure';
 import { Cap } from './KuniKeys';
 import { DousaOffer, DousaPanel, DousaSheet } from './KuniDousa';
 import { ALL_DOUSA, dousaOf, planDousa, readDousa, saveDousa, turned } from './dousa';
@@ -61,7 +65,7 @@ import { blueprintPicture, bossFace, itemIcon, setMixIcons, tilePicture, toolIco
 import { KUNI_TEXT as T, kuniText } from './kuniText';
 import type { MugenTab } from './kuniText';
 
-type SheetId = 'craft' | 'plan' | 'nation' | 'bag' | 'story' | 'mugen' | 'sea' | 'fish' | 'keys' | 'point' | null;
+type SheetId = 'craft' | 'plan' | 'nation' | 'bag' | 'story' | 'mugen' | 'sea' | 'fish' | 'keys' | 'point' | 'adventure' | null;
 /** キーで ひらく紙。同じキーで とじる */
 const SHEET_KEYS: Partial<Record<string, Exclude<SheetId, null>>> = { e: 'bag', c: 'craft', b: 'plan', g: 'mugen', m: 'sea', h: 'keys' };
 /** ほる道具 */
@@ -137,6 +141,9 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
   const isleSeq = useKuniStore(s => s.isleSeq);
 
   const [seaAt, setSeaAt] = useState<SeaCell | null>(null);
+  const [hunt, setHunt] = useState<string | null>(null);
+  const [ruinHint, setRuinHint] = useState(false);
+  const [relic, setRelic] = useState<{ got: Items; fresh: boolean } | null>(null);
   const [far, setFar] = useState(false);
   const [found, setFound] = useState<string | null>(null);
   const [friend, setFriend] = useState<{ name: string; items: Items } | null>(null);
@@ -181,7 +188,7 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
   const [bait, setBait] = useState<BaitId>('none');
   const [craftWant, setCraftWant] = useState<string | undefined>();
   const [mugenTab, setMugenTab] = useState<MugenTab>('dougu');
-  const [curtain, setCurtain] = useState<{ floor: number; gain: number; sea: boolean } | null>(null);
+  const [curtain, setCurtain] = useState<{ floor: number; gain: number; sea: boolean; ruin?: Land['kind'] } | null>(null);
   // うみの そこ: 大きなボタンの はたらき・いきの ようす・あみで すくった魚・ぬしの札
   const [seaAct, setSeaAct] = useState<SeaAct>('net');
   const [breath, setBreath] = useState({ low: false, vent: false });
@@ -225,7 +232,11 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
   const hpMax = maxHp(nation.mugen.home?.lv ?? 0);
   const land = landOf(nation);
   const mine = canBuild(land);
-  const card = !!notice || !!arrived || !!ships || !!loot || !!friend || !!pitEnd || !!nushi || intro || (works === 0 && !cast && (!!chapterUp || !!rankUp));
+  const bugs = useMemo(() => mine ? fireflies(land, nation.world, !!nation.log[caveKey(land)]) : [], [mine, land, nation]);
+  const activeBug = bugs.find(b => b.id === hunt && !nation.log[b.id]);
+  // 坂の折れ目で引き返さないよう、実際に歩ける道をホタルから逆にたどる
+  const trail = useMemo(() => activeBug ? pitField(nation.world, activeBug.at, 3, activeBug.cave?.event === 'mine') : null, [activeBug, nation.world]);
+  const card = !!notice || !!arrived || !!ships || !!loot || !!friend || !!pitEnd || !!nushi || !!relic || intro || (works === 0 && !cast && (!!chapterUp || !!rankUp));
   const busy = card || !!sheet || !!curtain;
 
   const say = useCallback((text: string, good = false) => setTip({ id: ++gainId, text, good }), []);
@@ -273,6 +284,8 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
       onAim: a => ev.current?.onAim(a),
       onWalker: (k, kind) => ev.current?.onWalker(k, kind),
       onPet: (kind, gives) => ev.current?.onPet(kind, gives),
+      onHunt: kind => ev.current?.onHunt(kind),
+      onSurprise: k => ev.current?.onSurprise(k),
       onStrike: (kind, won, big) => ev.current?.onStrike(kind, won, big),
       onDamage: (x, y, n, crit) => ev.current?.onDamage(x, y, n, crit),
       onHp: (v, bad) => ev.current?.onHp(v, bad),
@@ -337,6 +350,14 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
   }, [reduced]);
 
   useEffect(() => { engine.current?.setFlag(nation.flag); }, [nation.flag]);
+  useEffect(() => { if (engine.current) engine.current.actors.fireflies = bugs.filter(b => !nation.log[b.id]); }, [bugs, nation.log, reduced]);
+  useEffect(() => {
+    const e = engine.current;
+    if (!e || e.inPit()) return;
+    for (const b of e.actors.fireflies) {
+      if (b.cave?.event === 'rescue') e.mobs.encounter(REGIONS[land.kind].animal, ...local(b.cave, 0, 0, 3), nation.world);
+    }
+  }, [land.kind, land.id, mine, nation.world, reduced]);
   useEffect(() => { engine.current?.setMode(mode); }, [mode]);
   useEffect(() => { engine.current?.setPaused(busy); }, [busy]);
   // あなの中では、おく・つるは できない
@@ -367,15 +388,16 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
   // れんしゅうの間は、ようかいを出さない
   const practising = !!dousa;
   useEffect(() => () => clearTimeout(dousaTimer.current), []);
-  useEffect(() => { engine.current?.setRule(nation.yokai && !practising, nation.chapter, !bossGone); engine.current?.setDrill(practising); }, [nation.yokai, nation.chapter, bossGone, practising]);
+  useEffect(() => { engine.current?.setRule(nation.yokai && !practising, nation.chapter, !bossGone, land.kind, mine); engine.current?.setDrill(practising); }, [nation.yokai, nation.chapter, bossGone, practising, land.kind, mine, reduced]);
   const katana = bestTier(nation.items, 'katana');
   /** 手にとれる かたな。まだ無い人にも、れんしゅうの間だけ 貸す */
-  const blade = katana || (dousa?.ids[dousa.at] === 'sword' ? 1 : 0);
+  const borrowed = !!pit?.ruin && pit.foes.length > 0 && !katana;
+  const blade = katana || (dousa?.ids[dousa.at] === 'sword' || borrowed ? 1 : 0);
   const { plus } = nation.mugen;
   const torch = TORCHES.has(pick) && (nation.free || countOf(nation.items, pick) > 0);
   useEffect(() => {
-    engine.current?.setHands(katana, torch, plus.katana, { sweep: hasPerk('katana', plus.katana, 'sweep'), crit: hasPerk('katana', plus.katana, 'crit'), drain: hasPerk('katana', plus.katana, 'drain') });
-  }, [katana, torch, plus.katana]);
+    engine.current?.setHands(borrowed ? 1 : katana, torch, plus.katana, { sweep: hasPerk('katana', plus.katana, 'sweep'), crit: hasPerk('katana', plus.katana, 'crit'), drain: hasPerk('katana', plus.katana, 'drain') });
+  }, [katana, borrowed, torch, plus.katana]);
   useEffect(() => { engine.current?.setMixes(nation.mugen.mix); }, [nation.mugen.mix]);
   const homeLv = nation.mugen.home?.lv ?? 0;
   useEffect(() => { engine.current?.setBody(hpMax, homeLv); }, [hpMax, homeLv]);
@@ -383,6 +405,7 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
   const fune = countOf(nation.items, 'fune') > 0 || nation.free;
   useEffect(() => { engine.current?.setBoat(fune); }, [fune]);
   const sailing = boat === 'on' && !pit;
+  const canAdventure = mine && !cast && !ghost && !riding && !sailing && !dousa && !far;
   // もぐりかぶと: いきの秒数は、かぶとの つよさと ふかさで決まる（海に入る前に わたす）
   const kabuto = Math.max(bestTier(nation.items, 'kabuto'), nation.free ? 1 : 0);
   const depth = pit?.sea ? pit.floor : 0;
@@ -399,7 +422,8 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
       setMode('walk');
       e.enterPit(pit, pitLight);
       // めあてに合う道具を、はじめから もつ
-      if (!pit.sea) setTool(pit.goal !== 'stones' && bestTier(useKuniStore.getState().nation?.items ?? {}, 'katana') ? 'sword' : 'dig');
+      if (!pit.sea) setTool(pit.ruin ? (nextRune(pit) === undefined && pit.foes.length ? 'sword' : 'dig') :
+        pit.goal !== 'stones' && bestTier(useKuniStore.getState().nation?.items ?? {}, 'katana') ? 'sword' : 'dig');
     } else if (e.inPit()) e.leavePit(faintRef.current);
   }, [pit, pitLight]);
   useEffect(() => {
@@ -407,17 +431,17 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
     engine.current?.openPit();
     guideRef.current.at = 0;
     playFanfare();
-    setBanner({ id: ++gainId, text: pit?.sea ? T.umOpened : T.pitOpened });
+    setBanner({ id: ++gainId, text: pit?.ruin ? (pit.foes.length ? 'ばんにんに かった！' : 'もんが ひらいた！') : pit?.sea ? T.umOpened : T.pitOpened });
   }, [pitOpen, pit]);
   useEffect(() => () => { curtainRef.current.forEach(clearTimeout); curtainRef.current = []; }, []);
   /** 幕をおろして、その間に つぎの かいへ入れかえる */
-  const drop = (floor: number, gain: number, sea: boolean, act: () => void) => {
+  const drop = (floor: number, gain: number, sea: boolean, act: () => void, ruin?: Land['kind']) => {
     if (curtainRef.current.length) return;
     setSheet(null);
     setGhost(null);
     setPitEnd(null);
     setNetted([]);
-    setCurtain({ floor, gain, sea });
+    setCurtain({ floor, gain, sea, ruin });
     if (sea) { playSplash(); playBubble(5); } else playPoof();
     curtainRef.current = [
       window.setTimeout(act, CURTAIN.swap),
@@ -425,13 +449,26 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
     ];
   };
   const dive = (floor: number) => drop(floor, 0, false, () => useKuniStore.getState().enterPit(floor));
+  const enterRuin = (fight: boolean) => {
+    setRuinHint(false);
+    setHunt(null);
+    setBanner(null);
+    setTip(null);
+    drop(1, 0, false, () => useKuniStore.getState().enterRuin(fight), land.kind);
+  };
   const plunge = (d: number) => { setCast(null); drop(d, 0, true, () => useKuniStore.getState().enterSea(d)); };
   const leave = (faint: boolean) => {
     const r = useKuniStore.getState().pit;
     if (!r || curtainRef.current.length) return;
     faintRef.current = faint;
     setSheet(null);
-    setPitEnd({ floor: r.pit.floor, gained: r.gained, cleared: r.cleared, record: r.pit.floor > r.best0, faint, sea: !!r.pit.sea });
+    if (r.pit.ruin) {
+      setRelic(null);
+      setBanner(null);
+      if (!katana) setTool('dig');
+      if (faint) say('めが まわった… しるしは そのままだよ');
+      else if (r.pit.world[idx(...r.pit.exit)]) say('また つづきから あそべるよ', true);
+    } else setPitEnd({ floor: r.pit.floor, gained: r.gained, cleared: r.cleared, record: r.pit.floor > r.best0, faint, sea: !!r.pit.sea });
     setNetted([]);
     useKuniStore.getState().leavePit();
     if (r.gained > 0) playGood();
@@ -547,7 +584,7 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
   const seaLesson = !pit?.sea || pitOpen ? 0 : !nation.log.shell ? 1 : !nation.log.ami ? 2 : 0;
   const cloudOn = !!seaAt && !landAt(nation.lands, seaAt[0], seaAt[1]);
   // はじめての人・前から遊んでいる人に、いちどだけ さそう
-  const offer = !dousa && !did[way].seen && mine && !pit && !far && !cast && !ghost && !sailing && !riding && !quiet && !curtain;
+  const offer = !activeBug && !dousa && !did[way].seen && mine && !pit && !far && !cast && !ghost && !sailing && !riding && !quiet && !curtain;
   /** れんしゅうで 指をさす所（マウスで見まわしている間は 押せないので、ささない） */
   const dousaHand = (): string | null => {
     if (!dousa || dousa.ok || pcOnly || sheet || quiet) return null;
@@ -566,8 +603,10 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
   const want: string | null = dousa ? dousaHand()
     : offer && !sheet ? 'dousa'
     : found && far && !sheet && !quiet ? 'sea-visit'
+    : activeBug && !pit && !busy && canAdventure ? 'firefly'
     : firstSea && (!sheet || sheet === 'sea') ? (!sheet ? 'sea' : cloudOn ? 'sea-find' : 'sea-cloud')
     : cast || (sailing && !sheet) ? null
+    : pit?.ruin && !ruinHint ? null
     : pit && !quiet && !sheet && !curtain ? (seaLesson === 1 && (seaAct === 'shell' || seaAct === 'chest') ? 'um-act' : 'pit') : pit || quiet ? null
     : firstFish && (!sheet || (sheet === 'craft' && !sao)) ? (sheet ? 'craft-sao1' : tool === 'fish' && sao ? 'water' : 'rod')
     : firstForge && (!sheet || sheet === 'mugen') ? (sheet ? `forge-${firstForge}` : 'mugen')
@@ -587,6 +626,22 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
   const onFrame = () => {
     const e = engine.current;
     if (!e) return;
+    if (!busy && !pit && canAdventure && mode === 'walk') {
+      for (const b of e.actors.fireflies) {
+        if (e.stepsTo(b.at) > (b.cave?.event === 'mine' ? 1 : 2)) continue;
+        const got = useKuniStore.getState().catchFirefly(b.id);
+        if (!got) continue;
+        playChime();
+        e.actors.puff(b.at[0] + 0.5, b.at[1] + 1, b.at[2] + 0.5, 16, 24, { drag: true, spread: 2, up: 1.4, size: 0.13, lit: 2 });
+        showGain(got);
+        if (b.cave?.event === 'guard' && nation.yokai) {
+          const region = REGIONS[land.kind];
+          for (const d of [-1, 1]) e.mobs.encounter(region.foes[d === -1 ? 0 : 1], ...local(b.cave, 2*d, 0, 3), nation.world);
+        }
+        setBanner({ id: ++gainId, sub: b.name, text: b.cave ? EVENTS[b.cave.event][1] : 'ホタルを みつけた！' });
+        if (b.id === hunt) setHunt(null);
+      }
+    }
     // 見わたしている間は、島の名札を出す
     const isFar = e.isFar();
     if (isFar !== far) setFar(isFar);
@@ -638,6 +693,16 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
       if (def?.key !== quest?.pick || tool !== 'place') at = centerOf(`slot-${nation.bar.indexOf(quest?.pick ?? '')}`) ?? centerOf('bag');
       else if (mode === 'walk') at = pcOnly ? null : e.ahead();
       else if (mode === 'orbit') at = e.project(SPOT[0] + 0.5, topOf(nation.world, SPOT[0], SPOT[1]) + 1, SPOT[1] + 0.5);
+    } else if (want === 'firefly' && activeBug) {
+      const me = e.stander();
+      if (!me) at = centerOf('walk');
+      else {
+        const from: [number, number, number] = [me.x, me.y, me.z];
+        const p = (trail && pitStep(trail, from, 5, nation.world)) ?? wayToFirefly(from, activeBug);
+        to = e.pointer(p[0] + 0.5, p[1] + 1.2, p[2] + 0.5, 74);
+        const n = arrow.querySelector('small');
+        if (n) n.textContent = kuniText.steps(Math.max(1, (trail?.[idx(...p)] ?? 0) - 1 + e.stepsTo(p)));
+      }
     } else if (want?.startsWith('zone:')) {
       if (mode === 'orbit') at = centerOf('walk');
       else {
@@ -651,7 +716,7 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
       const t = performance.now();
       if (t - g.at > 260) { g.at = t; g.v = e.pitGuide(); }
       // すぐ そばの ようかいや 石には出さない（見えているので、じゃまになる）
-      if (g.v && (g.v.what === 'exit' ? g.v.steps > (pit?.sea ? 3 : 1) : g.v.steps > (pit?.sea ? 4 : 5))) {
+      if (g.v && (pit?.ruin ? g.v.steps > 2 : g.v.what === 'exit' ? g.v.steps > (pit?.sea ? 3 : 1) : g.v.steps > (pit?.sea ? 4 : 5))) {
         to = e.pointer(g.v.p[0] + 0.5, g.v.p[1] + 1.3, g.v.p[2] + 0.5, 74);
         const n = arrow.querySelector('small');
         if (n) n.textContent = pit?.sea ? kuniText.meters(g.v.steps) : kuniText.steps(g.v.steps);
@@ -683,6 +748,7 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
     const l = landOf2(id);
     if (!n || !l) return;
     setTalk(null);
+    setHunt(null);
     setFound(null);
     setHintId(null);
     setCast(null);
@@ -914,6 +980,7 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
       const d = BLOCK_BY_ID[h.b];
       playBad();
       swing();
+      if (st().pit?.pit.ruin) { say('きんいろの ひびが ある いわを ほろう'); return; }
       if (!mine && !st().pit) { say(land.uid ? T.seaFamilyLook : T.seaNeedFriend); return; }
       say(d?.by && !d.fixed ? kuniText.needTool(d.by, d.tier) : T.hard);
     },
@@ -956,9 +1023,39 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
       const use = BLOCK_BY_ID[h.b]?.use;
       const e = engine.current;
       if (!use || !e) return false;
+      const temple = st().pit?.pit;
+      if (temple?.ruin) {
+        const result = st().useRuin(idx(h.x, h.y, h.z));
+        if (!result) { say('もんの えと おなじ しるしを へやで さがそう'); return true; }
+        if (result.action === 'wrong' || result.action === 'locked') {
+          playBad();
+          say(result.action === 'wrong' ? 'じゅんばんが ちがうよ。もんの えを みよう' : 'さきに ばんにんを おいはらおう');
+          return true;
+        }
+        swing();
+        guideRef.current.at = 0;
+        e.actors.puff(h.x + 0.5, h.y + 1, h.z + 0.5, 16, 20, { drag: true, spread: 2, up: 2, size: 0.14, lit: 2 });
+        if (result.action === 'light') {
+          playChime();
+          if (nextRune(temple) === undefined && temple.foes.length) {
+            setTool('sword');
+            setBanner({ id: ++gainId, text: 'もんが ひらいた！', sub: borrowed ? 'きの かたなを かりたよ' : 'ばんにんが まっているよ' });
+          } else if (nextRune(temple) !== undefined) say('しるしが ひかった！', true);
+        } else if (result.got) {
+          playFanfare();
+          setBanner(null);
+          if (result.action === 'secret') {
+            showGain(result.got);
+            say('かくしべやの たからだ！', true);
+          } else setRelic({ got: result.got, fresh: !nation.log[`treasure:${land.kind}`] });
+        }
+        return true;
+      }
+      if (use === 'rune') return false;
       if (st().pit) {
         const got = use === 'chest' ? st().pitChest(h.x, h.y, h.z) : null;
         if (!got) return false;
+        if (st().pit?.pit.cache === idx(h.x,h.y,h.z)) say('ひみつの たからぐらを みつけた！', true);
         swing();
         playFanfare();
         e.actors.puff(h.x + 0.5, h.y + 1, h.z + 0.5, 5, 24, { drag: true, spread: 2, up: 2, size: 0.14, lit: 2 });
@@ -1009,6 +1106,17 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
       say(`${ANIMALS[kind].name}「${ANIMALS[kind].say}」`, true);
       if (gives) { st().reward(['pet'], ANIMALS[kind].gift); showGain(ANIMALS[kind].gift); }
     },
+    onHunt: kind => {
+      playPoof();
+      const got = { niku: kind === 'ushi' || kind === 'shika' ? 2 : 1 };
+      st().reward(['hunt', `hunt:${kind}`], got);
+      showGain(got);
+      say('ほねつきにくを てにいれた！', true);
+    },
+    onSurprise: k => {
+      playCardFlip();
+      setTalk({ k, kind: 'person', text: `${personName(k)}「わっ！ びっくりした！」` });
+    },
     onStrike: (kind, won, big) => {
       playWhack();
       if (!won) return;
@@ -1034,7 +1142,7 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
     },
     onHp: (v, bad) => { setHp(v); if (bad) { setHurt(++gainId); playOuch(); navigator.vibrate?.(40); } },
     onFaint: () => { if (st().pit) leave(true); else say(T.faint); },
-    onDrop: () => { const r = st().pit; if (r) drop(r.pit.floor + 1, (r.pit.sea ? seaKakera : clearKakera)(r.pit.floor), !!r.pit.sea, () => { useKuniStore.getState().pitNext(); }); },
+    onDrop: () => { const r = st().pit; if (r && !r.pit.ruin) drop(r.pit.floor + 1, (r.pit.sea ? seaKakera : clearKakera)(r.pit.floor), !!r.pit.sea, () => { useKuniStore.getState().pitNext(); }); },
     onZone: z => {
       if (!z) return;
       const first = st().visit(z);
@@ -1140,6 +1248,12 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
       return;
     }
     const to = SHEET_KEYS[k];
+    if (k === 'j') {
+      if (sheet === 'adventure') setSheet(null);
+      else if (!sheet && pit?.ruin) setRuinHint(v => !v);
+      else if (!sheet && !pit && canAdventure) setSheet('adventure');
+      return;
+    }
     if (sheet) { if (to) { e.preventDefault(); if (sheet === to) setSheet(null); else if (!pit) setSheet(to); } return; }
     // さいごに押した ボタンが、スペースや Enter で もういちど押されないように
     if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
@@ -1201,7 +1315,7 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
       {mode === 'walk' && !depth && <svg ref={slashRef} className="kn-slash" viewBox="0 0 400 300" aria-hidden="true"><path d="M372 24C300 30 120 96 34 262 130 158 262 92 372 24Z" fill="#fffdf2" /><path d="M372 24C290 48 150 118 34 262 150 150 270 88 372 24Z" fill="#8fe3f2" opacity=".75" /></svg>}
 
       {/* 上: もどる・くにの札・おはなし（あなの中では、かいの札と めあて） */}
-      {run?.pit.sea ? <SeaTop run={run} onOut={() => leave(false)} side={<><Kakera n={kakera} /><button type="button" className={`kn-round mg-strong ${canStrong ? 'is-ready' : ''}`} onClick={() => openMugen('dougu')} aria-label={T.strong}><KuniGlyph name="strong" /><small>{T.strong}</small></button></>} /> : run ? <PitTop run={run} kakera={kakera} strong={canStrong} onOut={() => leave(false)} onStrong={() => openMugen('dougu')} /> : <div className="kn-top">
+      {run?.pit.sea ? <SeaTop run={run} onOut={() => leave(false)} side={<><Kakera n={kakera} /><button type="button" className={`kn-round mg-strong ${canStrong ? 'is-ready' : ''}`} onClick={() => openMugen('dougu')} aria-label={T.strong}><KuniGlyph name="strong" /><small>{T.strong}</small></button></>} /> : run ? <PitTop run={run} kakera={kakera} strong={canStrong} onOut={() => leave(false)} onStrong={() => openMugen('dougu')} hint={ruinHint} toggle={() => setRuinHint(v => !v)} /> : <div className="kn-top">
         <button type="button" className="kn-round" onClick={onClose} aria-label={T.back}><Icon name="home" size={22} /><small>{T.back}</small></button>
         <div className="kn-plate-wrap">
           <button type="button" className="kn-plate" onClick={() => setSheet('nation')}>
@@ -1209,6 +1323,10 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
             <span className="kn-plate-body"><b>{away ? landName(land, nation.lands, nation.name) : nation.name}</b><small><em>{RANKS[nation.rank].name}</em><Icon name="users" size={13} />{census?.people ?? 0}</small></span>
             <SaveMark />
           </button>
+          {canAdventure && <div className="av-entry">
+            <button type="button" onClick={() => { playCardFlip(); setSheet('adventure'); }}><Relic kind={land.kind} size={27} />ぼうけん<Cap k="J" /></button>
+            {activeBug && <button type="button" onClick={() => setHunt(null)} aria-label="ホタルの あんないを やめる">{activeBug.name}<Icon name="close" size={14} /></button>}
+          </div>}
           {!ghost && !far && !cast && !isFriend(land) && <FolkCard n={nation} l={land} onGive={give} />}
           {!ghost && !far && !cast && isFriend(land) && !land.uid && (
             <div className="kn-next">
@@ -1266,7 +1384,7 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
         )}
         {tip && <p key={tip.id} className={`kn-tip ${tip.good ? 'is-good' : ''}`} role="status">{tip.text}</p>}
         {offer && !tip && <DousaOffer onStart={() => startDousa(ALL_DOUSA)} onLater={laterDousa} />}
-        {!offer && !dousa && (asked || firstSea || firstFish || firstDive || firstBoat) && !quiet && !sailing && !ghost && !tip && !pit && !far && !cast && (tool !== 'fish' || !tsuri.n) && isFriend(land) && !land.uid && !(tool === 'fish' && sao > 0) && (
+        {!activeBug && !offer && !dousa && (asked || firstSea || firstFish || firstDive || firstBoat) && !quiet && !sailing && !ghost && !tip && !pit && !far && !cast && (tool !== 'fish' || !tsuri.n) && isFriend(land) && !land.uid && !(tool === 'fish' && sao > 0) && (
           <div className="kn-lesson" role="status">
             <span className="kn-lesson-t">{firstSea ? T.seaLesson : firstFish ? (sao ? T.fiLesson2 : T.fiLesson) : firstDive ? T.umLesson : firstBoat ? (fune ? T.boatLesson2 : T.boatLesson) : asked?.text}<small>{firstSea ? T.seaLessonHow : firstFish ? T.fiLessonHow : firstDive ? T.umLessonHow : firstBoat ? T.boatLessonHow : asked && kuniText.how(asked.how, pc)}</small></span>
           </div>
@@ -1331,7 +1449,7 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
         )}
       </div>
       {locked && !ghost && <i className={`kn-cross ${aim ? `is-${aim}` : ''}`} aria-hidden="true" />}
-      {pcOnly && mode === 'walk' && !locked && !busy && !ghost && !cast && !offer && <p className="ky-grab">{T.grab}</p>}
+      {pcOnly && mode === 'walk' && !locked && !busy && !ghost && !cast && !offer && <p className={pit?.ruin || activeBug ? 'ky-grab av-grab' : 'ky-grab'}>{T.grab}</p>}
       {sleeping > 0 && <div key={`s${sleeping}`} className="kn-sleep font-brush" role="status"><span>{T.sleepy}</span></div>}
       {import.meta.env.DEV && <button type="button" className="kn-dev" onClick={e => { const s = useKuniStore.getState(); if (e.altKey) s.devKakera(); else if (e.shiftKey) s.devChapter(); else if (e.metaKey) s.devFish(); else { s.devGive(); say('DEV: +200', true); } }} onContextMenu={e => { e.preventDefault(); if (e.altKey) useKuniStore.getState().devSea(); else useKuniStore.getState().devTown(); }} title="押すと素材を200ずつ・Shift で つぎの章・Alt で かけら1000倍・Command で さかなの ずかん・右クリックで見本の町・Alt と右クリックで しまじま">DEV</button>}
 
@@ -1348,6 +1466,9 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
       {sheet === 'fish' && <FishSheet onClose={() => setSheet(null)} />}
       {sheet === 'nation' && <NationSheet onPoint={() => setSheet('point')} onClose={() => setSheet(null)} />}
       {sheet === 'bag' && <BagSheet onClose={() => setSheet(null)} onPick={toBar} slot={slot} onSlot={setSlot} />}
+      {sheet === 'adventure' && <AdventureSheet n={nation} land={land} bugs={bugs} onClose={() => setSheet(null)} onEnter={enterRuin}
+        onHunt={id => { const c = bugs.find(b => b.id === id)?.cave; setHunt(id); setSheet(null); setMode('walk'); say(c ? EVENTS[c.event][0] : 'ホタルに ちかづこう', true); }}
+        onMap={l => openSea(l ? [l.gx, l.gz] : null)} />}
       {sheet === 'mugen' && <MugenSheet tab={mugenTab} onTab={setMugenTab} inPit={!!pit} onClose={() => setSheet(null)} onSettle={() => startPlan(homeBlueprint(Math.max(1, homeLv), SEA), true)} onDive={dive} onSea={plunge} onKabuto={() => { setCraftWant('kabuto1'); setSheet('craft'); }} />}
       {sheet === 'keys' && <DousaSheet way={way} done={did[way].done} can={mine && !pit && !sailing && !riding} sea={depth > 0} onStart={startDousa} onClose={() => setSheet(null)} />}
       {sheet === 'sea' && <SeaSheet at={seaAt} onClose={() => { setSheet(null); setSeaAt(null); }} onPick={c => setSeaAt(c)} onFind={find} onGo={go} onGrow={grow} onTown={raise} onLink={connect} onFamily={family} onView={() => { setSheet(null); setMode('orbit'); engine.current?.overview(); }} />}
@@ -1382,6 +1503,18 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
         </Card>
       ) : nushi ? (
         <NushiCard got={nushi} onClose={() => { setNushi(null); opened([nushi]); }} />
+      ) : relic ? (
+        <div className="kn-over" role="dialog" aria-modal="true">
+          <div className="kn-card washi-card av-win">
+            <div className="av-medal"><Relic kind={land.kind} size={86} /></div>
+            <h3 className="font-brush">{RUINS[land.kind].relic}</h3>
+            <p className="kn-card-p">{relic.fresh ? 'あたらしい たからを みつけた！' : 'いせきを たんけんした！'} {relicCount(nation.log)}/{Object.keys(RUINS).length}</p>
+            <GiftList items={relic.got} />
+            {relic.fresh && RUIN_WORKS.filter(b => b.relics === relicCount(nation.log)).map(b => <p key={b.id} className="av-unlock"><img src={blueprintPicture(b)} alt="" width="60" />{b.name}の せっけいずが ひらいた！</p>)}
+            <button type="button" className="kn-btn is-kin is-wide" onClick={() => leave(false)}>しまへ もどる</button>
+            {!foundSecret(nation.log, land) && <button type="button" className="kn-btn is-wide" onClick={() => { setRelic(null); setRuinHint(true); }}>かくしべやを さがす</button>}
+          </div>
+        </div>
       ) : pitEnd ? (
         <PitEndCard end={pitEnd} onClose={() => setPitEnd(null)} onAgain={() => openMugen(pitEnd.sea ? 'umi' : 'ana')} onForge={() => openMugen('dougu')} />
       ) : loot ? (
@@ -1443,22 +1576,22 @@ function Hearts({ hp, max }: { hp: number; max: number }) {
   );
 }
 
-const GOAL = { foes: T.pitFoes, stones: T.pitStones, boss: T.pitBoss, shells: T.umShells, nushi: T.umNushi } as const;
+const GOAL = { foes: T.pitFoes, stones: T.pitStones, boss: T.pitBoss, shells: T.umShells, nushi: T.umNushi, relic: 'いせきの たから' } as const;
 /** あなの中の上の札: もどる・なんかい・めあて・かけら */
-function PitTop({ run, kakera, strong, onOut, onStrong }: { run: PitRun; kakera: number; strong: boolean; onOut: () => void; onStrong: () => void }) {
+function PitTop({ run, kakera, strong, onOut, onStrong, hint, toggle }: { run: PitRun; kakera: number; strong: boolean; onOut: () => void; onStrong: () => void; hint: boolean; toggle: () => void }) {
   const { pit, left, open } = run;
   const boss = isBossFloor(pit.floor) ? bossFace(pit.floor) : null;
   return (
     <div className="kn-top">
       <button type="button" className="kn-round" onClick={onOut} aria-label={T.pitOut}><KuniGlyph name="out" size={22} /><small>{T.pitOut}</small></button>
-      <div className="mg-plate">
+      {pit.ruin ? <RuinTop run={run} hint={hint} toggle={toggle} /> : <div className="mg-plate">
         <p className="mg-plate-floor"><b className="font-brush">{kuniText.floor(pit.floor)}</b><small>{pit.theme.name}</small></p>
         <p className={`mg-plate-goal ${open ? 'is-open' : ''}`} role="status">
           {open ? <KuniGlyph name="arrow" size={20} /> : boss ? <img src={boss} alt="" /> : pit.goal === 'stones' ? <ItemPic k="kakera" size={24} /> : <img src={tilePicture('face_oni')} alt="" />}
           <span>{open ? T.pitOpen : GOAL[pit.goal]}{!open && pit.goal === 'boss' && <small>{T.pitBossTip}</small>}</span>
           {!open && pit.goal !== 'boss' && <em key={left}>{kuniText.left(left)}</em>}
         </p>
-      </div>
+      </div>}
       <div className="kn-side">
         <Kakera n={kakera} />
         <button type="button" className={`kn-round mg-strong ${strong ? 'is-ready' : ''}`} onClick={onStrong} aria-label={T.strong}><KuniGlyph name="strong" /><small>{T.strong}</small></button>
@@ -1467,14 +1600,14 @@ function PitTop({ run, kakera, strong, onOut, onStrong }: { run: PitRun; kakera:
   );
 }
 /** つぎの かいへ落ちる幕 */
-function Curtain({ floor, gain, sea }: { floor: number; gain: number; sea: boolean }) {
+function Curtain({ floor, gain, sea, ruin }: { floor: number; gain: number; sea: boolean; ruin?: Land['kind'] }) {
   const boss = !sea && isBossFloor(floor) ? bossFace(floor) : null;
   const nushi = sea ? nushiOf(floor) : null;
   return (
     <div className={`mg-curtain ${sea ? 'is-sea' : ''}`} role="status">
       <i aria-hidden="true" />
-      <p className="font-brush">{sea ? kuniText.depth(floor) : kuniText.floor(floor)}</p>
-      <small>{(sea ? seaOf(floor) : themeOf(floor)).name}</small>
+      <p className="font-brush">{ruin ? 'ちかへ' : sea ? kuniText.depth(floor) : kuniText.floor(floor)}</p>
+      <small>{ruin ? RUINS[ruin].name : (sea ? seaOf(floor) : themeOf(floor)).name}</small>
       {boss && <img src={boss} alt="" />}
       {nushi && <FishPic k={nushi} g={0} size={150} />}
       {gain > 0 && <Kakera n={gain} plus />}
