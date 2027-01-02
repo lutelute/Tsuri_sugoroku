@@ -152,9 +152,11 @@ describe('ずかんと すいそう', () => {
     expect(visitors(t, 0)).toBe(0);
     expect(visitors(t, 9)).toBeGreaterThan(visitors(t, 1));
   });
-  it('めずらしい魚ほど かけらが多く、あなの深さに合わせて ふえる', () => {
+  it('めずらしい魚ほど かけらが多く、あなの深さに合わせて ゆるやかに ふえる', () => {
     expect(fishKakera({ k: 'aji', g: 10 }, { best: 0 })).toBeGreaterThan(fishKakera({ k: 'aji', g: 0 }, { best: 0 }));
-    expect(fishKakera({ k: 'aji', g: 0 }, { best: 50 })).toBeGreaterThan(fishKakera({ k: 'aji', g: 0 }, { best: 0 }) * 1000);
+    expect(fishKakera({ k: 'aji', g: 0 }, { best: 50 })).toBeGreaterThan(fishKakera({ k: 'aji', g: 0 }, { best: 0 }) * 50);
+    expect(fishKakera({ k: 'aji', g: 0 }, { best: 50 })).toBeLessThan(fishKakera({ k: 'aji', g: 0 }, { best: 0 }) * 1000);
+    expect(fishKakera({ k: 'aji', g: 0 }, { best: 100 })).toBeGreaterThan(fishKakera({ k: 'aji', g: 0 }, { best: 50 }) * 100);
   });
   it('かけらは、あなより ゆっくり たまる（木の さおで 1ぴき 平均 3こまで、ダイヤでも 5こまで）', () => {
     let seed = 11;

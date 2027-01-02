@@ -1,9 +1,11 @@
 // くにづくり: むげんの つよさ（どうぐの きょうか・じぶんの いえ・むげんの あな）の数の決まり。画面や描画には依存しない。
-// - どの数も、つよさ・ようかいの げんき・かかる かけら が同じ割合（1かいで 10の1/5乗、5かいで 10倍）で増える。
-//   だから、どこまで行っても「すこし強くすれば、つぎの かいへ行ける」が続く。
+// - どの数も、つよさ・ようかいの げんき・かかる かけら が同じ割合（20かいで 10倍、+40で 10倍）で増える。
+//   だから、どこまで行っても「すこし強くすれば、つぎの かいへ行ける」が続き、序盤〜中盤で桁が急激に跳ね上がらない。
 // - 数は まん・おく・ちょう…と読む。10の72乗をこえると「むげん」。そこから先も 2かいめの むげんへ続く。
 import type { ToolKind } from './blocks';
 import { TOOL_KINDS } from './blocks';
+import { isBoss } from './creatures';
+import type { YokaiKind } from './creatures';
 
 /** むげんの分の保存（島の保存 Nation の中に入る） */
 export interface Mugen {
@@ -32,8 +34,10 @@ export const newMugen = (): Mugen => ({ plus: { tsuru: 0, ono: 0, suki: 0, katan
 export const p10 = (e: number): number => 10 ** Math.max(0, Math.min(300, e));
 /** 持てる かけらの上限（これより上は、もう数えられない） */
 export const KAKERA_MAX = 1e305;
-/** 5かいで 10倍 */
-export const PER_TEN = 5;
+/** 20かいで 10倍 */
+export const PER_TEN = 20;
+/** どうぐの きょうかは +40で 10倍（あな 1かい = +2回分） */
+export const PLUS_PER_TEN = PER_TEN * 2;
 
 // ===== 大きな数の読み方 =====
 
@@ -69,11 +73,11 @@ export const unitName = (u: number): string => (u >= UNITS.length ? 'むげん' 
 
 // ===== どうぐの きょうか =====
 
-/** きょうか 1つで何倍か（10回で 10倍） */
-export const power = (plus: number): number => p10(plus / 10);
+/** きょうか 1つで何倍か（+40で 10倍） */
+export const power = (plus: number): number => p10(plus / PLUS_PER_TEN);
 /** +N から +N+1 にするのに要る かけら */
 export function forgeCost(plus: number): number {
-  return Math.ceil((plus < 10 ? 2 + plus * 0.3 : 5 + 0.045 * (Math.min(110, plus) - 10)) * p10(plus / 10));
+  return Math.ceil((plus < 10 ? 2 + plus * 0.3 : 5 + 0.045 * (Math.min(110, plus) - 10)) * p10(plus / PLUS_PER_TEN));
 }
 /** かけら have で、plus から何回つづけて きょうかできるか（most 回まで）と、その合計 */
 export function forgeRun(have: number, plus: number, most: number): { n: number; cost: number } {
@@ -152,6 +156,11 @@ export const reachOf = (m: Reach): number => Math.max(1, m.best, m.deep ?? 0);
 export const boardKakera = (m: Mugen): number => Math.ceil(3 * floorScale(reachOf(m)));
 /** 島の こうせき1つ・島の ようかい1ぴき・はじめて見つけた まぜブロック */
 export const oreKakera = (m: Reach): number => Math.ceil(floorScale(reachOf(m)));
+/** 島の ようかいを倒したときの かけら（あなより 控えめ） */
+export function landFoeKakera(kind: YokaiKind, m: Reach): number {
+  const mul = isBoss(kind) ? 10 : kind === 'oni' || kind === 'oni_ao' || kind === 'nurikabe' ? 2 : 1;
+  return oreKakera(m) * mul;
+}
 export const foundKakera = (m: Mugen): number => Math.ceil(4 * floorScale(reachOf(m)));
 export const sumPlus = (m: Mugen): number => TOOL_KINDS.reduce((s, k) => s + m.plus[k], 0);
 
@@ -173,7 +182,7 @@ export function restGain(home: number, seen: number, now: number): number {
 
 // ===== むげんの あな =====
 
-/** その かいの大きさ（1かい = 1、6かい = 10） */
+/** その かいの大きさ（1かい = 1、21かい = 10） */
 export const floorScale = (floor: number): number => p10((floor - 1) / PER_TEN);
 /** ようかいの げんき・もらえる かけら（1ぴき）・ほしいし 1こ・かいを抜けたとき */
 export const foeHp = (floor: number, base: number): number => Math.ceil(base * floorScale(floor));

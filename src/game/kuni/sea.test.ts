@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AIR, BLOCK_BY_ID, BLOCK_BY_KEY, bid, isItemKey } from './blocks';
 import { BLUEPRINTS, findSpot, planBuild } from './blueprints';
-import { DECK, FOLKS, HOME, NO_TALLY, SIDES, back, bridgeCells, canBuild, cleanLands, cleanLinks, clouds, exploreCost, folkAsk, growCost, homeLand, joined, landName, linkCost, linkKey, nextIsle, onLine, reach, seaIncome, seaTitle, tallyOf, townCost, wholeCensus } from './sea';
+import { DECK, FOLKS, HOME, ISLE_PER_TEN, NO_TALLY, SIDES, back, bridgeCells, canBuild, cleanLands, cleanLinks, clouds, exploreCost, folkAsk, growCost, homeLand, joined, landName, linkCost, linkKey, nextIsle, onLine, reach, seaIncome, seaTitle, tallyOf, townCost, wholeCensus } from './sea';
 import type { Land, Side } from './sea';
 import { GROW_LEAST, ISLES, ISLE_KINDS, createIsle, growLand, landArea, skinned, townPlan } from './isles';
 import { moveBody, newBody } from '../../components/kuni/engine/body';
@@ -164,12 +164,13 @@ describe('海図', () => {
     expect(kinds.size).toBe(12);
     expect(new Set(lands.map(l => landName(l, lands, 'いえ'))).size).toBe(lands.length);
   });
-  it('かかる かけらは、4つごとに10倍。いくつ先でも数で、とまらない', () => {
+  it('かかる かけらは、16つごとに10倍。いくつ先でも数で、とまらない', () => {
     expect(exploreCost(1)).toBe(8);
     for (const no of [1, 7, 40, 400]) {
-      expect(exploreCost(no + 4) / exploreCost(no)).toBeCloseTo(10, 0);
+      expect(exploreCost(no + ISLE_PER_TEN) / exploreCost(no)).toBeCloseTo(10, 0);
       for (const c of [growCost(land({ no })), townCost(land({ no })), linkCost(land({ no }), homeLand(1), 2)]) expect(Number.isFinite(c) && c > 0).toBe(true);
     }
+    expect(exploreCost(18)).toBeLessThan(200);
     expect([seaTitle(1), seaTitle(4), seaTitle(500)]).toEqual(['ひとつの しま', 'しまぐに', 'むげんの くに']);
   });
   it('よその国は、おねがいを3つ かなえると なかまになる。それまでは 建てられず、国の数にも入らない', () => {
@@ -187,6 +188,7 @@ describe('海図', () => {
     expect(poor.items.konpeito).toBe(2);
     expect(rich.items.konpeito).toBe(2 * 3 * 4);
     expect(rich.kakera).toBeGreaterThan(poor.kakera);
+    expect(seaIncome([homeLand(1), l], {}, 21).kakera / seaIncome([homeLand(1), l], {}, 1).kakera).toBeCloseTo(10, 0);
     expect(seaIncome([homeLand(1), land({ town: 0 })], {}, 1).items).toEqual({});
   });
   it('国ぜんぶの調べは、ほかの島の分を足した数', () => {

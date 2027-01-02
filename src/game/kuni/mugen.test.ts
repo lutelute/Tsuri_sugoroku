@@ -7,7 +7,7 @@ import { findSpot, placeCells } from './blueprints';
 import { takeCensus } from './nation';
 import { DAMAGE, YOKAI, isBoss, BOSS_GUARD } from './creatures';
 import { createNation, packNation, unpackNation } from './save';
-import { HEARTS, PERKS, bandOf, bigNum, boardBonus, cleanMugen, clearKakera, digBoost, foeHp, foeKakera, forgeCost, hasPerk, homeCost, hurtAt, isBossFloor, maxHp, newMugen, nextPerk, power, restGain, startFloors, starsOf, stoneKakera, stoneTime, titleOf, unitOf, yieldOf } from './mugen';
+import { HEARTS, PERKS, PER_TEN, PLUS_PER_TEN, bandOf, bigNum, boardBonus, cleanMugen, clearKakera, digBoost, floorScale, foeHp, foeKakera, forgeCost, hasPerk, homeCost, hurtAt, isBossFloor, landFoeKakera, maxHp, newMugen, nextPerk, power, restGain, startFloors, starsOf, stoneKakera, stoneTime, titleOf, unitOf, yieldOf } from './mugen';
 import { PIT_DROP, THEMES, bossOf, createPit, foesOf, goalOf, pitField, pitLoot, pitStep, themeOf } from './pit';
 import { MAX_FLOORS, homeBed, homeBlueprint, homeCells, homeChanges, homeFits, homeFloors, homeName } from './home';
 import { HUES, MIX_BASES, PATTERNS, POWERS, codeOf, ingredient, mix, mixItems, mixName, mixOf, slotFor, usedSlots } from './mix';
@@ -98,6 +98,15 @@ describe('むげんの あな の進み方', () => {
     expect(runs / 120).toBeLessThan(3.2);
     expect(plays.slice(0, 5).every(n => n <= 1)).toBe(true);
   });
+  it('中盤（26かい）でもかけらが急激にインフレせず、島のようかいは あなより控えめ', () => {
+    expect(floorScale(1 + PER_TEN)).toBeCloseTo(10, 6);
+    expect(power(PLUS_PER_TEN)).toBeCloseTo(10, 6);
+    expect(foeKakera(26)).toBeLessThan(100);
+    expect(foeKakera(50)).toBeLessThan(1000);
+    expect(landFoeKakera('kasa', { best: 26 })).toBeLessThan(foeKakera(26));
+    expect(landFoeKakera('oni', { best: 26 })).toBeGreaterThan(landFoeKakera('kasa', { best: 26 }));
+    expect(landFoeKakera('ooni', { best: 26 })).toBeLessThan(foeKakera(26) * 8);
+  });
   it('げんきは いえで ふえる。るすばんの かけらは 8じかん分まで', () => {
     expect([maxHp(0), maxHp(2), maxHp(9), maxHp(99)]).toEqual([HEARTS.base, 12, 18, HEARTS.max]);
     const h = 3600e3;
@@ -161,8 +170,8 @@ describe('むげんの あな の部屋', () => {
     expect(calm.goal).toBe('stones');
   });
   it('ぬし も、強くすれば ふらふらの間に しっかり きく', () => {
-    const dmg = DAMAGE[2] * power(9);
-    expect(foeHp(5, YOKAI.ooni.hp * 0.5) / dmg).toBeLessThan(12);
+    const dmg = DAMAGE[2] * power(10);
+    expect(foeHp(5, YOKAI.ooni.hp * 0.5) / dmg).toBeLessThanOrEqual(12);
     expect(BOSS_GUARD).toBeLessThan(0.5);
   });
 });

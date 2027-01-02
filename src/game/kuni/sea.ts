@@ -1,7 +1,7 @@
 // くにづくり: うみの ちず（島の ならび・見つける・つなぐ・よその国）と、国の大きさの決まり。画面や描画には依存しない。
 // - 海図は、1マスが島1つの箱（96×96）。家の島が (0, 0) で、どの方向へも きりが無い。
-// - 数の大きさは mugen.ts と同じ割合で増やす（島が4つ ふえるごとに 10倍）。だから、いくつ見つけても「もうすこしで つぎの島」が続く。
-import { p10 } from './mugen';
+// - 数の大きさは mugen.ts と同じ割合で増やす（島が16つ ふえるごとに 10倍）。だから、いくつ見つけても「もうすこしで つぎの島」が続く。
+import { floorScale, p10 } from './mugen';
 import { BLOCK_BY_ID, bid } from './blocks';
 import type { Items } from './blocks';
 import type { Change } from './blueprints';
@@ -120,7 +120,9 @@ export function landName(l: Land, lands: readonly Land[], home: string): string 
 
 // ===== かかる かけら =====
 
-const scale = (no: number): number => p10(no / 4);
+/** 16島ごとに 10倍（mugen.PER_TEN と同じ比率） */
+export const ISLE_PER_TEN = 16;
+const scale = (no: number): number => p10(no / ISLE_PER_TEN);
 /** no 番目の島を見つける */
 export const exploreCost = (no: number): number => Math.ceil(8 * scale(no - 1));
 export const growCost = (l: Land): number => Math.ceil((8 + l.size * 6) * scale(l.no) * (l.id === HOME ? 2 : 1));
@@ -152,7 +154,7 @@ export function seaIncome(lands: readonly Land[], links: Links, best: number): {
     if (l.kind === 'home' || l.town < 1) continue;
     for (const [k, n] of Object.entries(ISLES[l.kind].gift)) items[k] = (items[k] ?? 0) + n * by * Math.min(20, 1 + Math.floor(l.town / 3));
   }
-  return { items, kakera: Math.ceil(kakera * 0.5 * p10((Math.max(1, best) - 1) / 5)) };
+  return { items, kakera: Math.ceil(kakera * 0.5 * floorScale(Math.max(1, best))) };
 }
 /** るすばんの間に とどく回数（20分で 1回、12回まで） */
 export const awayDays = (seen: number, now: number): number => (seen > 0 && now > seen ? Math.min(12, Math.floor((now - seen) / 1200000)) : 0);

@@ -68,6 +68,8 @@ describe('うみの そこ', () => {
   it('いきは、はじめの かぶとで 80びょう。つよくするほど 長く、深いほど 短い', () => {
     expect(airOf(1, 0, 0)).toBe(0);
     expect(airOf(1, 1, 0)).toBeCloseTo(80);
+    expect(airOf(10, 1, 0)).toBeLessThan(20);
+    expect(airOf(10, 1, 18)).toBeCloseTo(80);
     for (let d = 1; d < 60; d++) expect(airOf(d + 1, 2, 10)).toBeLessThanOrEqual(airOf(d, 2, 10));
     for (let p = 0; p < 60; p++) expect(airOf(20, 3, p + 1)).toBeGreaterThanOrEqual(airOf(20, 3, p));
     // はじめの海は、いちばん遠い うずしおまで まっすぐ泳いで、いきの 4ぶんの1より少ない

@@ -31,6 +31,7 @@ export function Kakera({ n, short = false, plus = false }: { n: number; /** 足�
 const Stars = ({ n }: { n: number }) => (n > 0 ? <em className="mg-stars">{n > 5 ? `★${n}` : '★'.repeat(n)}</em> : null);
 /** よくなる所を「いま → つぎ」で見せる */
 const Rise = ({ name, now, next }: { name: string; now: string; next: string }) => <li><span>{name}</span><b>{now}</b>{now !== next && <><KuniGlyph name="arrow" size={14} /><b className="is-next">{next}</b></>}</li>;
+const mightText = (v: number): string => (v < 100 ? v.toFixed(1) : bigNum(v));
 
 interface Props {
   tab: MugenTab;
@@ -112,7 +113,7 @@ function ForgeCard({ kind }: { kind: ToolKind }) {
           <>
             <ul className="mg-rise">
               {kind === 'katana'
-                ? <Rise name={T.might} now={bigNum(DAMAGE[tier] * power(plus))} next={bigNum(DAMAGE[tier] * power(plus + 1))} />
+                ? <Rise name={T.might} now={mightText(DAMAGE[tier] * power(plus))} next={mightText(DAMAGE[tier] * power(plus + 1))} />
                 : kind === 'sao'
                   ? <><Rise name={T.fiSize} now={`${sizeMul(plus).toFixed(1)}ばい`} next={`${sizeMul(plus + 1).toFixed(1)}ばい`} /><Rise name={T.fiRare} now={`${luckOf(tier, plus).toFixed(2)}ばい`} next={`${luckOf(tier, plus + 1).toFixed(2)}ばい`} /></>
                   : kind === 'kabuto'

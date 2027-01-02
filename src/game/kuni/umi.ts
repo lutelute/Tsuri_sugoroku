@@ -7,7 +7,7 @@ import { mulberry32 } from '../../utils/random';
 import { AIR, BLOCK_BY_ID, bid } from './blocks';
 import type { Items } from './blocks';
 import { GLOWS, KIND_BY_ID, TOP_LEVEL } from './fishArt';
-import { floorScale, p10, power } from './mugen';
+import { PER_TEN, floorScale, p10, power } from './mugen';
 import type { Pit, PitLook } from './pit';
 import { glowWeights } from './tsuri';
 import { ryuguju } from './umiWorks';
@@ -108,7 +108,7 @@ const TIER_AIR = [0, 1, 2, 4, 8] as const;
 /** いきが つづく秒数。かぶとの つよさと 海の ふかさの比で決まる（どちらも同じ割合で増える） */
 export function airOf(depth: number, tier: number, plus: number): number {
   if (tier < 1) return 0;
-  const s = Math.log10(TIER_AIR[Math.min(4, tier)] * power(plus)) - Math.log10(floorScale(depth));
+  const s = Math.log10(TIER_AIR[Math.min(4, tier)]) + (Math.log10(power(plus)) - Math.log10(floorScale(depth))) * (PER_TEN / 5);
   return Math.max(6, Math.min(240, 80 * 10 ** (0.4 * s)));
 }
 /** あわで もどる速さ（1秒に、ぜんぶの何分の1か） */

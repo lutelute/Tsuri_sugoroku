@@ -14,7 +14,7 @@ import { display, visitors, waitTime } from '../../game/kuni/tsuri';
 import type { BaitId, Fish } from '../../game/kuni/tsuri';
 import { GLOWS } from '../../game/kuni/fishArt';
 import { ANIMALS, HP_MAX, YOKAI, isBoss } from '../../game/kuni/creatures';
-import { bigNum, clearKakera, forgeCost, hasPerk, homeCost, isBossFloor, maxHp, oreKakera } from '../../game/kuni/mugen';
+import { bigNum, clearKakera, forgeCost, hasPerk, homeCost, isBossFloor, landFoeKakera, maxHp } from '../../game/kuni/mugen';
 import { homeBlueprint, homeFits } from '../../game/kuni/home';
 import { putSpot } from '../../game/kuni/put';
 import { pitField, pitStep, themeOf } from '../../game/kuni/pit';
@@ -1124,7 +1124,7 @@ export default function KuniPlay({ onClose }: { onClose: () => void }) {
       if (st().pit) { const got = st().pitWin(kind, big); if (isBoss(kind)) playFanfare(); showGain(got); return; }
       const y = YOKAI[kind];
       const m = st().nation?.mugen;
-      const got = { ...y.drop, kakera: m ? oreKakera(m) * (kind === 'ooni' ? 30 : 2) : 2 };
+      const got = { ...y.drop, kakera: landFoeKakera(kind, m ?? { best: 0 }) };
       st().reward(['win', y.log], got);
       if (kind === 'ooni') { playFanfare(); setLoot({ items: got, idea: 0, boss: true }); } else showGain(got);
     },
